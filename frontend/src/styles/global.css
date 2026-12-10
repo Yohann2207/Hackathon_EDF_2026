@@ -27,12 +27,41 @@
   background: var(--plan);
 }
 
+:root[data-theme='sombre'] {
+  color-scheme: dark;
+  --surface: #202832;
+  --plan: #151b22;
+  --encre: #edf2f7;
+  --encre-secondaire: #b0bdca;
+  --bordure: #465361;
+  --accent: #76aef2;
+  --accent-clair: #2b3c50;
+  --comparaison: #aa96ff;
+  --historique: #39434f;
+  --previsionnel: #3b3454;
+  --ombre: 0 6px 24px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-theme='sombre'] button.actif {
+  color: #151b22;
+}
+
+:root[data-dyslexie='true'] {
+  font-family: 'OpenDyslexic', 'Comic Sans MS', 'Trebuchet MS', sans-serif;
+  letter-spacing: 0.02em;
+  line-height: 1.55;
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
+}
+
+textarea {
+  font: inherit;
 }
 
 button {

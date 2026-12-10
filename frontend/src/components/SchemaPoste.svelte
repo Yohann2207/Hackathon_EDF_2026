@@ -3,13 +3,17 @@
   plein = fermé, vide = ouvert) et transformateurs. La disposition est calculée par l'API.
 -->
 <script lang="ts">
+  import { preferences } from '../lib/accessibilite.svelte';
   import { api, messageErreur } from '../lib/api';
   import { app } from '../lib/etat.svelte';
+  import { styleEtat } from '../lib/couleurs';
   import { formaterDateHeure } from '../lib/temps';
   import type { SchemaPoste } from '../lib/types';
   import ListeContraintes from './ListeContraintes.svelte';
 
   const TAILLE_DISJONCTEUR = 12;
+  const fondSchema = $derived(preferences.theme === 'sombre' ? '#1b232c' : '#ffffff');
+  const encreSchema = $derived(preferences.theme === 'sombre' ? '#edf2f7' : '#1f2937');
   let schema = $state<SchemaPoste | null>(null);
   let erreur = $state<string | null>(null);
 
@@ -30,7 +34,9 @@
   }
 
   function couleurEtat(etat: string): string {
-    return app.config?.etats[etat]?.style.couleur ?? '#3d4b5c';
+    return app.config
+      ? styleEtat(app.config, etat, preferences.filtreDaltonisme).couleur
+      : '#3d4b5c';
   }
 </script>
 
@@ -51,9 +57,11 @@
         viewBox="0 0 {schema.largeur} {schema.hauteur}"
         width="100%"
         style:max-height="55vh"
+        style:background={fondSchema}
         role="img"
         aria-label="Sous-schéma unifilaire de {schema.poste.nom}"
-        font-family="system-ui, sans-serif"
+        font-family="inherit"
+        fill={encreSchema}
       >
         {#each schema.barres as barre (barre.tension_kv)}
           <line
@@ -61,10 +69,14 @@
             y1={barre.y}
             x2={barre.x_fin}
             y2={barre.y}
-            stroke="#1f2937"
+            stroke={encreSchema}
             stroke-width="5"
           />
-          <text x={barre.x_debut} y={barre.y + 18} font-size="12" fill="#5c6370"
+          <text
+            x={barre.x_debut}
+            y={barre.y + 18}
+            font-size="12"
+            fill={preferences.theme === 'sombre' ? '#b0bdca' : '#5c6370'}
             >{barre.tension_kv} kV</text
           >
         {/each}
@@ -76,23 +88,23 @@
             y1={transfo.y_primaire}
             x2={transfo.x}
             y2={transfo.y_secondaire}
-            stroke="#1f2937"
+            stroke={encreSchema}
             stroke-width="2"
           />
           <circle
             cx={transfo.x}
             cy={milieu - 9}
             r="13"
-            fill="#ffffff"
-            stroke="#1f2937"
+            fill={fondSchema}
+            stroke={encreSchema}
             stroke-width="2"
           />
           <circle
             cx={transfo.x}
             cy={milieu + 9}
             r="13"
-            fill="#ffffff"
-            stroke="#1f2937"
+            fill={fondSchema}
+            stroke={encreSchema}
             stroke-width="2"
             fill-opacity="0.6"
           />
@@ -117,7 +129,7 @@
             y={milieu - TAILLE_DISJONCTEUR / 2}
             width={TAILLE_DISJONCTEUR}
             height={TAILLE_DISJONCTEUR}
-            fill={depart.en_service ? couleur : '#ffffff'}
+            fill={depart.en_service ? couleur : fondSchema}
             stroke={couleur}
             stroke-width="2"
           >
@@ -135,7 +147,8 @@
             y={depart.y_extremite - 5}
             font-size="10"
             text-anchor="middle"
-            fill="#5c6370">→ {depart.vers_poste_nom}</text
+            fill={preferences.theme === 'sombre' ? '#b0bdca' : '#5c6370'}
+            >→ {depart.vers_poste_nom}</text
           >
         {/each}
       </svg>

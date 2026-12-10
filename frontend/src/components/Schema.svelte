@@ -7,6 +7,8 @@
 <script lang="ts">
   import { select } from 'd3-selection';
   import { zoom, type D3ZoomEvent } from 'd3-zoom';
+  import { lireElementAuClic, preferences } from '../lib/accessibilite.svelte';
+  import { styleEtat } from '../lib/couleurs';
   import {
     anneauSvg,
     cadre,
@@ -66,6 +68,11 @@
 
   let transformation = $state('');
 
+  const fondSchema = $derived(preferences.theme === 'sombre' ? '#1b232c' : '#fbfbfc');
+  const fondGeographique = $derived(preferences.theme === 'sombre' ? '#26363d' : '#f3f5eb');
+  const encreSchema = $derived(preferences.theme === 'sombre' ? '#edf2f7' : '#1f2937');
+  const contourTexte = $derived(preferences.theme === 'sombre' ? '#1b232c' : '#ffffff');
+
   const postes = $derived(reseau.postes.filter(estPositionne));
   const lignes = $derived(reseau.lignes.filter((ligne) => ligne.trace.length >= 2));
   const fond = $derived(reseau.fond_carte);
@@ -110,9 +117,12 @@
   function styleLigne(ligne: LigneTracee) {
     const nomEtat = etatParLigne.get(ligne.id)?.etat;
     const definition = nomEtat ? config.etats[nomEtat] : undefined;
+    const styleEtatLigne = nomEtat
+      ? styleEtat(config, nomEtat, preferences.filtreDaltonisme)
+      : { couleur: '#697884', pointilles: '3 6' };
     return {
-      couleur: definition?.style.couleur ?? '#697884',
-      pointilles: definition ? (definition.style.pointilles ?? undefined) : '3 6',
+      couleur: styleEtatLigne.couleur,
+      pointilles: styleEtatLigne.pointilles ?? undefined,
       epaisseur: config.niveaux_tension[String(ligne.tension_kv)]?.epaisseur ?? 3,
       libelle: definition?.libelle ?? 'État non renseigné',
     };
@@ -133,6 +143,9 @@
   }
 
   function choisir(evenement: MouseEvent | KeyboardEvent, type: Cible['type'], id: string) {
+    if (evenement.currentTarget instanceof Element) {
+      lireElementAuClic(evenement.currentTarget);
+    }
     evenement.stopPropagation();
     let point = { x: 0, y: 0 };
     if (evenement instanceof MouseEvent && evenement.clientX) {
@@ -170,31 +183,31 @@
 <svg
   bind:this={svg}
   class="schema"
-  style:background={fond && couches.fond ? '#edf5fa' : '#fbfbfc'}
+  style:background={fondSchema}
   viewBox="{vue.x} {vue.y} {vue.largeur} {vue.hauteur}"
   role="img"
   aria-label={titre ?? (fond ? 'Carte du réseau HTB en Corse' : 'Schéma du réseau')}
-  font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
+  font-family="inherit"
 >
-  <rect
-    x={vue.x}
-    y={vue.y}
-    width={vue.largeur}
-    height={vue.hauteur}
-    fill={fond && couches.fond ? '#edf5fa' : '#fbfbfc'}
-  />
+  <rect x={vue.x} y={vue.y} width={vue.largeur} height={vue.hauteur} fill={fondSchema} />
   <g data-zoom transform={transformation}>
     {#if couches.fond && fond}
       <g aria-hidden="true" pointer-events="none">
         {#each polygones as d (d)}
-          <path {d} fill="#f3f5eb" fill-rule="evenodd" stroke="#90a5a9" stroke-width="1.5" />
+          <path
+            {d}
+            fill={fondGeographique}
+            fill-rule="evenodd"
+            stroke={preferences.theme === 'sombre' ? '#71858a' : '#90a5a9'}
+            stroke-width="1.5"
+          />
         {/each}
       </g>
     {:else if couches.fond && contour}
       <path
         d={contour}
-        fill="#eef2ea"
-        stroke="#eef2ea"
+        fill={fondGeographique}
+        stroke={fondGeographique}
         stroke-width="150"
         stroke-linejoin="round"
       />
@@ -276,15 +289,15 @@
               : milieu.angle + 180})"
             pointer-events="none"
           >
-            <path d="M-6,-5L6,0L-6,5Z" fill="#1f2937" />
+            <path d="M-6,-5L6,0L-6,5Z" fill={encreSchema} />
           </g>
           <text
             x={milieu.x}
             y={milieu.y - 9}
             font-size="11"
             text-anchor="middle"
-            fill="#1f2937"
-            stroke="#ffffff"
+            fill={encreSchema}
+            stroke={contourTexte}
             stroke-width="3"
             paint-order="stroke"
             pointer-events="none">{Math.abs(valeur).toFixed(0)} MW</text
@@ -311,7 +324,7 @@
           <path
             d={cheminSymbole(type?.symbole ?? 'cercle', RAYON_POSTE)}
             fill={remplissagePoste(poste.id)}
-            stroke="#1f2937"
+            stroke={encreSchema}
             stroke-width="2"
           />
           <title>{poste.nom} — {type?.libelle ?? poste.type}</title>
@@ -328,8 +341,8 @@
           text-anchor={position.ancre}
           font-size={fond ? TAILLE_NOM_GEOGRAPHIQUE : 13}
           font-weight="600"
-          fill="#191919"
-          stroke="#ffffff"
+          fill={encreSchema}
+          stroke={contourTexte}
           stroke-width="4"
           paint-order="stroke"
           pointer-events="none">{poste.nom}</text
@@ -347,8 +360,8 @@
             y={position.y}
             text-anchor={position.ancre}
             font-size="11"
-            fill="#5c6370"
-            stroke="#ffffff"
+            fill={preferences.theme === 'sombre' ? '#b0bdca' : '#5c6370'}
+            stroke={contourTexte}
             stroke-width="3"
             paint-order="stroke"
             pointer-events="none">{cumul.nombre} TR · {cumul.mva} MVA</text
@@ -364,7 +377,7 @@
         y={vue.y + vue.hauteur - 12}
         text-anchor="end"
         font-size="17"
-        fill="#355562">{fond.attribution}</text
+        fill={preferences.theme === 'sombre' ? '#b0bdca' : '#355562'}>{fond.attribution}</text
       >
     </a>
   {/if}

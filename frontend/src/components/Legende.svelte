@@ -3,7 +3,8 @@
   niveaux de gravité (icône, libellé et couleur) et repères du schéma.
 -->
 <script lang="ts">
-  import { encreSur, iconeGravite } from '../lib/couleurs';
+  import { preferences } from '../lib/accessibilite.svelte';
+  import { encreSur, iconeGravite, styleEtat } from '../lib/couleurs';
   import { cheminSymbole } from '../lib/geometrie';
   import type { ConfigPublique } from '../lib/types';
 
@@ -16,6 +17,7 @@
   <h2>Légende</h2>
   <ul>
     {#each Object.entries(config.etats) as [cle, etat] (cle)}
+      {@const style = styleEtat(config, cle, preferences.filtreDaltonisme)}
       <li title={etat.description}>
         <svg width="36" height="12" aria-hidden="true">
           <line
@@ -23,9 +25,9 @@
             y1="6"
             x2="34"
             y2="6"
-            stroke={etat.style.couleur}
+            stroke={style.couleur}
             stroke-width="3"
-            stroke-dasharray={etat.style.pointilles ?? undefined}
+            stroke-dasharray={style.pointilles ?? undefined}
             stroke-linecap="round"
           />
         </svg>
