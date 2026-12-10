@@ -28,6 +28,19 @@
   } from '../lib/visualisation';
   import CourbeChronologique from './CourbeChronologique.svelte';
   import GraphiqueEvenements from './GraphiqueEvenements.svelte';
+  import Schema from './Schema.svelte';
+
+  /** Couches de la mini-carte : l'essentiel, sans les noms ni les transits. */
+  const COUCHES_CARTE = {
+    fond: true,
+    lignes: true,
+    postes: true,
+    risques: true,
+    noms: false,
+    transformateurs: false,
+    transits: false,
+  };
+  const MAX_POSTES_CLASSES = 8;
 
   interface Periode {
     debut: string;
@@ -191,6 +204,41 @@
     ligneChoisie ? (nomsLignes.get(ligneChoisie) ?? ligneChoisie) : 'Moyenne des lignes affichées',
   );
 
+  /** Postes hors tension à l'instant du curseur (contraintes topologiques). */
+  const postesHorsTension = $derived(
+    etatAuCurseur?.temporalite
+      ? [
+          ...new Set(
+            etatAuCurseur.contraintes
+              .filter((c) => c.id.startsWith('TOPO-HT-'))
+              .flatMap((c) => c.postes),
+          ),
+        ]
+      : [],
+  );
+  const risquesN1 = $derived(etatAuCurseur?.temporalite ? etatAuCurseur.risques_n1 : []);
+  const analyseN1 = $derived(etatAuCurseur?.analyse_n1_disponible ?? false);
+  const topPostes = $derived(consommations.slice(0, MAX_POSTES_CLASSES));
+  const selectionCarte = $derived(
+    posteChoisi
+      ? { type: 'poste' as const, id: posteChoisi }
+      : ligneChoisie
+        ? { type: 'ligne' as const, id: ligneChoisie }
+        : null,
+  );
+
+  /** Un clic sur la mini-carte filtre le tableau de bord sur ce poste ou cette ligne. */
+  function surCarte(cible: { type: 'ligne' | 'poste'; id: string }) {
+    if (cible.type === 'poste') posteChoisi = posteChoisi === cible.id ? '' : cible.id;
+    else ligneChoisie = ligneChoisie === cible.id ? '' : cible.id;
+  }
+
+  /** Un clic sur une alerte filtre sur son poste ou sa ligne. */
+  function filtrerSur(type: 'poste' | 'ligne', id: string) {
+    if (type === 'poste') posteChoisi = id;
+    else ligneChoisie = id;
+  }
+
   $effect(() => {
     const periode = intervalle;
     donnees = null;
@@ -273,7 +321,7 @@
       {/if}
     </div>
 
-    <section class="panneau filtres" aria-label="Filtres du tableau de bord">
+    <section class="carte filtres" aria-label="Filtres du tableau de bord">
       <div class="champs">
         <label>
           <span>Du</span>
@@ -318,6 +366,16 @@
             {/each}
           </select>
         </label>
+        {#if posteChoisi || ligneChoisie || categorieChoisie}
+          <button
+            class="effacer"
+            onclick={() => {
+              posteChoisi = '';
+              ligneChoisie = '';
+              categorieChoisie = '';
+            }}>Effacer les filtres</button
+          >
+        {/if}
       </div>
 
       <div class="raccourcis" aria-label="Raccourcis de période">
@@ -382,7 +440,7 @@
     {/if}
 
     <section class="indicateurs" aria-label="Indicateurs">
-      <article class="panneau indicateur puissance">
+      <article class="carte indicateur puissance">
         <h3>Puissance consommée</h3>
         <p class="chiffre">
           {puissance === null ? '—' : nombreDecimal.format(puissance)} <small>MW</small>
@@ -390,112 +448,126 @@
         <p class="discret">
           {semaine === null
             ? 'Référence hebdomadaire'
-            : `Semaine ${semaine} · ${consommations.length} poste(s) renseigné(s)`}
+            : `Semaine ${semaine} · ${consommations.length} poste(s)`}
         </p>
       </article>
-      <article class="panneau indicateur incident">
-        <h3>Incidents en cours</h3>
-        <p class="chiffre">{incidents ?? '—'}</p>
+      <article class="carte indicateur tension" class:alerte={postesHorsTension.length > 0}>
+        <h3>Postes hors tension</h3>
+        <p class="chiffre">{etatAuCurseur?.temporalite ? postesHorsTension.length : '—'}</p>
         <p class="discret">
-          {#if incidents !== null}
-            Indicateur des états spéciaux historiques
-          {:else if referenceEdf}
-            Motifs d’incident absents du classeur
-          {:else}
-            Indicateur disponible sur l’historique
-          {/if}
+          {horsCouverture
+            ? 'Date hors couverture'
+            : analyseN1
+              ? 'Au curseur'
+              : 'Sources non renseignées'}
         </p>
       </article>
-      <article class="panneau indicateur indisponible">
+      <article class="carte indicateur risque" class:alerte={risquesN1.length > 0}>
+        <h3>Risques N-1</h3>
+        <p class="chiffre">{analyseN1 && etatAuCurseur?.temporalite ? risquesN1.length : '—'}</p>
+        <p class="discret">Lignes dont la perte couperait un poste</p>
+      </article>
+      <article class="carte indicateur indisponible">
         <h3>Lignes indisponibles</h3>
         <p class="chiffre">{indisponibilites ?? '—'}</p>
         <p class="discret">
           {horsCouverture ? 'Date hors couverture' : 'À la date et à l’heure du curseur'}
         </p>
       </article>
-      <article class="panneau indicateur consigne">
-        <h3>Consignations sur la période</h3>
+      <article class="carte indicateur consigne">
+        <h3>Consignations</h3>
         <p class="chiffre">{consignations ?? '—'}</p>
         <p class="discret">
-          {referenceEdf
-            ? 'Travaux prévisionnels qui chevauchent la période'
-            : 'Événements qui chevauchent la période'}
+          {referenceEdf ? 'Travaux prévus sur la période' : 'Événements sur la période'}
         </p>
       </article>
+      {#if incidents !== null}
+        <article class="carte indicateur incident">
+          <h3>Incidents en cours</h3>
+          <p class="chiffre">{incidents}</p>
+          <p class="discret">États spéciaux historiques</p>
+        </article>
+      {/if}
     </section>
 
-    {#if intervalle && instant !== null && donnees}
-      <section class="panneau courbes" aria-labelledby="titre-courbes">
-        <div class="entete-panneau">
+    <div class="rangee principale">
+      <section class="carte" aria-labelledby="titre-courbe-puissance">
+        <div class="entete-carte">
           <div>
-            <h3 id="titre-courbes">Évolution sur la période</h3>
-            <p class="discret">
-              Cliquez dans une courbe ou sur une colonne pour déplacer le curseur.
-            </p>
+            <h3 id="titre-courbe-puissance">Évolution sur la période</h3>
+            <p class="discret">Cliquez dans un graphique pour déplacer le curseur.</p>
           </div>
         </div>
-        <CourbeChronologique
-          titre="Puissance consommée"
-          description={posteChoisi
-            ? (nomsPostes.get(posteChoisi) ?? posteChoisi)
-            : 'Somme des postes renseignés · profil hebdomadaire'}
-          unite="MW"
-          couleur="#297c74"
-          points={puissanceTemps}
-          valeur={puissance}
-          {intervalle}
-          {instant}
-          {choisirInstant}
-        />
-        <CourbeChronologique
-          titre="Courant simulé"
-          description={libelleLignes}
-          unite="A"
-          couleur="#2868a8"
-          points={mesuresTemps.courant}
-          valeur={moyennesAuCurseur.courant_a}
-          {intervalle}
-          {instant}
-          {choisirInstant}
-        />
-        <CourbeChronologique
-          titre="Tension simulée"
-          description={libelleLignes}
-          unite="kV"
-          couleur="#865292"
-          points={mesuresTemps.tension}
-          valeur={moyennesAuCurseur.tension_kv}
-          {intervalle}
-          {instant}
-          {choisirInstant}
-        />
-        <GraphiqueEvenements
-          debut={intervalle.debut}
-          fin={intervalle.fin}
-          {instant}
-          evenements={evenementsVisibles}
-          {choisirInstant}
-        />
+        {#if intervalle && instant !== null && donnees}
+          <CourbeChronologique
+            titre="Puissance consommée"
+            description={posteChoisi
+              ? (nomsPostes.get(posteChoisi) ?? posteChoisi)
+              : 'Somme des postes renseignés · profil hebdomadaire'}
+            unite="MW"
+            couleur="#297c74"
+            points={puissanceTemps}
+            valeur={puissance}
+            {intervalle}
+            {instant}
+            {choisirInstant}
+          />
+          <GraphiqueEvenements
+            debut={intervalle.debut}
+            fin={intervalle.fin}
+            {instant}
+            evenements={evenementsVisibles}
+            {choisirInstant}
+          />
+        {:else}
+          <p class="discret">Chargement…</p>
+        {/if}
       </section>
-    {/if}
 
-    <div class="grille-mesures">
-      <section class="panneau mesures" aria-labelledby="titre-consommation">
-        <div class="entete-panneau">
+      <section class="carte carte-reseau" aria-labelledby="titre-carte">
+        <div class="entete-carte">
           <div>
-            <h3 id="titre-consommation">Puissance par poste</h3>
+            <h3 id="titre-carte">Réseau au curseur</h3>
+            <p class="discret">Cliquez un poste ou une ligne pour filtrer.</p>
+          </div>
+        </div>
+        <div class="mini-carte">
+          {#if etatAuCurseur}
+            <Schema
+              {reseau}
+              {config}
+              etat={etatAuCurseur}
+              couches={COUCHES_CARTE}
+              selection={selectionCarte}
+              onselection={surCarte}
+              titre="Mini-carte du réseau à l’instant du curseur"
+            />
+          {:else}
+            <p class="discret">Chargement…</p>
+          {/if}
+        </div>
+      </section>
+    </div>
+
+    <div class="rangee">
+      <section class="carte" aria-labelledby="titre-consommation">
+        <div class="entete-carte">
+          <div>
+            <h3 id="titre-consommation">Postes les plus consommateurs</h3>
             <p class="discret">
               {referenceEdf
-                ? 'Valeurs hebdomadaires de référence du classeur EDF.'
-                : 'Valeurs hebdomadaires de référence de la base.'}
+                ? 'Référence hebdomadaire du classeur EDF.'
+                : 'Référence hebdomadaire de la base.'}
             </p>
           </div>
         </div>
-        {#if consommations.length}
+        {#if topPostes.length}
           <ul class="liste-puissance">
-            {#each consommations as mesure (mesure.poste_id)}
+            {#each topPostes as mesure (mesure.poste_id)}
               <li>
-                <span class="nom-poste">{nomsPostes.get(mesure.poste_id) ?? mesure.poste_id}</span>
+                <button class="lien" onclick={() => filtrerSur('poste', mesure.poste_id)}>
+                  {nomsPostes.get(mesure.poste_id) ?? mesure.poste_id}
+                </button>
                 <span class="barre-puissance" aria-hidden="true">
                   <span style:width="{Math.max(0, mesure.valeur_mw / referenceBarres) * 100}%"
                   ></span>
@@ -509,57 +581,54 @@
         {/if}
       </section>
 
-      <section class="panneau mesures" aria-labelledby="titre-mesures-lignes">
-        <div class="entete-panneau">
+      <section class="carte" aria-labelledby="titre-surveiller">
+        <div class="entete-carte">
           <div>
-            <h3 id="titre-mesures-lignes">Courant et tension par ligne</h3>
-            <p class="discret">Courant et tension simulés, à titre illustratif.</p>
+            <h3 id="titre-surveiller">À surveiller</h3>
+            <p class="discret">Situation du réseau à l’instant du curseur.</p>
           </div>
-          <label class="tri">
-            <span id="tableau-tri-mesures">Tri</span>
-            <select aria-labelledby="tableau-tri-mesures" bind:value={triMesures}>
-              <option value="nom">Nom</option>
-              <option value="courant">Courant décroissant</option>
-              <option value="tension">Tension décroissante</option>
-            </select>
-          </label>
         </div>
-        {#if mesures.length}
-          <div class="defilement-table">
-            <table aria-label="Mesures simulées par ligne">
-              <thead>
-                <tr>
-                  <th scope="col">Ligne</th>
-                  <th scope="col" class="nombre">Courant (A)</th>
-                  <th scope="col" class="nombre">Tension (kV)</th>
-                  <th scope="col">État de la ligne</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each mesures as mesure (mesure.ligne.id)}
-                  <tr>
-                    <th scope="row">{mesure.ligne.nom}</th>
-                    <td class="nombre">{nombreEntier.format(mesure.courant_a)}</td>
-                    <td class="nombre"
-                      >{mesure.tension_kv === null
-                        ? '—'
-                        : nombreDecimal.format(mesure.tension_kv)}</td
-                    >
-                    <td class="discret">{mesure.etat ?? 'Non renseigné'}</td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
-          </div>
+        {#if !etatAuCurseur?.temporalite}
+          <p class="discret">Aucune situation connue à cet instant.</p>
+        {:else}
+          <ul class="alertes">
+            {#each postesHorsTension as posteId (posteId)}
+              <li class="critique">
+                <button class="lien" onclick={() => filtrerSur('poste', posteId)}>
+                  {nomsPostes.get(posteId) ?? posteId}
+                </button>
+                <span>hors tension</span>
+              </li>
+            {/each}
+            {#each risquesN1 as risque (risque.ligne_id)}
+              <li>
+                <button class="lien" onclick={() => filtrerSur('ligne', risque.ligne_id)}>
+                  {nomsLignes.get(risque.ligne_id) ?? risque.ligne_id}
+                </button>
+                <span>
+                  couperait {risque.postes_coupes.map((id) => nomsPostes.get(id) ?? id).join(', ')}
+                </span>
+              </li>
+            {/each}
+          </ul>
+          {#if !postesHorsTension.length && !risquesN1.length}
+            <p class="discret">
+              {analyseN1
+                ? 'Rien à signaler : aucun poste hors tension, aucun risque N-1.'
+                : 'Analyse N-1 indisponible : sources d’alimentation non renseignées.'}
+            </p>
+          {/if}
         {/if}
       </section>
     </div>
 
-    <section class="panneau evenements" aria-labelledby="titre-evenements">
-      <div class="entete-panneau">
+    <section class="carte evenements" aria-labelledby="titre-evenements">
+      <div class="entete-carte">
         <div>
-          <h3 id="titre-evenements">Événements sur la période</h3>
-          <p class="discret">Les événements actifs au curseur sont surlignés.</p>
+          <h3 id="titre-evenements">Travaux et événements</h3>
+          <p class="discret">
+            Cliquez sur une date pour déplacer le curseur. Les événements actifs sont surlignés.
+          </p>
         </div>
       </div>
       {#if intervalle && instant !== null && donnees}
@@ -604,6 +673,78 @@
         {/if}
       {/if}
     </section>
+
+    <details class="carte simulees">
+      <summary>Mesures simulées (courant et tension) — illustratif</summary>
+      <p class="discret">
+        Ces valeurs sont calculées à titre illustratif : elles ne proviennent pas de mesures.
+      </p>
+      {#if intervalle && instant !== null && donnees}
+        <div class="courbes">
+          <CourbeChronologique
+            titre="Courant simulé"
+            description={libelleLignes}
+            unite="A"
+            couleur="#2868a8"
+            points={mesuresTemps.courant}
+            valeur={moyennesAuCurseur.courant_a}
+            {intervalle}
+            {instant}
+            {choisirInstant}
+          />
+          <CourbeChronologique
+            titre="Tension simulée"
+            description={libelleLignes}
+            unite="kV"
+            couleur="#865292"
+            points={mesuresTemps.tension}
+            valeur={moyennesAuCurseur.tension_kv}
+            {intervalle}
+            {instant}
+            {choisirInstant}
+          />
+        </div>
+      {/if}
+      {#if mesures.length}
+        <div class="entete-carte">
+          <h3 id="titre-mesures-lignes">Courant et tension par ligne</h3>
+          <label class="tri">
+            <span id="tableau-tri-mesures">Tri</span>
+            <select aria-labelledby="tableau-tri-mesures" bind:value={triMesures}>
+              <option value="nom">Nom</option>
+              <option value="courant">Courant décroissant</option>
+              <option value="tension">Tension décroissante</option>
+            </select>
+          </label>
+        </div>
+        <div class="defilement-table">
+          <table aria-label="Mesures simulées par ligne">
+            <thead>
+              <tr>
+                <th scope="col">Ligne</th>
+                <th scope="col" class="nombre">Courant (A)</th>
+                <th scope="col" class="nombre">Tension (kV)</th>
+                <th scope="col">État de la ligne</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each mesures as mesure (mesure.ligne.id)}
+                <tr>
+                  <th scope="row">{mesure.ligne.nom}</th>
+                  <td class="nombre">{nombreEntier.format(mesure.courant_a)}</td>
+                  <td class="nombre"
+                    >{mesure.tension_kv === null
+                      ? '—'
+                      : nombreDecimal.format(mesure.tension_kv)}</td
+                  >
+                  <td class="discret">{mesure.etat ?? 'Non renseigné'}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+      {/if}
+    </details>
   </div>
 </main>
 
@@ -620,13 +761,26 @@
     width: min(100%, 1500px);
     margin-inline: auto;
   }
+
+  /* Carte : brique commune de toutes les sections du tableau de bord. */
+  .carte {
+    min-width: 0;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
   .entete-dashboard,
-  .entete-panneau {
+  .entete-carte {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 8px 16px;
+  }
+  .entete-carte {
+    margin-bottom: 10px;
   }
   .entete-dashboard h2 {
     margin: 0;
@@ -644,15 +798,20 @@
     color: #172941;
     font-weight: 650;
   }
-  .filtres,
-  .courbes,
-  .mesures,
-  .evenements {
-    padding: 15px 16px;
+  h3 {
+    margin: 0;
+    color: #172941;
+    font-size: 15px;
   }
+  .entete-carte p,
+  .chargement {
+    margin: 3px 0 0;
+  }
+
+  /* Filtres : barre compacte. */
   .filtres {
     display: grid;
-    gap: 12px;
+    gap: 10px;
   }
   .champs,
   .raccourcis {
@@ -681,11 +840,15 @@
   .equipement select {
     width: 100%;
   }
-  .raccourcis button {
+  .raccourcis button,
+  .effacer {
     background: #f2f6fb;
+    color: #172941;
+    border: 1px solid #c9d4e2;
     font-size: 12px;
   }
-  .raccourcis button:hover {
+  .raccourcis button:hover,
+  .effacer:hover {
     background: var(--accent-clair);
   }
   .chronologie {
@@ -717,21 +880,25 @@
     justify-content: space-between;
     font-weight: 400;
   }
-  .indicateurs,
-  .grille-mesures {
+
+  /* Indicateurs. */
+  .indicateurs {
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
     gap: 12px;
   }
-  .indicateurs {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
-  }
   .indicateur {
-    min-height: 102px;
-    padding: 12px 14px;
-    border-left: 3px solid #677891;
+    min-height: 98px;
+    border-left: 4px solid #677891;
   }
   .indicateur.puissance {
     border-left-color: #22746c;
+  }
+  .indicateur.tension {
+    border-left-color: #b3261e;
+  }
+  .indicateur.risque {
+    border-left-color: #d98a00;
   }
   .indicateur.incident {
     border-left-color: #994980;
@@ -739,18 +906,14 @@
   .indicateur.consigne {
     border-left-color: #be711f;
   }
-  h3 {
-    margin: 0;
-    color: #172941;
-    font-size: 15px;
+  .indicateur.alerte .chiffre {
+    color: #b3261e;
   }
   .indicateur h3 {
     font-size: 13px;
     font-weight: 650;
   }
-  .indicateur p,
-  .entete-panneau p,
-  .chargement {
+  .indicateur p {
     margin: 4px 0 0;
   }
   .chiffre {
@@ -766,27 +929,37 @@
     font-size: 14px;
     letter-spacing: 0;
   }
-  .grille-mesures {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+
+  /* Rangées de cartes. */
+  .rangee {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
-  .entete-panneau {
-    margin-bottom: 12px;
+  .rangee.principale {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   }
+  .mini-carte {
+    height: 340px;
+    overflow: hidden;
+    border: 1px solid var(--bordure);
+    border-radius: 8px;
+  }
+
+  /* Classement des postes. */
   .liste-puissance {
     display: grid;
     gap: 7px;
-    max-height: 230px;
-    overflow: auto;
     list-style: none;
-    padding: 0 6px 0 0;
+    padding: 0;
     margin: 0;
   }
   .liste-puissance li {
     display: grid;
-    grid-template-columns: minmax(4rem, 0.9fr) minmax(1.7rem, 1.4fr) minmax(4.4rem, auto);
+    grid-template-columns: minmax(5rem, 0.9fr) minmax(1.7rem, 1.4fr) minmax(4.4rem, auto);
     align-items: center;
     gap: 8px;
-    min-height: 21px;
+    min-height: 22px;
     font-size: 13px;
   }
   .liste-puissance strong {
@@ -795,7 +968,7 @@
     white-space: nowrap;
   }
   .barre-puissance {
-    height: 7px;
+    height: 8px;
     border-radius: 6px;
     background: #e8f1ef;
     overflow: hidden;
@@ -806,19 +979,50 @@
     border-radius: inherit;
     background: #297c74;
   }
-  .defilement-table {
-    max-height: 230px;
-    overflow: auto;
+  .lien {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    text-align: left;
+    font-weight: 600;
   }
+  .lien:hover {
+    text-decoration: underline;
+  }
+
+  /* Alertes. */
+  .alertes {
+    display: grid;
+    gap: 6px;
+    max-height: 250px;
+    overflow: auto;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .alertes li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding: 7px 10px;
+    border: 1px solid var(--bordure);
+    border-left: 4px solid #d98a00;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .alertes li.critique {
+    border-left-color: #b3261e;
+    background: #fff6f5;
+  }
+
+  /* Événements. */
   .grille-evenements {
     margin-top: 12px;
   }
-  .courbes {
-    display: grid;
-    gap: 12px;
-  }
-  .courbes .entete-panneau {
-    margin-bottom: 0;
+  .defilement-table {
+    max-height: 240px;
+    overflow: auto;
   }
   .evenement-actif {
     background: var(--accent-clair);
@@ -831,6 +1035,22 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
+
+  /* Mesures simulées : repliées par défaut. */
+  .simulees summary {
+    cursor: pointer;
+    color: #41526a;
+    font-weight: 650;
+  }
+  .simulees[open] summary {
+    margin-bottom: 8px;
+  }
+  .courbes {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
   table {
     width: 100%;
     border-collapse: collapse;
@@ -865,8 +1085,9 @@
     color: #8a1c13;
     background: #fff3f2;
   }
-  @media (max-width: 900px) {
-    .grille-mesures {
+  @media (max-width: 1000px) {
+    .rangee,
+    .rangee.principale {
       grid-template-columns: minmax(0, 1fr);
     }
   }
