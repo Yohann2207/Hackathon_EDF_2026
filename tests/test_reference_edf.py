@@ -159,6 +159,17 @@ def test_les_renommages_s_appliquent_partout(configuration: Configuration) -> No
     assert "Poste99" in donnees.reprises
 
 
+def test_les_renommages_s_appliquent_au_texte_des_contraintes(
+    configuration: Configuration,
+) -> None:
+    # Un nom resté en clair peut aussi être cité dans le texte libre d'une contrainte.
+    donnees = lire(configuration, classeur_fictif(), renommages={"fictif": "Poste99"})
+    assert [t.texte for t in donnees.contraintes_texte] == [
+        "Texte Poste99 n°1",
+        "Texte Poste99 n°2",
+    ]
+
+
 def test_une_colonne_manquante_est_signalee(configuration: Configuration) -> None:
     with pytest.raises(ErreurImport, match="colonnes absentes : Latitude"):
         lire(configuration, classeur_fictif(postes=[["name", "Longitude"], ["A", 9.4]]))

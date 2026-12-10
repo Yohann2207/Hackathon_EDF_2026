@@ -20,6 +20,10 @@ Usage (depuis la racine du dépôt) :
     python scripts/importer_reference_edf.py classeur.xlsx --sources Poste21,Poste45
     python scripts/importer_reference_edf.py classeur.xlsx --renommer NOM_REEL=Poste99
 
+Renommages permanents : le fichier prive/sources/renommages.txt (une ligne ANCIEN=NOUVEAU,
+« # » pour un commentaire) est lu à chaque import s'il existe, y compris au démarrage de
+Docker. Il n'est pas versionné : il peut citer un nom réel à anonymiser.
+
 Puis, pour visualiser ce réseau :
     bash       : HTB_CONFIG_DIR=prive/reference_edf/config uvicorn backend.app.main:app
     PowerShell : $env:HTB_CONFIG_DIR="prive/reference_edf/config"; uvicorn backend.app.main:app
@@ -59,6 +63,8 @@ from backend.app.models.config import CouvertureReference
 from scripts._commun import afficher_erreur_import, configurer_console
 
 DOSSIER_SORTIE_DEFAUT = RACINE_DEPOT / "prive" / "reference_edf"
+#: Renommages appliqués à chaque import (fichier local, ignoré par git).
+FICHIER_RENOMMAGES_DEFAUT = RACINE_DEPOT / "prive" / "sources" / "renommages.txt"
 NOM_RESEAU = "Classeur de référence EDF"
 ENTETE_FICHIER_GENERE = (
     "# Fichier généré par scripts/importer_reference_edf.py à partir du classeur EDF.\n"
@@ -150,6 +156,14 @@ def lire_renommages(valeurs: list[str]) -> dict[str, str]:
     return renommages
 
 
+def lire_fichier_renommages(chemin: Path) -> list[str]:
+    """Lignes « ANCIEN=NOUVEAU » d'un fichier de renommages (absent : aucune)."""
+    if not chemin.is_file():
+        return []
+    lignes = chemin.read_text(encoding="utf-8").splitlines()
+    return [ligne.strip() for ligne in lignes if ligne.strip() and not ligne.startswith("#")]
+
+
 def main(arguments: list[str] | None = None) -> int:
     """Point d'entrée du script."""
     configurer_console()
@@ -171,6 +185,12 @@ def main(arguments: list[str] | None = None) -> int:
         metavar="ANCIEN=NOUVEAU",
         help="renomme un poste partout où il apparaît (répétable)",
     )
+    analyseur.add_argument(
+        "--fichier-renommages",
+        type=Path,
+        default=FICHIER_RENOMMAGES_DEFAUT,
+        help="fichier ANCIEN=NOUVEAU appliqué avant --renommer (défaut : %(default)s)",
+    )
     options = analyseur.parse_args(arguments)
     if not options.fichier.is_file():
         print(f"Fichier introuvable : {options.fichier}", file=sys.stderr)
@@ -187,7 +207,9 @@ def main(arguments: list[str] | None = None) -> int:
         donnees = lire_reference(
             options.fichier.read_bytes(),
             modele.imports.reference_edf,
-            lire_renommages(options.renommer),
+            lire_renommages(
+                [*lire_fichier_renommages(options.fichier_renommages), *options.renommer]
+            ),
         )
     except ErreurImport as erreur:
         afficher_erreur_import(options.fichier, erreur)

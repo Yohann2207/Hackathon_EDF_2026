@@ -160,8 +160,8 @@ class LecteurReference:
     """Lit le classeur de référence, feuille par feuille.
 
     ``renommages`` remplace des noms de postes partout où ils apparaissent (postes,
-    noms de lignes, en-têtes des tables horaires) : utile pour anonymiser un nom resté
-    en clair, par exemple ``{"NOM_REEL": "Poste99"}``.
+    noms de lignes, en-têtes des tables horaires, texte des contraintes) : utile pour
+    anonymiser un nom resté en clair, par exemple ``{"NOM_REEL": "Poste99"}``.
     """
 
     def __init__(
@@ -196,6 +196,12 @@ class LecteurReference:
 
     def _ligne(self, nom: str) -> str:
         return self._decouper_ligne(nom).nom
+
+    def _anonymiser_texte(self, texte: str) -> str:
+        """Applique les renommages à un texte libre (le nom réel peut y être cité)."""
+        for ancien, nouveau in self._renommages.items():
+            texte = texte.replace(ancien, nouveau)
+        return texte
 
     def _index_colonnes(self, feuille: str, en_tete: Sequence[Valeur], *noms: str) -> list[int]:
         colonnes = [_texte(v) for v in en_tete]
@@ -410,7 +416,7 @@ class LecteurReference:
                 ContrainteTexte(
                     ligne_id=self._ligne(nom),
                     numero=int(numero) if numero is not None else position,
-                    texte=texte,
+                    texte=self._anonymiser_texte(texte),
                 )
             )
         return contraintes
