@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 from backend.app import __version__
 from backend.app.api.dependances import ConfigurationDep, ConnexionDep, MaintenantDep
 from backend.app.db import depot
-from backend.app.models.api import ConfigPublique, PlageDonnees, Sante
+from backend.app.models.api import ConfigPublique, ParametresLiaisons, PlageDonnees, Sante
 from backend.app.models.domaine import EntreeJournalImport
 
 routeur = APIRouter(tags=["système"])
@@ -44,6 +44,11 @@ def configuration_publique(
         transits=PlageDonnees(debut=debut_transits, fin=fin_transits),
         couverture_reference=configuration.application.temps.couverture_reference,
         regles_simulation=configuration.contraintes.simulation,
+        liaisons=ParametresLiaisons(
+            devise=configuration.couts.devise,
+            types={nom: t.libelle for nom, t in configuration.couts.types_liaison.items()},
+            coefficient_detour=configuration.couts.coefficient_detour,
+        ),
     )
 
 

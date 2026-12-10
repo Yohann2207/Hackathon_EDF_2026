@@ -29,9 +29,11 @@ def comparer(avant: EtatReseau, apres: EtatReseau) -> DiffReseau:
 
     etats_avant = {etat.ligne_id: etat for etat in avant.lignes}
     changements: list[ChangementLigne] = []
+    ajoutees: list[str] = []
     for etat_apres in apres.lignes:
         etat_avant = etats_avant.get(etat_apres.ligne_id)
-        if etat_avant is None:
+        if etat_avant is None:  # ligne simulée, absente du réseau réel
+            ajoutees.append(etat_apres.ligne_id)
             continue
         etat_modifie = etat_avant.etat != etat_apres.etat
         annotation_modifiee = etat_avant.annotation != etat_apres.annotation
@@ -55,6 +57,7 @@ def comparer(avant: EtatReseau, apres: EtatReseau) -> DiffReseau:
         contraintes_apparues=[c for c in apres.contraintes if c.id not in ids_avant],
         contraintes_disparues=[c for c in avant.contraintes if c.id not in ids_apres],
         nb_contraintes_maintenues=len(ids_avant & ids_apres),
+        lignes_ajoutees=ajoutees,
     )
 
 

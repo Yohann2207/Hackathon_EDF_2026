@@ -42,6 +42,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # racine du dépôt
 
 import argparse
+import json
 import shutil
 from datetime import datetime
 from typing import Any
@@ -104,7 +105,7 @@ def ecrire_configuration(
 ) -> None:
     """Configuration complète du réseau de référence, à partir de celle du dépôt."""
     destination.mkdir(parents=True, exist_ok=True)
-    for fichier in ("couches.yaml", "imports.yaml"):
+    for fichier in ("couches.yaml", "imports.yaml", "couts.yaml", "opendata.yaml"):
         shutil.copyfile(source / fichier, destination / fichier)
 
     etats = lire_yaml(source / "etats.yaml")
@@ -183,6 +184,13 @@ def appliquer_liaisons_secours(reseau: dict[str, Any], liaisons: dict[str, list[
         if poste in postes:
             postes[poste]["secours_depuis"] = secours
     return sorted(cites - postes.keys())
+
+
+def lire_consommations_communes(chemin: Path | None) -> dict[str, dict[str, Any]]:
+    """Consommations par code INSEE (open data EDF, scripts/telecharger_opendata_corse.py)."""
+    if chemin is None or not chemin.is_file():
+        return {}
+    return json.loads(chemin.read_text(encoding="utf-8")).get("communes", {})
 
 
 def lire_fichier_renommages(chemin: Path) -> list[str]:
@@ -267,7 +275,14 @@ def main(arguments: list[str] | None = None) -> int:
     dossier_config = options.sortie / "config"
     try:
         reseau = construire_reseau(
-            donnees, modele.imports.reference_edf, modele.reseau, nom=NOM_RESEAU, sources=sources
+            donnees,
+            modele.imports.reference_edf,
+            modele.reseau,
+            nom=NOM_RESEAU,
+            sources=sources,
+            consommations_communes=lire_consommations_communes(
+                modele.opendata.fichiers.consommation_communes
+            ),
         )
     except ErreurImport as erreur:
         afficher_erreur_import(options.fichier, erreur)

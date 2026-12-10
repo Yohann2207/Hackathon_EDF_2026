@@ -3,6 +3,8 @@
  * backend/app/models/). Les dates sont des chaînes ISO 8601 en heure locale, sans fuseau.
  */
 
+import type { Catastrophe } from './catastrophe';
+
 export type Source = 'historique' | 'previsionnel' | 'defaut' | 'simulation';
 export type Symbole = 'cercle' | 'carre' | 'losange' | 'triangle';
 export type PositionEtiquette = 'droite' | 'gauche' | 'haut' | 'bas';
@@ -70,6 +72,8 @@ export interface ConfigPublique {
     message_source_isolee: string;
     catastrophes: TypeCatastrophe[];
   };
+  /** Types de liaison proposés à la création d'une ligne (le premier par défaut). */
+  liaisons: { devise: string; types: Record<string, string>; coefficient_detour: number };
 }
 
 /** Type de catastrophe naturelle simulable (contraintes.yaml › simulation › catastrophes). */
@@ -141,6 +145,9 @@ export interface Emplacement {
   x: number;
   y: number;
   population: number | null;
+  /** Consommation annuelle de la commune (open data EDF Corse), en MWh. */
+  consommation_mwh_an?: number | null;
+  annee_consommation?: number | null;
 }
 
 // --- Ouvrages ajoutés par une simulation (POST /api/simulation) ----------------------------
@@ -150,6 +157,12 @@ export interface PosteAjoute {
   emplacement_id: string;
   type: string;
   tension_kv: number;
+  /** Nom saisi (sinon : celui de l'emplacement). */
+  nom?: string | null;
+  /** Consommation de référence (MW), la même chaque semaine. */
+  consommation_mw?: number | null;
+  /** Capacité de reprise du secours par saison (MW). */
+  reprise_mw?: Partial<Record<Saison, number>>;
 }
 
 export interface LigneAjoutee {
@@ -157,6 +170,42 @@ export interface LigneAjoutee {
   poste_a: string;
   poste_b: string;
   tension_kv: number;
+  /** Type de liaison de couts.yaml (aerienne, souterraine…). */
+  type_liaison?: string | null;
+}
+
+// --- Estimation du coût des lignes ajoutées (EtatReseau.estimations) ------------------------
+
+export interface ZoneTraversee {
+  categorie: string;
+  libelle: string;
+  km: number;
+  multiplicateur: number;
+  noms: string[];
+}
+
+export interface ReliefLigne {
+  denivele_cumule_m: number;
+  m_par_km: number;
+  altitude_max_m: number;
+  classe: string;
+  multiplicateur: number;
+}
+
+export interface EstimationCout {
+  ligne_id: string;
+  type_liaison: string;
+  libelle_type: string;
+  tension_kv: number;
+  distance_directe_km: number | null;
+  longueur_km: number | null;
+  km_mer: number;
+  zones: ZoneTraversee[];
+  relief: ReliefLigne | null;
+  cout: number | null;
+  devise: string;
+  geographie_connue: boolean;
+  alertes: string[];
 }
 
 // --- Situation du réseau (GET /api/etat, POST /api/simulation) ----------------------------
@@ -210,6 +259,8 @@ export interface EtatReseau {
   analyse_n1_disponible: boolean;
   risques_n1: RisqueN1[];
   secours: BilanSecours[];
+  /** Coût estimé des lignes ajoutées (simulation). */
+  estimations: EstimationCout[];
 }
 
 // --- Réalimentation (POST /api/realimentation) --------------------------------------------
@@ -271,6 +322,36 @@ export interface DiffReseau {
   contraintes_apparues: Contrainte[];
   contraintes_disparues: Contrainte[];
   nb_contraintes_maintenues: number;
+  /** Lignes présentes seulement dans la seconde situation (ouvrages simulés). */
+  lignes_ajoutees: string[];
+}
+
+// --- Simulations sauvegardées (GET/POST/DELETE /api/scenarios) -----------------------------
+
+/** Actions d'un scénario de simulation, sans l'instant auquel il s'applique. */
+export interface ContenuScenario {
+  lignes_hors_service: string[];
+  lignes_en_service: string[];
+  postes_ajoutes: PosteAjoute[];
+  lignes_ajoutees: LigneAjoutee[];
+  /** Catastrophes simulées (zones et lignes touchées). */
+  catastrophes: Catastrophe[];
+}
+
+export interface ScenarioSauvegarde {
+  id: number;
+  nom: string;
+  instant: string;
+  cree_le: string;
+  scenario: ContenuScenario;
+}
+
+export interface ComparaisonScenario {
+  scenario: ScenarioSauvegarde;
+  /** Situation simulée, à l'instant du scénario. */
+  etat: EtatReseau;
+  /** Situation réelle à t → situation simulée. */
+  diff: DiffReseau;
 }
 
 export interface Transit {
@@ -352,4 +433,59 @@ export interface RapportImport {
   nb_enregistrements: number;
   remplacement: boolean;
   avertissements: string[];
+}
+
+// --- Système électrique et couches open data (GET /api/systeme, /api/opendata/…) -----------
+
+export interface ParFiliere {
+  filiere: string;
+  libelle: string;
+  couleur: string;
+  couleur_sombre: string | null;
+  mw: number;
+  /** Part du total, en %. */
+  part: number;
+}
+
+export interface ProductionElectrique {
+  /** temps_reel / mesure_horaire : mesure de l'instant ; reference : même jour, dernière année. */
+  source: 'temps_reel' | 'mesure_horaire' | 'reference';
+  date_mesure: string;
+  total_mw: number;
+  filieres: ParFiliere[];
+  part_enr: number | null;
+  cout_eur_mwh: number | null;
+}
+
+export interface SystemeElectrique {
+  instant: string;
+  production: ProductionElectrique | null;
+  ecorsicawatt: {
+    date: string;
+    texte: string;
+    couleur: string;
+    etat_recharge: string | null;
+    taux_recharge_conseille: number | null;
+  } | null;
+  annuel: {
+    annee: number;
+    total_gwh: number;
+    part_enr: number | null;
+    co2_kt: number | null;
+  } | null;
+  attribution: string;
+}
+
+export interface ProductionCommune {
+  commune: string;
+  x: number;
+  y: number;
+  installations: number;
+  total_mw: number;
+  filieres: ParFiliere[];
+}
+
+export interface ReseauHta {
+  styles: Record<string, { libelle: string; couleur: string; pointilles: string | null }>;
+  traces: { nature: 'aerien' | 'souterrain'; points: Point[] }[];
 }

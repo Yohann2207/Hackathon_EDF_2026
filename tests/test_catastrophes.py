@@ -90,14 +90,32 @@ def test_sans_ouvrage_refermable_il_n_y_a_aucun_chemin(
     assert resultat.statut == "aucun_chemin"
 
 
-def test_api_simulation_avec_lignes_sinistrees(configuration: Configuration, monkeypatch) -> None:
+def catastrophe(*lignes: str) -> dict:
+    return {"id": "CAT-1", "type": "feu_foret", "x": 0, "y": 0, "rayon_km": 10, "lignes": lignes}
+
+
+def test_api_simulation_avec_catastrophe(configuration: Configuration, monkeypatch) -> None:
+    corps = {"instant": "2026-12-10T10:00", "catastrophes": [catastrophe("L12")]}
     with client_connecte(configuration, monkeypatch) as client:
-        reponse = client.post(
-            "/api/simulation", json={"instant": "2026-12-10T10:00", "lignes_sinistrees": ["L12"]}
-        )
-        assert reponse.status_code == 200
+        # L12 isole la source MARIN : accepté pour une catastrophe, refusé pour une coupure.
+        assert client.post("/api/simulation", json=corps).status_code == 200
         assert (
-            client.post("/api/simulation", json={"lignes_sinistrees": ["L99"]}).status_code == 422
+            client.post("/api/simulation", json={"lignes_hors_service": ["L12"]}).status_code == 422
         )
+        inconnue = {"catastrophes": [catastrophe("L99")]}
+        assert client.post("/api/simulation", json=inconnue).status_code == 422
         publique = client.get("/api/config").json()
         assert len(publique["regles_simulation"]["catastrophes"]) == 4
+
+
+def test_une_catastrophe_se_sauvegarde_avec_le_scenario(
+    configuration: Configuration, monkeypatch
+) -> None:
+    scenario = {"catastrophes": [catastrophe("L12")]}
+    with client_connecte(configuration, monkeypatch) as client:
+        sauvegarde = client.post(
+            "/api/scenarios",
+            json={"nom": "Feu", "instant": "2026-12-10T10:00", "scenario": scenario},
+        )
+        assert sauvegarde.status_code == 201, sauvegarde.text
+        assert sauvegarde.json()["scenario"]["catastrophes"][0]["lignes"] == ["L12"]

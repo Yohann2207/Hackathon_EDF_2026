@@ -18,6 +18,9 @@ deux situations, de simuler des consignations et de repérer les risques **N-1**
 | Contraintes : règles métier, postes hors tension ou en antenne, textes importés | `config/contraintes.yaml` |
 | **Analyse N-1** : lignes critiques et postes qu'elles couperaient | `risques_n1` dans `/api/etat` |
 | **Simulation interactive** sur la carte : couper une ligne, tirer une ligne, créer un poste sur l'une des 360 communes de Corse (recherche par nom, open data INSEE / IGN), annuler / rétablir ; refus d'isoler une source | `POST /api/simulation` |
+| **Open data EDF Corse** : production par filière à l'instant (temps réel, horaire ou profil de référence), signal eCorsicaWatt, bilan annuel et CO2, couches « réseau HTA » et « production installée », consommation des communes pour les postes posés | `GET /api/systeme`, `/api/opendata/…`, `scripts/telecharger_opendata_corse.py` |
+| **Coût estimé d'une nouvelle ligne** : aérienne ou souterraine, longueur, mer, zones protégées (IGN BD TOPO) et relief (API altimétrique IGN) | `POST /api/simulation` › `estimations`, `config/couts.yaml` |
+| **Simulations sauvegardées** : enregistrer une simulation, puis la comparer côte à côte avec la situation réelle | `/api/scenarios` |
 | **Visualisation** : consommations par poste, mesures simulées par ligne et chronologie des événements | Onglet **Visualisation**, `GET /api/visualisation` |
 | **Catastrophes naturelles** : inondation torrentielle, feu de forêt, mouvement de terrain, risque littoral (zone posée sur la carte, ouvrages touchés mis hors service) | Onglet **Simulation**, outil 🌪, `lignes_sinistrees` de `POST /api/simulation` |
 | **Réalimentation** : chemin automatique pour remettre un poste hors tension (lignes à fermer, manœuvres, contraintes, surcharges) | Panneau **Réalimentation**, `POST /api/realimentation` |

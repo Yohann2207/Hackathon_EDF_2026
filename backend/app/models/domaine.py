@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -208,6 +208,124 @@ class RisqueN1(ModeleDomaine):
     )
 
 
+class ZoneTraversee(ModeleDomaine):
+    """Catégorie de zone protégée traversée par une ligne estimée."""
+
+    categorie: str
+    libelle: str
+    km: float
+    multiplicateur: float
+    noms: list[str] = Field(description="Zones traversées (noms de la couche IGN).")
+
+
+class ReliefLigne(ModeleDomaine):
+    """Relief le long du tracé d'une ligne estimée (API altimétrique IGN)."""
+
+    denivele_cumule_m: float
+    m_par_km: float
+    altitude_max_m: float
+    classe: str
+    multiplicateur: float
+
+
+class EstimationCout(ModeleDomaine):
+    """Estimation indicative du coût d'une ligne ajoutée (paramètres de couts.yaml)."""
+
+    ligne_id: str
+    type_liaison: str
+    libelle_type: str
+    tension_kv: int
+    distance_directe_km: float | None = Field(description="À vol d'oiseau.")
+    longueur_km: float | None = Field(description="Avec le coefficient de détour.")
+    km_mer: float = 0.0
+    zones: list[ZoneTraversee] = Field(default_factory=list)
+    relief: ReliefLigne | None = None
+    cout: float | None = Field(description="Coût estimé, dans la devise de couts.yaml.")
+    devise: str
+    geographie_connue: bool = Field(
+        description="False si les postes n'ont pas de coordonnées GPS : longueur déduite du "
+        "schéma, sans mer, zones protégées ni relief."
+    )
+    alertes: list[str] = Field(default_factory=list)
+
+
+# =============================================================================
+# Système électrique de l'île (open data EDF Corse)
+# =============================================================================
+
+
+class ParFiliere(ModeleDomaine):
+    """Puissance d'une filière de production, et sa part du total."""
+
+    filiere: str
+    libelle: str
+    couleur: str
+    couleur_sombre: str | None = None
+    mw: float
+    part: float = Field(description="Part du total, en %.")
+
+
+class ProductionElectrique(ModeleDomaine):
+    """Production de l'île à un instant, par filière (importations par câble comprises)."""
+
+    source: Literal["temps_reel", "mesure_horaire", "reference"] = Field(
+        description="temps_reel / mesure_horaire : mesure de l'instant ; reference : même jour "
+        "et même heure de la dernière année publiée (l'instant n'est pas couvert)."
+    )
+    date_mesure: datetime
+    total_mw: float
+    filieres: list[ParFiliere]
+    part_enr: float | None = Field(description="Part des énergies renouvelables, en %.")
+    cout_eur_mwh: float | None = Field(description="Coût moyen de production (€/MWh).")
+
+
+class SignalEcorsicawatt(ModeleDomaine):
+    """Signal eCorsicaWatt : tension du système électrique corse pour l'heure donnée."""
+
+    date: datetime
+    texte: str
+    couleur: str
+    etat_recharge: str | None = None
+    taux_recharge_conseille: float | None = None
+
+
+class BilanAnnuelProduction(ModeleDomaine):
+    """Production annuelle de l'île, part renouvelable et émissions de CO2."""
+
+    annee: int
+    total_gwh: float
+    part_enr: float | None
+    co2_kt: float | None
+
+
+class SystemeElectrique(ModeleDomaine):
+    """Réponse de ``GET /api/systeme`` : l'équilibre du système électrique à un instant."""
+
+    instant: datetime
+    production: ProductionElectrique | None
+    ecorsicawatt: SignalEcorsicawatt | None
+    annuel: BilanAnnuelProduction | None
+    attribution: str = "EDF SEI-Corse · opendata.edf.fr · Licence Ouverte"
+
+
+class ProductionCommune(ModeleDomaine):
+    """Puissance installée dans une commune (registre des installations de production)."""
+
+    commune: str
+    x: float
+    y: float
+    installations: int
+    total_mw: float
+    filieres: list[ParFiliere]
+
+
+class TraceHta(ModeleDomaine):
+    """Tronçon du réseau HTA (open data), projeté sur le schéma."""
+
+    nature: Literal["aerien", "souterrain"]
+    points: list[tuple[float, float]]
+
+
 class EtatReseau(ModeleDomaine):
     """Situation complète du réseau à un instant : lignes, contraintes et risques N-1."""
 
@@ -226,6 +344,9 @@ class EtatReseau(ModeleDomaine):
     )
     secours: list[BilanSecours] = Field(
         default_factory=list, description="Bilan de secours des postes hors tension."
+    )
+    estimations: list[EstimationCout] = Field(
+        default_factory=list, description="Coût estimé des lignes ajoutées par la simulation."
     )
 
 
@@ -312,6 +433,10 @@ class DiffReseau(ModeleDomaine):
     contraintes_apparues: list[Contrainte]
     contraintes_disparues: list[Contrainte]
     nb_contraintes_maintenues: int
+    lignes_ajoutees: list[str] = Field(
+        default_factory=list,
+        description="Lignes présentes seulement dans la seconde situation (ouvrages simulés).",
+    )
 
 
 class FenetreContrainte(ModeleDomaine):
@@ -386,6 +511,18 @@ class PosteAjoute(ModeleDomaine):
     tension_kv: int | None = Field(
         default=None, gt=0, description="Tension (par défaut : le plus petit niveau déclaré)."
     )
+    nom: str | None = Field(
+        default=None, min_length=1, max_length=80, description="Nom (par défaut : l'emplacement)."
+    )
+    consommation_mw: float | None = Field(
+        default=None,
+        ge=0,
+        description="Consommation de référence, la même chaque semaine (bilan de secours).",
+    )
+    reprise_mw: dict[Saison, Annotated[float, Field(ge=0)]] = Field(
+        default_factory=dict,
+        description="Capacité de reprise du secours par saison (comme reseau.yaml).",
+    )
 
 
 class LigneAjoutee(ModeleDomaine):
@@ -398,6 +535,10 @@ class LigneAjoutee(ModeleDomaine):
     poste_b: str
     tension_kv: int | None = Field(
         default=None, gt=0, description="Tension (par défaut : le plus petit niveau déclaré)."
+    )
+    type_liaison: str | None = Field(
+        default=None,
+        description="Type de liaison de couts.yaml (aerienne, souterraine…) ; défaut : le premier.",
     )
 
 

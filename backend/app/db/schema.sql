@@ -88,3 +88,13 @@ CREATE TABLE IF NOT EXISTS journal_imports (
     nb_enregistrements  INTEGER NOT NULL,
     importe_le          TEXT NOT NULL
 );
+
+-- Scénarios de simulation sauvegardés (pour les comparer ensuite à la situation réelle).
+-- contenu : JSON des actions (lignes coupées ou remises en service, ouvrages ajoutés).
+CREATE TABLE IF NOT EXISTS scenarios (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    nom         TEXT NOT NULL,
+    instant     TEXT NOT NULL,
+    contenu     TEXT NOT NULL,
+    cree_le     TEXT NOT NULL
+);

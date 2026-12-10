@@ -30,7 +30,9 @@
     EtatReseau,
     LigneTracee,
     Point,
+    ProductionCommune,
     Reseau,
+    ReseauHta,
     TransitsReseau,
   } from '../lib/types';
 
@@ -62,6 +64,10 @@
     zones?: { id: string; x: number; y: number; rayon: number; couleur: string }[];
     /** Clic sur la carte avec l'outil « catastrophe » : coordonnées du schéma. */
     onfond?: (x: number, y: number) => void;
+    /** Couche « réseau HTA » (open data), si chargée. */
+    hta?: ReseauHta | null;
+    /** Couche « production installée » (open data), si chargée. */
+    production?: ProductionCommune[] | null;
   }
 
   let {
@@ -82,6 +88,8 @@
     onemplacement,
     zones = [],
     onfond,
+    hta = null,
+    production = null,
   }: Props = $props();
 
   const COULEUR_EVIDENCE = '#6a4ce2';
@@ -90,6 +98,19 @@
   /** Au-delà, les noms des emplacements ne s'affichent qu'au survol (lisibilité). */
   const MAX_NOMS_EMPLACEMENTS = 25;
   const POINTILLES_AJOUT = '10 5';
+  /** Réseau HTA regroupé en un seul tracé par nature (des milliers de tronçons). */
+  const tracesHta = $derived.by(() => {
+    const parNature: Record<string, string[]> = {};
+    for (const { nature, points } of hta?.traces ?? []) {
+      (parNature[nature] ??= []).push(`M${points.map(([x, y]) => `${x},${y}`).join('L')}`);
+    }
+    return Object.entries(parNature).map(([nature, morceaux]) => ({
+      nature,
+      d: morceaux.join(''),
+    }));
+  });
+  /** Rayon d'un cercle de production : surface proportionnelle à la puissance installée. */
+  const rayonProduction = (mw: number) => 3 + Math.sqrt(mw) * 1.6;
   const RAYON_POSTE = 9;
   const TAILLE_NOM_GEOGRAPHIQUE = 18;
   /**
@@ -286,6 +307,44 @@
         pointer-events="none"
       />
     {/each}
+    {#if couches.hta && hta}
+      <g aria-hidden="true" pointer-events="none" stroke-linecap="round">
+        {#each tracesHta as { nature, d } (nature)}
+          {@const style = hta.styles[nature]}
+          <path
+            {d}
+            fill="none"
+            stroke={style?.couleur ?? '#7d8b99'}
+            stroke-opacity="0.55"
+            stroke-width="0.8"
+            stroke-dasharray={style?.pointilles ?? undefined}
+          />
+        {/each}
+      </g>
+    {/if}
+
+    {#if couches.production && production}
+      <g class="production">
+        {#each production as commune (commune.commune)}
+          <circle
+            cx={commune.x}
+            cy={commune.y}
+            r={rayonProduction(commune.total_mw)}
+            fill={commune.filieres[0]?.couleur ?? '#9aa5b1'}
+            fill-opacity="0.55"
+            stroke={contourTexte}
+            stroke-width="1"
+          >
+            <title
+              >{commune.commune} — {commune.total_mw.toLocaleString('fr-FR')} MW installés ({commune.installations}
+              installation{commune.installations > 1 ? 's' : ''}) : {commune.filieres
+                .map((f) => `${f.libelle} ${f.mw.toLocaleString('fr-FR')} MW`)
+                .join(', ')}</title
+            >
+          </circle>
+        {/each}
+      </g>
+    {/if}
 
     {#if couches.risques}
       {#each lignes as ligne (ligne.id)}

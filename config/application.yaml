@@ -27,6 +27,8 @@ api:
   origines_cors:
     - http://localhost:5173
     - http://127.0.0.1:5173
+  # Nombre maximal de simulations sauvegardées (onglet Simulation › Sauvegarder).
+  scenarios_max: 100
 
 televersement:
   # Envoi de fichiers via l'API (POST /api/import/...).

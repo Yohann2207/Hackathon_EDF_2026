@@ -31,8 +31,9 @@ import math
 import statistics
 import unicodedata
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
+from typing import Any
 
 from backend.app.imports.cartographie import (
     Lieu,
@@ -545,11 +546,12 @@ def lire_reference(
 
 def projeter(
     postes: Sequence[PosteReference], parametres: ConfigReferenceEdf
-) -> tuple[dict[str, Point], FondCarte | None, list[tuple[Lieu, Point]]]:
+) -> tuple[dict[str, Point], FondCarte | None, list[tuple[Lieu, Point]], Projection | None]:
     """Projette ensemble les postes renseignés, le contour et les emplacements candidats.
 
     Le cadrage ne dépend que des postes et du contour ; les emplacements sont projetés
-    dans le même repère.
+    dans le même repère. La projection est renvoyée pour y placer d'autres données (réseau
+    HTA de l'open data, par exemple).
     """
     gps = {
         p.nom: (p.longitude, p.latitude)
@@ -563,14 +565,14 @@ def projeter(
             point for polygone in contour.polygones for anneau in polygone for point in anneau
         )
     if not points:
-        return {}, None, []
+        return {}, None, [], None
     projection = Projection.cadrer(points, parametres.hauteur_schema, MARGE_SCHEMA)
     positions = {nom: projection.projeter(*point) for nom, point in gps.items()}
     chemin_lieux = parametres.emplacements_geographiques
     lieux = lire_lieux(chemin_lieux) if chemin_lieux else []
     emplacements = [(lieu, projection.projeter(*lieu.position)) for lieu in lieux]
     if contour is None:
-        return positions, None, emplacements
+        return positions, None, emplacements, projection
     fond = FondCarte(
         attribution=contour.attribution,
         source=contour.source,
@@ -579,7 +581,7 @@ def projeter(
             for polygone in contour.polygones
         ],
     )
-    return positions, fond, emplacements
+    return positions, fond, emplacements, projection
 
 
 def deviner_sources(donnees: DonneesReference) -> list[str]:
@@ -599,13 +601,15 @@ def construire_reseau(
     type_source: str = "centrale",
     type_consommateur: str = "poste_source",
     type_autre: str = "poste_htb",
+    consommations_communes: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, object]:
     """Contenu d'un reseau.yaml décrivant le réseau du classeur.
 
     Les catalogues (types de postes, niveaux de tension) sont repris de ``modele``.
     Les postes sans position GPS restent présents dans la topologie.
+    ``consommations_communes`` (open data EDF, par code INSEE) complète les emplacements.
     """
-    positions, fond, lieux = projeter(donnees.postes, parametres)
+    positions, fond, lieux, projection = projeter(donnees.postes, parametres)
     # Lisibilité : des postes géographiquement très proches se superposeraient sur la carte.
     positions = ecarter_positions(positions, parametres.ecart_min_postes)
     milieu_x = statistics.median(x for x, _ in positions.values()) if positions else 0.0
@@ -664,7 +668,10 @@ def construire_reseau(
         "postes": postes,
         "lignes": lignes,
         "transformateurs": [],
-        "emplacements": _emplacements(lieux, {poste.nom for poste in donnees.postes}),
+        "emplacements": _emplacements(
+            lieux, {poste.nom for poste in donnees.postes}, consommations_communes or {}
+        ),
+        "projection": asdict(projection) if projection is not None else None,
     }
 
 
@@ -675,7 +682,9 @@ def _cle_nom(nom: str) -> str:
 
 
 def _emplacements(
-    lieux: Sequence[tuple[Lieu, Point]], noms_postes: Collection[str]
+    lieux: Sequence[tuple[Lieu, Point]],
+    noms_postes: Collection[str],
+    consommations: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> list[dict[str, object]]:
     """Emplacements de simulation (identifiant = code INSEE si connu), hors lieux homonymes
     d'un poste existant : il y a déjà un poste dans cette commune."""
@@ -692,5 +701,9 @@ def _emplacements(
         }
         if lieu.population is not None:
             emplacement["population"] = lieu.population
+        emplacement["longitude"], emplacement["latitude"] = lieu.position
+        if lieu.code and (conso := (consommations or {}).get(lieu.code)):
+            emplacement["consommation_mwh_an"] = conso["mwh"]
+            emplacement["annee_consommation"] = conso["annee"]
         emplacements.append(emplacement)
     return emplacements

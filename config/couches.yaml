@@ -39,3 +39,13 @@ couches:
     libelle: Fond de carte
     description: Contour de la Corse avec le classeur EDF, silhouette avec le jeu de démonstration.
     visible_par_defaut: true
+
+  - id: hta
+    libelle: Réseau HTA (open data)
+    description: Lignes HTA aériennes et souterraines d'EDF Corse, qui portent les secours des postes.
+    visible_par_defaut: false
+
+  - id: production
+    libelle: Production installée (open data)
+    description: Puissance installée par commune et par filière (registre des installations EDF Corse).
+    visible_par_defaut: false

@@ -9,13 +9,25 @@
     basculerLigneSimulee,
     reinitialiserSimulation,
     retirerCatastropheSimulee,
+    modifierLigneSimulee,
+    modifierPosteSimule,
     retirerPosteSimule,
     scenarioCourant,
   } from '../lib/etat.svelte';
   import { estVide } from '../lib/scenario';
+  import EstimationCouts from './EstimationCouts.svelte';
+  import SimulationsSauvegardees from './SimulationsSauvegardees.svelte';
 
   const scenario = $derived(scenarioCourant());
-  const actions = $derived([
+  /** Action du scénario affichée dans la liste (retirable, et modifiable pour un poste). */
+  interface Action {
+    id: string;
+    texte: string;
+    retirer: (id: string) => void;
+    modifier?: (id: string) => void;
+  }
+
+  const actions = $derived<Action[]>([
     ...scenario.horsService.map((id) => ({ id, texte: 'coupée', retirer: basculerLigneSimulee })),
     ...scenario.enService.map((id) => ({
       id,
@@ -31,13 +43,15 @@
     })),
     ...scenario.postesAjoutes.map((p) => ({
       id: p.id,
-      texte: 'poste ajouté',
+      texte: `poste ajouté${p.consommation_mw != null ? ` · ${p.consommation_mw} MW` : ''}`,
       retirer: retirerPosteSimule,
+      modifier: modifierPosteSimule,
     })),
     ...scenario.lignesAjoutees.map((l) => ({
       id: l.id,
-      texte: 'ligne ajoutée',
+      texte: `ligne ${(l.type_liaison && app.config?.liaisons.types[l.type_liaison]?.toLowerCase()) || 'ajoutée'}`,
       retirer: basculerLigneSimulee,
+      modifier: modifierLigneSimulee,
     })),
   ]);
 
@@ -82,6 +96,15 @@
               <strong>{nom(action.id)}</strong> : {action.texte}
             {/if}
           </span>
+          <span><strong>{nom(action.id)}</strong> : {action.texte}</span>
+          {#if action.modifier}
+            {@const modifier = action.modifier}
+            <button
+              onclick={() => modifier(action.id)}
+              aria-label="Modifier {nom(action.id)}"
+              title="Modifier les informations du poste">✎</button
+            >
+          {/if}
           <button onclick={() => action.retirer(action.id)} aria-label="Retirer {nom(action.id)}"
             >×</button
           >
@@ -91,6 +114,12 @@
     <button onclick={reinitialiserSimulation}>Tout réinitialiser</button>
   {/if}
 </section>
+<EstimationCouts
+  estimations={app.etat?.estimations ?? []}
+  nomLigne={nom}
+  onmodifier={modifierLigneSimulee}
+/>
+<SimulationsSauvegardees />
 
 <style>
   h2 {

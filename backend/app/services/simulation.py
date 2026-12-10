@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Collection, Sequence
+from dataclasses import replace
 from datetime import datetime
 
 from pydantic import ValidationError
@@ -28,8 +29,10 @@ from pydantic import ValidationError
 from backend.app.db import depot
 from backend.app.models.config import ConfigEtats, ConfigReseau, Configuration, Ligne, Poste
 from backend.app.models.domaine import EtatLigne, EtatReseau, LigneAjoutee, PosteAjoute, Source
+from backend.app.services.estimation_cout import ErreurEstimation, estimer_lignes
 from backend.app.services.etat import composer_etat_reseau, etats_lus_en_base, source_observee
-from backend.app.services.secours import contexte_secours
+from backend.app.services.relief import FournisseurRelief
+from backend.app.services.secours import ContexteSecours, contexte_secours
 from backend.app.services.topologie import Arete, sources_isolees
 
 ANNOTATION_HORS_SERVICE = "Mise hors service simulée"
@@ -97,11 +100,14 @@ def _postes_sur_emplacements(
         postes.append(
             Poste(
                 id=ajout.id,
-                nom=emplacement.nom,
+                nom=ajout.nom or emplacement.nom,
                 type=ajout.type or _type_par_defaut(reseau),
                 tension_kv=ajout.tension_kv or _tension_par_defaut(reseau),
                 x=emplacement.x,
                 y=emplacement.y,
+                latitude=emplacement.latitude,
+                longitude=emplacement.longitude,
+                reprise_mw=dict(ajout.reprise_mw),
             )
         )
     return postes
@@ -203,6 +209,16 @@ def verifier_regles(
         )
 
 
+def _secours_avec_postes_ajoutes(
+    contexte: ContexteSecours | None, postes_ajoutes: Sequence[PosteAjoute]
+) -> ContexteSecours | None:
+    """Complète les consommations de la semaine avec celles saisies pour les postes ajoutés."""
+    saisies = {p.id: p.consommation_mw for p in postes_ajoutes if p.consommation_mw is not None}
+    if contexte is None or not saisies:
+        return contexte
+    return replace(contexte, consommations={**contexte.consommations, **saisies})
+
+
 # --- Point d'entrée --------------------------------------------------------------------------
 
 
@@ -217,11 +233,15 @@ def simuler(
     lignes_sinistrees: Collection[str] = (),
     postes_ajoutes: Sequence[PosteAjoute] = (),
     lignes_ajoutees: Sequence[LigneAjoutee] = (),
+    relief: FournisseurRelief | None = None,
 ) -> EtatReseau:
     """Situation du réseau à l'instant, après application du scénario.
 
     Les lignes sinistrées (catastrophe naturelle) sont hors service comme les autres, mais
     échappent à la règle « ne pas isoler une source » : une catastrophe ne se décide pas.
+
+    Le coût indicatif des lignes ajoutées est estimé (``relief`` : fournisseur de profil
+    altimétrique, par défaut l'API IGN de couts.yaml ; utile pour les tests).
 
     Raises:
         ErreurSimulation: scénario incohérent ou contraire aux règles d'exploitation.
@@ -247,14 +267,21 @@ def simuler(
     verifier_regles(configuration, reseau_simule, reels, simules)
     if lignes_sinistrees:
         simules = appliquer_scenario(simules, configuration_simulee, hors_service=lignes_sinistrees)
-    return composer_etat_reseau(
+    try:
+        estimations = estimer_lignes(lignes_ajoutees, reseau_simule, configuration.couts, relief)
+    except ErreurEstimation as erreur:
+        raise ErreurSimulation(str(erreur)) from erreur
+    etat = composer_etat_reseau(
         instant,
         maintenant,
         simules,
         configuration_simulee,
         textes=depot.lire_contraintes_texte(connexion),
-        secours=contexte_secours(connexion, configuration_simulee, instant),
+        secours=_secours_avec_postes_ajoutes(
+            contexte_secours(connexion, configuration_simulee, instant), postes_ajoutes
+        ),
         simulation=bool(
             hors_service or en_service or lignes_sinistrees or postes_ajoutes or lignes_ajoutees
         ),
     )
+    return etat.model_copy(update={"estimations": estimations})

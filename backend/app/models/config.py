@@ -125,6 +125,9 @@ class ParametresApi(ModeleConfig):
     """Paramètres HTTP de l'API."""
 
     origines_cors: list[str] = Field(default_factory=list)
+    scenarios_max: int = Field(
+        default=100, gt=0, description="Nombre maximal de simulations sauvegardées en base."
+    )
 
 
 class ParametresTeleversement(ModeleConfig):
@@ -281,6 +284,28 @@ class Emplacement(ModeleConfig):
     x: float
     y: float
     population: int | None = Field(default=None, ge=0, description="Pour trier la recherche.")
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    consommation_mwh_an: float | None = Field(
+        default=None, ge=0, description="Consommation annuelle de la commune (open data EDF)."
+    )
+    annee_consommation: int | None = None
+
+
+class ProjectionCarte(ModeleConfig):
+    """Projection équirectangulaire locale (GPS → repère du schéma), mémorisée à l'import."""
+
+    longitude_min: float
+    latitude_max: float
+    echelle: float = Field(gt=0)
+    correction: float = Field(gt=0)
+    marge: float
+
+    def projeter(self, longitude: float, latitude: float) -> tuple[float, float]:
+        """Position sur le schéma d'un point GPS (même calcul que l'import)."""
+        x = self.marge + (longitude - self.longitude_min) * self.correction * self.echelle
+        y = self.marge + (self.latitude_max - latitude) * self.echelle
+        return round(x, 1), round(y, 1)
 
 
 class FondCarte(ModeleConfig):
@@ -299,6 +324,9 @@ class ConfigReseau(ModeleConfig):
     niveaux_tension: dict[int, NiveauTension] = Field(min_length=1)
     ecart_lignes_paralleles: float = Field(default=14.0, gt=0)
     fond_carte: FondCarte | None = None
+    projection: ProjectionCarte | None = Field(
+        default=None, description="Projection GPS → schéma (réseau importé avec des GPS)."
+    )
     postes: list[Poste] = Field(min_length=1)
     lignes: list[Ligne]
     transformateurs: list[Transformateur] = Field(default_factory=list)
@@ -859,6 +887,180 @@ class ConfigImports(ModeleConfig):
 # =============================================================================
 
 
+# =============================================================================
+# couts.yaml (facultatif)
+# =============================================================================
+
+
+class TypeLiaison(ModeleConfig):
+    """Type de liaison proposé à la création d'une ligne, et son coût au km par tension."""
+
+    libelle: str
+    cout_km: dict[int, float] = Field(min_length=1, description="Tension (kV) → coût par km.")
+
+    def cout_pour(self, tension_kv: int) -> float:
+        """Coût au km pour une tension ; à défaut, celui de la tension déclarée la plus proche."""
+        return (
+            self.cout_km.get(tension_kv)
+            or self.cout_km[min(self.cout_km, key=lambda kv: abs(kv - tension_kv))]
+        )
+
+
+class TronconMaritime(ModeleConfig):
+    """Tronçon hors du contour de l'île : câble sous-marin."""
+
+    libelle: str = "Traversée maritime"
+    cout_km: dict[int, float] = Field(default_factory=lambda: {90: 2.5})
+    alerte: str | None = None
+
+    def cout_pour(self, tension_kv: int) -> float:
+        return TypeLiaison(libelle=self.libelle, cout_km=self.cout_km).cout_pour(tension_kv)
+
+
+class CategorieZone(ModeleConfig):
+    """Catégorie de zones protégées : natures de la couche IGN regroupées, et surcoût."""
+
+    libelle: str
+    natures: list[str] = Field(min_length=1)
+    multiplicateur: dict[str, float] = Field(description="Type de liaison → multiplicateur.")
+    alerte: str | None = None
+
+
+class ClasseRelief(ModeleConfig):
+    """Classe de relief selon le dénivelé cumulé par km (la dernière n'a pas de borne)."""
+
+    libelle: str
+    jusqu_a_m_par_km: float | None = None
+    multiplicateur: float = Field(gt=0)
+
+
+class ParametresRelief(ModeleConfig):
+    """Profil altimétrique du tracé (API de calcul altimétrique de la Géoplateforme IGN)."""
+
+    actif: bool = True
+    url: str = "https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevationLine.json"
+    ressource: str = "ign_rge_alti_wld"
+    echantillons: int = Field(default=50, ge=2, le=200)
+    delai_s: float = Field(default=5, gt=0)
+    classes: list[ClasseRelief] = Field(
+        default_factory=lambda: [
+            ClasseRelief(libelle="Relief non pris en compte", multiplicateur=1)
+        ]
+    )
+
+    def classe(self, m_par_km: float) -> ClasseRelief:
+        """Classe correspondant à un dénivelé cumulé par km."""
+        for classe in self.classes:
+            if classe.jusqu_a_m_par_km is None or m_par_km <= classe.jusqu_a_m_par_km:
+                return classe
+        return self.classes[-1]
+
+
+class FichiersGeographiques(ModeleConfig):
+    """Données géographiques utilisées par l'estimation (GeoJSON, WGS84)."""
+
+    contour: Path | None = None
+    zones_protegees: Path | None = None
+
+    @field_validator("contour", "zones_protegees")
+    @classmethod
+    def _resoudre(cls, chemin: Path | None, info: ValidationInfo) -> Path | None:
+        return _resoudre_depuis_racine(chemin, info) if chemin is not None else None
+
+
+def _types_liaison_par_defaut() -> dict[str, TypeLiaison]:
+    return {"aerienne": TypeLiaison(libelle="Aérienne", cout_km={90: 0.3})}
+
+
+class ConfigCouts(ModeleConfig):
+    """Contenu de ``couts.yaml`` : estimation indicative du coût d'une nouvelle liaison."""
+
+    devise: str = "M€"
+    coefficient_detour: float = Field(default=1.2, ge=1)
+    pas_echantillonnage_km: float = Field(default=0.25, gt=0)
+    types_liaison: dict[str, TypeLiaison] = Field(
+        default_factory=_types_liaison_par_defaut, min_length=1
+    )
+    mer: TronconMaritime = Field(default_factory=TronconMaritime)
+    zones: dict[str, CategorieZone] = Field(default_factory=dict)
+    relief: ParametresRelief = Field(default_factory=lambda: ParametresRelief(actif=False))
+    fichiers: FichiersGeographiques = Field(default_factory=FichiersGeographiques)
+
+    @model_validator(mode="after")
+    def _verifier_multiplicateurs(self) -> ConfigCouts:
+        erreurs = [
+            f"zones.{nom} : type de liaison inconnu {type_liaison!r}"
+            for nom, categorie in self.zones.items()
+            for type_liaison in categorie.multiplicateur
+            if type_liaison not in self.types_liaison
+        ]
+        if erreurs:
+            raise ValueError("\n".join(erreurs))
+        return self
+
+    @property
+    def type_par_defaut(self) -> str:
+        """Premier type de liaison déclaré."""
+        return next(iter(self.types_liaison))
+
+
+# =============================================================================
+# opendata.yaml (facultatif)
+# =============================================================================
+
+
+class FichiersOpenData(ModeleConfig):
+    """Fichiers produits par scripts/telecharger_opendata_corse.py (absents : ignorés)."""
+
+    consommation_communes: Path | None = None
+    production_horaire: Path | None = None
+    production_annuelle: Path | None = None
+    production_installee: Path | None = None
+    reseau_hta: Path | None = None
+
+    @field_validator("*")
+    @classmethod
+    def _resoudre(cls, chemin: Path | None, info: ValidationInfo) -> Path | None:
+        return _resoudre_depuis_racine(chemin, info) if chemin is not None else None
+
+
+class ParametresTempsReel(ModeleConfig):
+    """Jeux lus en direct sur le portail (production en temps réel, signal eCorsicaWatt)."""
+
+    actif: bool = False
+    url_production: str | None = None
+    url_ecorsicawatt: str | None = None
+    delai_s: float = Field(default=5, gt=0)
+    cache_s: float = Field(default=600, ge=0)
+
+
+class Filiere(ModeleConfig):
+    """Filière de production : affichage, caractère renouvelable, filières du registre."""
+
+    libelle: str
+    couleur: str = Field(pattern=MOTIF_COULEUR)
+    couleur_sombre: str | None = Field(default=None, pattern=MOTIF_COULEUR)
+    enr: bool = False
+    registre: list[str] = Field(default_factory=list)
+
+
+class StyleHta(ModeleConfig):
+    """Style d'une nature de ligne HTA (aérien, souterrain) sur la carte."""
+
+    libelle: str
+    couleur: str = Field(pattern=MOTIF_COULEUR)
+    pointilles: str | None = Field(default=None, pattern=MOTIF_POINTILLES)
+
+
+class ConfigOpenData(ModeleConfig):
+    """Contenu de ``opendata.yaml`` : données ouvertes d'EDF Corse."""
+
+    fichiers: FichiersOpenData = Field(default_factory=FichiersOpenData)
+    temps_reel: ParametresTempsReel = Field(default_factory=ParametresTempsReel)
+    filieres: dict[str, Filiere] = Field(default_factory=dict)
+    reseau_hta: dict[str, StyleHta] = Field(default_factory=dict)
+
+
 class Configuration(ModeleConfig):
     """Configuration complète de l'application (tous les fichiers YAML)."""
 
@@ -868,6 +1070,8 @@ class Configuration(ModeleConfig):
     couches: ConfigCouches
     contraintes: ConfigContraintes
     imports: ConfigImports
+    couts: ConfigCouts = Field(default_factory=ConfigCouts)
+    opendata: ConfigOpenData = Field(default_factory=ConfigOpenData)
 
     @model_validator(mode="after")
     def _verifier_references_croisees(self) -> Configuration:

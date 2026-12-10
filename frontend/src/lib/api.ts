@@ -4,13 +4,17 @@
  */
 
 import type {
+  ProductionCommune,
+  ReseauHta,
+  SystemeElectrique,
+  ComparaisonScenario,
+  ContenuScenario,
+  ScenarioSauvegarde,
   ConfigPublique,
   DiffReseau,
   DonneesVisualisation,
   EtatReseau,
-  LigneAjoutee,
   PeriodeEtat,
-  PosteAjoute,
   RapportImport,
   Realimentation,
   Reseau,
@@ -66,14 +70,8 @@ function obtenir<T>(
   return fetch(url(chemin, parametres), { signal }).then((r) => lire<T>(r));
 }
 
-export interface RequeteSimulation {
+export interface RequeteSimulation extends ContenuScenario {
   instant: string;
-  lignes_hors_service: string[];
-  lignes_en_service: string[];
-  /** Lignes mises hors service par une catastrophe (échappent à la règle des sources). */
-  lignes_sinistrees: string[];
-  postes_ajoutes: PosteAjoute[];
-  lignes_ajoutees: LigneAjoutee[];
 }
 
 export interface EtatAuthentification {
@@ -135,6 +133,25 @@ export const api = {
       body: JSON.stringify(corps),
       signal,
     }).then((r) => lire<Realimentation>(r)),
+
+  systeme: (t: string, signal?: AbortSignal) =>
+    obtenir<SystemeElectrique>('/systeme', { t }, signal),
+  productionInstallee: () => obtenir<ProductionCommune[]>('/opendata/production-installee'),
+  reseauHta: () => obtenir<ReseauHta>('/opendata/reseau-hta'),
+
+  scenarios: () => obtenir<ScenarioSauvegarde[]>('/scenarios'),
+  sauvegarderScenario: (nom: string, instant: string, scenario: ContenuScenario) =>
+    fetch(url('/scenarios'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nom, instant, scenario }),
+    }).then((r) => lire<ScenarioSauvegarde>(r)),
+  supprimerScenario: async (id: number): Promise<void> => {
+    const reponse = await fetch(url(`/scenarios/${id}`), { method: 'DELETE' });
+    if (!reponse.ok) await lire<never>(reponse);
+  },
+  comparaisonScenario: (id: number, t: string, signal?: AbortSignal) =>
+    obtenir<ComparaisonScenario>(`/scenarios/${id}/comparaison`, { t }, signal),
 
   importer: (type: TypeImport, fichier: File, jeton?: string) => {
     const donnees = new FormData();

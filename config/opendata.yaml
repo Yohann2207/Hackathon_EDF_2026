@@ -1,0 +1,39 @@
+# =============================================================================
+# Données ouvertes d'EDF Corse (portail https://opendata.edf.fr, SEI-Corse, Licence Ouverte)
+# =============================================================================
+# Fichiers produits par scripts/telecharger_opendata_corse.py (chemins depuis la racine).
+fichiers:
+  consommation_communes: data/opendata/consommation_communes.json
+  production_horaire: data/opendata/production_horaire.csv
+  production_annuelle: data/opendata/production_annuelle.json
+  production_installee: data/opendata/production_installee_communes.json
+  reseau_hta: data/opendata/reseau_hta_corse.geojson
+
+# Données qui changent en continu, lues directement sur le portail (API Data Fair).
+# actif: false pour travailler hors connexion (le panneau l'indique).
+temps_reel:
+  actif: true
+  url_production: https://opendata.edf.fr/data-fair/api/v1/datasets/production-delectricite-par-filiere-en-temps-reel/lines
+  url_ecorsicawatt: https://opendata.edf.fr/data-fair/api/v1/datasets/ecorsicawatt/lines
+  delai_s: 5
+  # Durée de conservation des réponses en mémoire (secondes).
+  cache_s: 600
+
+# Filières de production : libellé et couleurs (panneau « Système électrique », couche
+# « Production installée »). Les clés reprennent les colonnes des jeux EDF ; « registre »
+# liste les filières du registre des installations rattachées à chaque entrée.
+# Couleurs : palette catégorielle validée (contraste, daltonisme) dans cet ordre, en mode
+# clair (couleur) et sombre (couleur_sombre) ; garder l'ordre si l'on change les teintes.
+filieres:
+  hydraulique:    { libelle: Hydraulique,       couleur: "#257de0", couleur_sombre: "#338ced", enr: true,  registre: [Hydraulique] }
+  thermique:      { libelle: Thermique (fioul), couleur: "#f47230", couleur_sombre: "#e76624", enr: false, registre: [Thermique non renouvelable] }
+  eolien:         { libelle: Éolien,            couleur: "#00b894", couleur_sombre: "#00a888", enr: true,  registre: [Eolien] }
+  photovoltaique: { libelle: Solaire,           couleur: "#f2a600", couleur_sombre: "#d28e05", enr: true,  registre: [Solaire] }
+  importations:   { libelle: Interconnexions,  couleur: "#ee7fac", couleur_sombre: "#e24d8b", enr: false, registre: [] }
+  bioenergies:    { libelle: Bioénergies,       couleur: "#008a17", couleur_sombre: "#0aac23", enr: true,  registre: [Bioénergies] }
+  stockage:       { libelle: Stockage,          couleur: "#6a4ce2", couleur_sombre: "#9887ef", enr: false, registre: [Stockage non hydraulique] }
+
+# Couche « Réseau HTA » : style des lignes aériennes et souterraines.
+reseau_hta:
+  aerien:     { libelle: HTA aérien,     couleur: "#7d8b99" }
+  souterrain: { libelle: HTA souterrain, couleur: "#7d8b99", pointilles: "4 3" }

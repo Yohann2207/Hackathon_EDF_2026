@@ -243,6 +243,49 @@ def test_liaisons_de_secours(client: TestClient) -> None:
     assert client.get("/api/secours/P99").status_code == 404
 
 
+def test_sauvegarder_comparer_et_supprimer_une_simulation(client: TestClient) -> None:
+    corps = {
+        "nom": "Coupure de LEVANTE - SIROCCO",
+        "instant": "2030-01-01T10:00",
+        "scenario": {"lignes_hors_service": ["L02", "L03"]},
+    }
+    cree = client.post("/api/scenarios", json=corps)
+    assert cree.status_code == 201
+    scenario = cree.json()
+    assert scenario["nom"] == corps["nom"]
+    assert [s["id"] for s in client.get("/api/scenarios").json()] == [scenario["id"]]
+
+    etat = client.get(f"/api/scenarios/{scenario['id']}/etat").json()
+    assert etat["simulation"] is True
+    assert "TOPO-HT-P04" in {c["id"] for c in etat["contraintes"]}
+
+    comparaison = client.get(
+        f"/api/scenarios/{scenario['id']}/comparaison", params={"t": "2030-01-01T10:00"}
+    ).json()
+    assert comparaison["scenario"]["id"] == scenario["id"]
+    assert {c["ligne_id"] for c in comparaison["diff"]["changements"]} == {"L02", "L03"}
+    assert "TOPO-HT-P04" in {c["id"] for c in comparaison["diff"]["contraintes_apparues"]}
+
+    assert client.delete(f"/api/scenarios/{scenario['id']}").status_code == 204
+    assert client.get("/api/scenarios").json() == []
+    assert client.delete(f"/api/scenarios/{scenario['id']}").status_code == 404
+    assert client.get(f"/api/scenarios/{scenario['id']}/etat").status_code == 404
+
+
+def test_une_simulation_invalide_n_est_pas_sauvegardee(client: TestClient) -> None:
+    # Couper la seule ligne de MARIN isolerait une source : refus, rien n'est enregistré.
+    corps = {
+        "nom": "Isolement",
+        "instant": "2030-01-01T10:00",
+        "scenario": {"lignes_hors_service": ["L12"]},
+    }
+    reponse = client.post("/api/scenarios", json=corps)
+    assert reponse.status_code == 422
+    assert "MARIN" in reponse.json()["detail"]
+    assert client.get("/api/scenarios").json() == []
+    assert client.post("/api/scenarios", json={**corps, "nom": ""}).status_code == 422
+
+
 def test_simulation_incoherente(client: TestClient) -> None:
     reponse = client.post("/api/simulation", json={"lignes_hors_service": ["L99"]})
     assert reponse.status_code == 422

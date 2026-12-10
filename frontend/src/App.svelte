@@ -7,6 +7,8 @@
   import BarreOutils from './components/BarreOutils.svelte';
   import Connexion from './components/Connexion.svelte';
   import EnTete from './components/EnTete.svelte';
+  import FormulaireLigne from './components/FormulaireLigne.svelte';
+  import FormulairePoste from './components/FormulairePoste.svelte';
   import FriseTemporelle from './components/FriseTemporelle.svelte';
   import OutilsCarte from './components/OutilsCarte.svelte';
   import Legende from './components/Legende.svelte';
@@ -15,13 +17,17 @@
   import PanneauCouches from './components/PanneauCouches.svelte';
   import PanneauRealimentation from './components/PanneauRealimentation.svelte';
   import PanneauSimulation from './components/PanneauSimulation.svelte';
+  import PanneauSystemeElectrique from './components/PanneauSystemeElectrique.svelte';
   import PopupDetails from './components/PopupDetails.svelte';
   import Schema from './components/Schema.svelte';
   import SchemaPoste from './components/SchemaPoste.svelte';
+  import Separateur from './components/Separateur.svelte';
+  import { chargerDisposition, largeurs } from './lib/disposition.svelte';
   import TableauDeBord from './components/TableauDeBord.svelte';
   import {
     ajouterPosteSurEmplacement,
     app,
+    chargerCoucheOpenData,
     basculerLigneSimulee,
     basculerPosteHorsTension,
     placerCatastrophe,
@@ -33,7 +39,12 @@
     type Selection,
   } from './lib/etat.svelte';
   import { kmParUnite } from './lib/catastrophe';
-  import { emplacementsLibres, rechercherEmplacements } from './lib/scenario';
+  import {
+    depuisContenu,
+    emplacementsLibres,
+    etendreReseau,
+    rechercherEmplacements,
+  } from './lib/scenario';
   import { chargerPreferences, lireElementAuClic } from './lib/accessibilite.svelte';
   import { api, messageErreur } from './lib/api';
   import { formaterDateHeure } from './lib/temps';
@@ -45,6 +56,7 @@
 
   onMount(() => {
     chargerPreferences();
+    chargerDisposition();
     void verifierSession();
   });
 
@@ -82,16 +94,51 @@
   // Toute modification de l'instant, du mode, du second instant ou du scénario de
   // simulation relance le calcul de la situation (requêtes regroupées et annulables).
   $effect(() => {
-    void [app.instant, app.mode, app.comparaison.instant2, app.simulation.historique];
+    void [
+      app.instant,
+      app.mode,
+      app.comparaison.instant2,
+      app.comparaison.scenarioId,
+      app.simulation.historique,
+    ];
     planifierRafraichissement();
+  });
+
+  // Couches open data : chargées à leur première activation.
+  $effect(() => {
+    if (app.couches.hta) void chargerCoucheOpenData('hta');
+    if (app.couches.production) void chargerCoucheOpenData('production');
   });
 
   const lignesModifiees = $derived(
     new Set(
       app.mode === 'comparaison'
-        ? (app.comparaison.diff?.changements ?? []).map((c) => c.ligne_id)
+        ? [
+            ...(app.comparaison.diff?.changements ?? []).map((c) => c.ligne_id),
+            ...(app.comparaison.diff?.lignes_ajoutees ?? []),
+          ]
         : [],
     ),
+  );
+
+  /** Simulation sauvegardée comparée : réseau étendu de ses ouvrages et leurs identifiants. */
+  const scenarioCompare = $derived(
+    app.mode === 'comparaison' && app.comparaison.scenario
+      ? depuisContenu(app.comparaison.scenario.scenario)
+      : null,
+  );
+  const reseauCompare = $derived(
+    scenarioCompare && app.reseauBase ? etendreReseau(app.reseauBase, scenarioCompare) : app.reseau,
+  );
+  const ajoutsCompares = $derived(
+    new Set([
+      ...(scenarioCompare?.postesAjoutes.map((p) => p.id) ?? []),
+      ...(scenarioCompare?.lignesAjoutees.map((l) => l.id) ?? []),
+    ]),
+  );
+  const coteACote = $derived(
+    app.mode === 'comparaison' &&
+      (app.comparaison.vue === 'cote-a-cote' || app.comparaison.scenarioId !== null),
   );
 
   // Lignes à mettre en évidence : modifiées (comparaison) ou composant le chemin de réalimentation.
@@ -187,20 +234,28 @@
       <TableauDeBord config={app.config} reseau={app.reseau} instantInitial={app.instant} />
     {:else}
       <FriseTemporelle />
-      <div class="corps">
+      <div
+        class="corps"
+        style:grid-template-columns="{largeurs.gauche}px auto minmax(0, 1fr) auto {largeurs.droite}px"
+      >
         <aside class="panneau">
           <PanneauCouches />
           <Legende config={app.config} />
           <BarreOutils svg={svgPrincipal} />
         </aside>
+        <Separateur cote="gauche" />
 
         <!-- Un clic dans le vide referme la fenêtre de détail (Échap au clavier). -->
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
         <main class="centre" onclick={() => (app.selection = null)}>
-          {#if app.mode === 'comparaison' && app.comparaison.vue === 'cote-a-cote'}
+          {#if coteACote}
             <div class="cote-a-cote">
               <figure>
-                <figcaption>{formaterDateHeure(app.instant)}</figcaption>
+                <figcaption>
+                  {app.comparaison.scenario ? 'Situation réelle — ' : ''}{formaterDateHeure(
+                    app.instant,
+                  )}
+                </figcaption>
                 <Schema
                   reseau={app.reseau}
                   config={app.config}
@@ -212,15 +267,28 @@
                 />
               </figure>
               <figure>
-                <figcaption>{formaterDateHeure(app.comparaison.instant2)}</figcaption>
-                <Schema
-                  reseau={app.reseau}
-                  config={app.config}
-                  etat={app.comparaison.etat2}
-                  couches={app.couches}
-                  lignesEnEvidence={lignesModifiees}
-                  titre="Situation au second instant"
-                />
+                <figcaption>
+                  {#if app.comparaison.scenario}
+                    Simulation « {app.comparaison.scenario.nom} » — {formaterDateHeure(
+                      app.comparaison.scenario.instant,
+                    )}
+                  {:else}
+                    {formaterDateHeure(app.comparaison.instant2)}
+                  {/if}
+                </figcaption>
+                {#if reseauCompare}
+                  <Schema
+                    reseau={reseauCompare}
+                    config={app.config}
+                    etat={app.comparaison.etat2}
+                    couches={app.couches}
+                    lignesEnEvidence={lignesModifiees}
+                    ajouts={ajoutsCompares}
+                    titre={app.comparaison.scenario
+                      ? `Simulation ${app.comparaison.scenario.nom}`
+                      : 'Situation au second instant'}
+                  />
+                {/if}
               </figure>
             </div>
           {:else}
@@ -240,6 +308,8 @@
               onemplacement={ajouterPosteSurEmplacement}
               zones={zonesCatastrophes}
               onfond={placerCatastrophe}
+              hta={app.opendata.hta}
+              production={app.opendata.production}
               bind:svg={svgPrincipal}
             />
           {/if}
@@ -250,6 +320,7 @@
             <div class="bandeau-simulation">Situation simulée — rien n'est enregistré</div>
           {/if}
         </main>
+        <Separateur cote="droite" />
 
         <aside class="panneau">
           {#if app.mode === 'comparaison'}
@@ -260,10 +331,13 @@
             {/if}
             <PanneauRealimentation />
             <PanneauAlertes />
+            <PanneauSystemeElectrique />
           {/if}
         </aside>
       </div>
       <PopupDetails />
+      <FormulairePoste />
+      <FormulaireLigne />
       <SchemaPoste />
     {/if}
   </div>
@@ -288,8 +362,7 @@
   }
   .corps {
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr) 370px;
-    gap: 8px;
+    /* Colonnes (largeurs des panneaux) : style en ligne, réglé par les poignées. */
     min-height: 0;
   }
   aside {
