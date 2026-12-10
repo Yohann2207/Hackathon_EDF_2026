@@ -6,6 +6,7 @@
     { id: 'exploration', libelle: 'Exploration', aide: 'Naviguer dans le temps' },
     { id: 'comparaison', libelle: 'Comparaison', aide: 'Comparer deux instants' },
     { id: 'simulation', libelle: 'Simulation', aide: 'Consigner des lignes virtuellement' },
+    { id: 'visualisation', libelle: 'Visualisation', aide: 'Ouvrir le tableau de bord' },
   ];
 </script>
 
@@ -27,7 +28,7 @@
   </div>
   <span class="chargement discret" aria-live="polite">{app.chargement ? 'Mise à jour…' : ''}</span>
 </header>
-{#if app.erreur}
+{#if app.erreur && app.mode !== 'visualisation'}
   <div class="erreur" role="alert">{app.erreur}</div>
 {/if}
 
@@ -35,6 +36,7 @@
   header {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 16px;
   }
   .titre {
@@ -48,6 +50,7 @@
   }
   .modes {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
   }
   .chargement {

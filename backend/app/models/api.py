@@ -16,7 +16,7 @@ from backend.app.models.config import (
     TypeContrainte,
     TypePoste,
 )
-from backend.app.models.domaine import ModeleDomaine
+from backend.app.models.domaine import ConsommationPoste, ModeleDomaine, PeriodeEtat
 
 #: Nombre maximal de lignes citées dans une simulation (garde-fou).
 MAX_LIGNES_SIMULEES = 200
@@ -57,6 +57,28 @@ class ConfigPublique(ModeleDomaine):
     periodes: PlageDonnees
     transits: PlageDonnees
     couverture_reference: CouvertureReference | None = None
+
+
+class EvenementVisualisation(PeriodeEtat):
+    """Événement classé selon le motif connu dans sa source."""
+
+    categorie: Literal["consignation", "indisponibilite", "etat_special"]
+
+
+class PlageHorsService(ModeleDomaine):
+    """Intervalle `[debut, fin[` où une ligne est déclarée hors service."""
+
+    ligne_id: str
+    debut: datetime
+    fin: datetime
+
+
+class DonneesVisualisation(ModeleDomaine):
+    """Mesures de référence et événements du tableau de bord."""
+
+    consommations: list[ConsommationPoste]
+    evenements: list[EvenementVisualisation]
+    plages_hors_service: list[PlageHorsService]
 
 
 class RequeteSimulation(BaseModel):

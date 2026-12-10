@@ -6,6 +6,7 @@
 import type {
   ConfigPublique,
   DiffReseau,
+  DonneesVisualisation,
   EtatReseau,
   PeriodeEtat,
   RapportImport,
@@ -77,6 +78,8 @@ export const api = {
   transits: (t: string, signal?: AbortSignal) =>
     obtenir<TransitsReseau>('/transits', { t }, signal),
   evenements: (debut: string, fin: string) => obtenir<PeriodeEtat[]>('/evenements', { debut, fin }),
+  visualisation: (debut: string, fin: string, signal?: AbortSignal) =>
+    obtenir<DonneesVisualisation>('/visualisation', { debut, fin }, signal),
   schemaPoste: (posteId: string, t: string) =>
     obtenir<SchemaPoste>(`/postes/${encodeURIComponent(posteId)}/schema`, { t }),
 

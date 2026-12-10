@@ -206,6 +206,18 @@ export interface PeriodeEtat {
   source: 'historique' | 'previsionnel';
 }
 
+export type CategorieEvenement = 'consignation' | 'indisponibilite' | 'etat_special';
+
+export interface EvenementVisualisation extends PeriodeEtat {
+  categorie: CategorieEvenement;
+}
+
+export interface DonneesVisualisation {
+  consommations: { poste_id: string; semaine: number; valeur_mw: number }[];
+  evenements: EvenementVisualisation[];
+  plages_hors_service: { ligne_id: string; debut: string; fin: string }[];
+}
+
 // --- Sous-schéma d'un poste (GET /api/postes/{id}/schema) ---------------------------------
 
 export interface SchemaPoste {
