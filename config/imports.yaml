@@ -1,0 +1,69 @@
+# =============================================================================
+# Formats des fichiers importés (un « adaptateur » par format)
+# =============================================================================
+# Quand le format réel d'une source change ou se précise (noms de colonnes,
+# séparateur, format de date, vocabulaire des états), on modifie ce fichier :
+# aucun changement de code n'est nécessaire tant qu'il s'agit d'un fichier tabulaire CSV.
+#
+# nature   : periodes (états de lignes) ou transits (mesures en MW).
+# colonnes : champ de l'application → nom de la colonne dans le fichier.
+#   periodes : ligne_id, debut, etat (obligatoires) ; fin, annotation, reference (facultatifs)
+#   transits : ligne_id, horodatage, valeur_mw (obligatoires)
+# valeurs_etat : valeur trouvée dans le fichier → état défini dans etats.yaml.
+# format_date  : syntaxe strptime de Python (https://docs.python.org/3/library/datetime.html).
+
+formats:
+  historique_csv:
+    description: Export de la base historique des états de lignes (format fictif).
+    nature: periodes
+    type: csv
+    separateur: ";"
+    encodage: utf-8-sig
+    format_date: "%Y-%m-%d %H:%M"
+    colonnes:
+      ligne_id: ligne
+      debut: debut
+      fin: fin
+      etat: etat
+      annotation: commentaire
+    valeurs_etat:
+      EN_SERVICE: sous_tension
+      CONSIGNEE: consignee
+      SPECIAL: special
+
+  travaux_csv:
+    description: Export du programme prévisionnel des travaux (format fictif).
+    nature: periodes
+    type: csv
+    separateur: ";"
+    encodage: utf-8-sig
+    format_date: "%d/%m/%Y %H:%M"
+    colonnes:
+      reference: reference
+      ligne_id: ouvrage
+      debut: date_debut
+      fin: date_fin
+      etat: regime
+      annotation: libelle
+    valeurs_etat:
+      CONSIGNATION: consignee
+      REGIME_SPECIAL: special
+
+  transits_csv:
+    description: Export de la base des transits horaires (format fictif).
+    nature: transits
+    type: csv
+    separateur: ";"
+    encodage: utf-8-sig
+    format_date: "%Y-%m-%d %H:%M"
+    decimal: "."
+    colonnes:
+      ligne_id: ligne
+      horodatage: horodatage
+      valeur_mw: transit_mw
+
+# Format utilisé par défaut pour chaque type d'import (scripts et API).
+par_defaut:
+  historique: historique_csv
+  travaux: travaux_csv
+  transits: transits_csv

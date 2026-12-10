@@ -1,0 +1,103 @@
+# =============================================================================
+# Topologie du réseau HTB — DONNÉES ENTIÈREMENT FICTIVES
+# =============================================================================
+# Réseau insulaire imaginaire : une boucle principale en 90 kV, une dorsale
+# en 150 kV autour d'un poste central, et quelques antennes.
+# Les postes portent des noms de vents méditerranéens, placés sur le schéma
+# selon leur direction (Tramontane au nord, Ostro au sud, etc.).
+#
+# Coordonnées : repère du schéma SVG (x vers la droite, y vers le bas), en unités libres.
+# Ce fichier est la référence de la topologie : la base SQLite en est une copie,
+# resynchronisée par scripts/init_db.py et au démarrage de l'API.
+
+nom: "Île de démonstration — réseau HTB fictif"
+
+# Catalogue des types de postes : libellé, symbole sur le schéma, et indication
+# « source » (production ou interconnexion) utilisée par l'analyse de topologie.
+types_postes:
+  centrale:
+    libelle: Centrale de production
+    symbole: carre
+    est_source: true
+  interconnexion:
+    libelle: Interconnexion sous-marine
+    symbole: losange
+    est_source: true
+  poste_htb:
+    libelle: Poste d'aiguillage HTB
+    symbole: triangle
+    est_source: false
+  poste_source:
+    libelle: Poste source HTB/HTA
+    symbole: cercle
+    est_source: false
+
+# Niveaux de tension : épaisseur du trait sur le schéma (en pixels).
+niveaux_tension:
+  150:
+    libelle: "150 kV"
+    epaisseur: 5
+  90:
+    libelle: "90 kV"
+    epaisseur: 3
+
+# Écart (en unités du schéma) entre deux lignes reliant les mêmes postes.
+ecart_lignes_paralleles: 14
+
+# etiquette : position du nom par rapport au symbole (droite, gauche, haut, bas).
+postes:
+  - { id: P01, nom: TRAMONTANE, type: poste_source,   tension_kv: 90,  x: 620, y: 60,   etiquette: droite }
+  - { id: P02, nom: GREGALE,    type: centrale,       tension_kv: 150, x: 690, y: 260,  etiquette: droite }
+  - { id: P03, nom: LEVANTE,    type: poste_source,   tension_kv: 90,  x: 780, y: 560,  etiquette: droite }
+  - { id: P04, nom: SIROCCO,    type: poste_source,   tension_kv: 90,  x: 760, y: 880,  etiquette: droite }
+  - { id: P05, nom: OSTRO,      type: poste_htb,      tension_kv: 150, x: 600, y: 1160, etiquette: bas }
+  - { id: P06, nom: LIBECCIO,   type: centrale,       tension_kv: 150, x: 340, y: 960,  etiquette: gauche }
+  - { id: P07, nom: PONENTE,    type: poste_source,   tension_kv: 90,  x: 220, y: 620,  etiquette: gauche }
+  - { id: P08, nom: MISTRAL,    type: poste_source,   tension_kv: 90,  x: 380, y: 330,  etiquette: gauche }
+  - { id: P09, nom: BORA,       type: poste_htb,      tension_kv: 150, x: 520, y: 620,  etiquette: haut }
+  - { id: P10, nom: MELTEM,     type: centrale,       tension_kv: 90,  x: 650, y: 790,  etiquette: droite }
+  - { id: P11, nom: MARIN,      type: interconnexion, tension_kv: 150, x: 790, y: 1240, etiquette: droite }
+  - { id: P12, nom: SOLANO,     type: poste_source,   tension_kv: 90,  x: 90,  y: 800,  etiquette: bas }
+
+# Lignes : poste_a → poste_b définit aussi le sens positif des transits.
+# via (optionnel) : points intermédiaires pour couder le tracé sur le schéma.
+lignes:
+  # Boucle principale 90 kV
+  - { id: L01, nom: GREGALE - LEVANTE,    poste_a: P02, poste_b: P03, tension_kv: 90,  longueur_km: 34 }
+  - { id: L02, nom: LEVANTE - SIROCCO,    poste_a: P03, poste_b: P04, tension_kv: 90,  longueur_km: 31 }
+  - { id: L03, nom: SIROCCO - OSTRO,      poste_a: P04, poste_b: P05, tension_kv: 90,  longueur_km: 33 }
+  - { id: L04, nom: OSTRO - LIBECCIO,     poste_a: P05, poste_b: P06, tension_kv: 90,  longueur_km: 32 }
+  - { id: L05, nom: LIBECCIO - PONENTE,   poste_a: P06, poste_b: P07, tension_kv: 90,  longueur_km: 36 }
+  - { id: L06, nom: PONENTE - MISTRAL,    poste_a: P07, poste_b: P08, tension_kv: 90,  longueur_km: 33 }
+  - { id: L07, nom: MISTRAL - GREGALE,    poste_a: P08, poste_b: P02, tension_kv: 90,  longueur_km: 32 }
+  # Dorsale 150 kV
+  - { id: L08, nom: GREGALE - BORA,       poste_a: P02, poste_b: P09, tension_kv: 150, longueur_km: 40 }
+  - { id: L09, nom: BORA - LIBECCIO,      poste_a: P09, poste_b: P06, tension_kv: 150, longueur_km: 39 }
+  - { id: L10, nom: BORA - OSTRO,         poste_a: P09, poste_b: P05, tension_kv: 150, longueur_km: 54 }
+  # Antennes
+  - { id: L11, nom: GREGALE - TRAMONTANE, poste_a: P02, poste_b: P01, tension_kv: 90,  longueur_km: 21 }
+  - { id: L12, nom: OSTRO - MARIN,        poste_a: P05, poste_b: P11, tension_kv: 150, longueur_km: 20 }
+  - { id: L13, nom: BORA - MELTEM,        poste_a: P09, poste_b: P10, tension_kv: 90,  longueur_km: 22 }
+  - { id: L14, nom: PONENTE - SOLANO,     poste_a: P07, poste_b: P12, tension_kv: 90,  longueur_km: 23 }
+  # Transversales 90 kV vers le poste central
+  - { id: L15, nom: MISTRAL - BORA,       poste_a: P08, poste_b: P09, tension_kv: 90,  longueur_km: 33 }
+  - { id: L16, nom: LEVANTE - BORA,       poste_a: P03, poste_b: P09, tension_kv: 90,  longueur_km: 27 }
+
+# Transformateurs (couche optionnelle du schéma, et sous-schémas des postes).
+transformateurs:
+  - { id: P01-TR1, poste_id: P01, nom: TR1 90/20 kV,  primaire_kv: 90,  secondaire_kv: 20, puissance_mva: 20 }
+  - { id: P02-TR1, poste_id: P02, nom: ATR1 150/90 kV, primaire_kv: 150, secondaire_kv: 90, puissance_mva: 170 }
+  - { id: P02-TR2, poste_id: P02, nom: TR2 90/20 kV,  primaire_kv: 90,  secondaire_kv: 20, puissance_mva: 36 }
+  - { id: P03-TR1, poste_id: P03, nom: TR1 90/20 kV,  primaire_kv: 90,  secondaire_kv: 20, puissance_mva: 36 }
+  - { id: P03-TR2, poste_id: P03, nom: TR2 90/20 kV,  primaire_kv: 90,  secondaire_kv: 20, puissance_mva: 36 }
+  - { id: P04-TR1, poste_id: P04, nom: TR1 90/20 kV,  primaire_kv: 90,  secondaire_kv: 20, puissance_mva: 20 }
+  - { id: P05-TR1, poste_id: P05, nom: ATR1 150/90 kV, primaire_kv: 150, secondaire_kv: 90, puissance_mva: 100 }
+  - { id: P05-TR2, poste_id: P05, nom: TR2 90/20 kV,  primaire_kv: 90,  secondaire_kv: 20, puissance_mva: 36 }
+  - { id: P06-TR1, poste_id: P06, nom: ATR1 150/90 kV, primaire_kv: 150, secondaire_kv: 90, puissance_mva: 170 }
+  - { id: P06-TR2, poste_id: P06, nom: TR2 90/20 kV,  primaire_kv: 90,  secondaire_kv: 20, puissance_mva: 36 }
+  - { id: P07-TR1, poste_id: P07, nom: TR1 90/20 kV,  primaire_kv: 90,  secondaire_kv: 20, puissance_mva: 20 }
+  - { id: P08-TR1, poste_id: P08, nom: TR1 90/20 kV,  primaire_kv: 90,  secondaire_kv: 20, puissance_mva: 36 }
+  - { id: P09-TR1, poste_id: P09, nom: ATR1 150/90 kV, primaire_kv: 150, secondaire_kv: 90, puissance_mva: 170 }
+  - { id: P09-TR2, poste_id: P09, nom: ATR2 150/90 kV, primaire_kv: 150, secondaire_kv: 90, puissance_mva: 170 }
+  - { id: P10-TR1, poste_id: P10, nom: TG1 90/15 kV,  primaire_kv: 90,  secondaire_kv: 15, puissance_mva: 60 }
+  - { id: P12-TR1, poste_id: P12, nom: TR1 90/20 kV,  primaire_kv: 90,  secondaire_kv: 20, puissance_mva: 20 }

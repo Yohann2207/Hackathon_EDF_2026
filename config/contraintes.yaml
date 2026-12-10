@@ -1,0 +1,123 @@
+# =============================================================================
+# Contraintes et impacts sur le réseau — RÈGLES FICTIVES
+# =============================================================================
+# Deux mécanismes produisent les contraintes affichées dans les popups :
+#   1. les règles topologiques, génériques, calculées sur le graphe du réseau ;
+#   2. les règles métier ci-dessous : « si ces lignes sont dans tel état, alors
+#      ces impacts apparaissent ».
+
+# Niveaux de gravité (rang : plus il est grand, plus c'est grave).
+# Les couleurs sont toujours accompagnées d'une icône et d'un libellé à l'écran.
+gravites:
+  info:      { libelle: Information, couleur: "#257de0", rang: 1 }
+  attention: { libelle: Attention,   couleur: "#fbb315", rang: 2 }
+  critique:  { libelle: Critique,    couleur: "#dc3c3d", rang: 3 }
+
+# Catalogue des types de contraintes.
+types:
+  limitation:     { libelle: Limitation de transit }
+  report:         { libelle: Report de charge }
+  antenne:        { libelle: Poste en antenne }
+  hors_tension:   { libelle: Poste hors tension }
+  production:     { libelle: Production indisponible }
+  interconnexion: { libelle: Interconnexion indisponible }
+  surveillance:   { libelle: Surveillance renforcée }
+  manoeuvre:      { libelle: Manœuvre à prévoir }
+
+# Règles topologiques. Variables utilisables dans le message : {id}, {nom}.
+regles_topologiques:
+  poste_hors_tension:
+    actif: true
+    type: hors_tension
+    gravite: critique
+    message: "{nom} ({id}) est hors tension : aucune ligne en service ne le relie à une source."
+  poste_en_antenne:
+    actif: true
+    type: antenne
+    gravite: attention
+    message: "{nom} ({id}) est alimenté en antenne : la perte d'une ligne de plus le mettrait hors tension (N-1 non garanti)."
+
+# Règles métier. Une règle se déclenche quand TOUTES les lignes de « si.lignes »
+# sont dans l'un des états de « si.etats ». Chaque impact cible des lignes et/ou des postes.
+regles:
+  - id: R01
+    description: Ouverture de LEVANTE - SIROCCO
+    si: { lignes: [L02], etats: [consignee] }
+    alors:
+      - type: limitation
+        gravite: attention
+        lignes: [L03]
+        valeur_mw: 45
+        message: "Transit limité à 45 MW sur L03 (SIROCCO - OSTRO), seule alimentation restante de SIROCCO."
+
+  - id: R02
+    description: Ouverture de SIROCCO - OSTRO
+    si: { lignes: [L03], etats: [consignee] }
+    alors:
+      - type: limitation
+        gravite: attention
+        lignes: [L02]
+        valeur_mw: 45
+        message: "Transit limité à 45 MW sur L02 (LEVANTE - SIROCCO), seule alimentation restante de SIROCCO."
+
+  - id: R03
+    description: Perte de la dorsale nord GREGALE - BORA
+    si: { lignes: [L08], etats: [consignee] }
+    alors:
+      - type: report
+        gravite: info
+        lignes: [L15, L16]
+        message: "Report de charge sur les transversales MISTRAL - BORA et LEVANTE - BORA."
+      - type: limitation
+        gravite: attention
+        lignes: [L16]
+        valeur_mw: 70
+        message: "Transit limité à 70 MW sur L16 (LEVANTE - BORA)."
+
+  - id: R04
+    description: Interconnexion indisponible
+    si: { lignes: [L12], etats: [consignee] }
+    alors:
+      - type: interconnexion
+        gravite: critique
+        postes: [P11]
+        valeur_mw: 0
+        message: "Interconnexion MARIN indisponible : import nul, réserve de production à mobiliser."
+
+  - id: R05
+    description: Centrale hydraulique isolée
+    si: { lignes: [L13], etats: [consignee] }
+    alors:
+      - type: production
+        gravite: attention
+        postes: [P10]
+        valeur_mw: 55
+        message: "Production de MELTEM indisponible (55 MW) : programme de production à réviser."
+
+  - id: R06
+    description: Double ouverture à l'ouest
+    si: { lignes: [L05, L15], etats: [consignee] }
+    alors:
+      - type: limitation
+        gravite: critique
+        lignes: [L06]
+        valeur_mw: 30
+        message: "Transit limité à 30 MW sur L06 : PONENTE et SOLANO ne dépendent plus que de cette ligne."
+
+  - id: R07
+    description: Régime spécial sur la dorsale sud-ouest
+    si: { lignes: [L09], etats: [special] }
+    alors:
+      - type: surveillance
+        gravite: info
+        lignes: [L09]
+        message: "Régime spécial sur BORA - LIBECCIO : réenclenchement automatique désactivé."
+
+  - id: R08
+    description: Antenne du cap nord ouverte
+    si: { lignes: [L11], etats: [consignee] }
+    alors:
+      - type: manoeuvre
+        gravite: attention
+        postes: [P01]
+        message: "Réalimenter la clientèle de TRAMONTANE par le réseau HTA (manœuvres à préparer)."

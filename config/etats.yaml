@@ -1,0 +1,38 @@
+# =============================================================================
+# États possibles d'une ligne et leur représentation sur le schéma
+# =============================================================================
+# en_service : la ligne transporte-t-elle de l'énergie ? (utilisé par l'analyse
+#              de topologie : poste hors tension, poste en antenne).
+# style.couleur    : couleur du trait (hexadécimal).
+# style.pointilles : motif de tirets SVG (stroke-dasharray), null = trait plein.
+#
+# Le motif de tirets double l'information portée par la couleur : les états
+# restent distinguables pour un lecteur daltonien ou sur une impression N&B.
+# Palette vérifiée (séparation daltonisme ΔE ≥ 11,8 entre toutes les paires).
+
+etat_par_defaut: sous_tension
+
+etats:
+  sous_tension:
+    libelle: Sous tension
+    description: Ligne en exploitation normale.
+    en_service: true
+    style:
+      couleur: "#3d4b5c"
+      pointilles: null
+
+  consignee:
+    libelle: Consignée pour travaux
+    description: Ligne ouverte et mise en sécurité pour une intervention.
+    en_service: false
+    style:
+      couleur: "#dc3c3d"
+      pointilles: "9 6"
+
+  special:
+    libelle: État spécial
+    description: Exploitation dégradée ou sous régime particulier (voir annotation).
+    en_service: true
+    style:
+      couleur: "#f18a59"
+      pointilles: "2 5"

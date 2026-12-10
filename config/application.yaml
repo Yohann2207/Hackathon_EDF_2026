@@ -1,0 +1,47 @@
+# =============================================================================
+# Paramètres techniques de l'application
+# =============================================================================
+# Les chemins relatifs sont résolus depuis la racine du dépôt.
+# Certaines valeurs peuvent être surchargées par variables d'environnement
+# (voir docs/configuration.md) : HTB_CHEMIN_BASE, HTB_JETON_IMPORT.
+
+nom: "Réseau HTB – visualisation dynamique (données fictives)"
+
+base_de_donnees:
+  chemin: data/htb.sqlite
+
+temps:
+  # Toutes les dates sont manipulées en heure locale de ce fuseau.
+  fuseau_horaire: Europe/Paris
+  # Instant « maintenant » qui sépare l'historique du prévisionnel.
+  # null = horloge réelle. Une date ISO (ex. "2026-12-11T10:00") fige l'horloge,
+  # ce qui rend une démonstration reproductible.
+  maintenant_fige: null
+
+transits:
+  # Une mesure de transit reste valable pendant cette durée après son horodatage.
+  validite_minutes: 90
+
+api:
+  # Origines autorisées à appeler l'API depuis un navigateur (front en développement).
+  origines_cors:
+    - http://localhost:5173
+    - http://127.0.0.1:5173
+
+televersement:
+  # Envoi de fichiers via l'API (POST /api/import/...).
+  taille_max_ko: 2048
+  extensions_autorisees: [".csv"]
+  # Nom de la variable d'environnement contenant le jeton exigé (en-tête X-Jeton-Import).
+  # Si la variable n'est pas définie, aucun jeton n'est demandé (usage local).
+  variable_jeton: HTB_JETON_IMPORT
+
+exports:
+  dpi_png: 150
+  largeur_pouces: 9
+  # Heure de la situation représentée dans le rapport Word quand aucune n'est précisée.
+  heure_rapport: "12:00"
+
+front:
+  # Dossier du front compilé (npm run build), servi par le backend s'il existe.
+  dossier_dist: frontend/dist
