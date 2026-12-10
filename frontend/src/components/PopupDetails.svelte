@@ -27,9 +27,7 @@
   const etatLigne = $derived(
     ligne ? app.etat?.lignes.find((e) => e.ligne_id === ligne.id) : undefined,
   );
-  const definitionEtat = $derived(
-    config && etatLigne ? config.etats[etatLigne.etat] : undefined,
-  );
+  const definitionEtat = $derived(config && etatLigne ? config.etats[etatLigne.etat] : undefined);
   const transit = $derived(
     ligne ? app.transits?.transits.find((t) => t.ligne_id === ligne.id) : undefined,
   );
@@ -106,7 +104,9 @@
     {#if ligne}
       <h3>{ligne.nom}</h3>
       <p class="discret">
-        Ligne {ligne.id} · {ligne.tension_kv} kV{ligne.longueur_km ? ` · ${ligne.longueur_km} km` : ''}
+        Ligne {ligne.id} · {ligne.tension_kv} kV{ligne.longueur_km
+          ? ` · ${ligne.longueur_km} km`
+          : ''}
       </p>
       {#if etatLigne && definitionEtat}
         <p>
@@ -131,7 +131,9 @@
       {/if}
       {#if risque}
         <p class="alerte">
-          ⚠ Ligne critique : sa perte couperait {risque.postes_coupes.map(nomPoste).join(', ')}{risque.deficit_total_mw
+          ⚠ Ligne critique : sa perte couperait {risque.postes_coupes
+            .map(nomPoste)
+            .join(', ')}{risque.deficit_total_mw
             ? ` (déficit de secours ${risque.deficit_total_mw.toFixed(1)} MW)`
             : ''}.
         </p>
@@ -140,7 +142,8 @@
       <ListeContraintes {contraintes} {config} vide="Aucune contrainte liée à cette ligne." />
       <div class="actions">
         <button onclick={() => simuler(ligne.id)}>
-          {app.simulation.horsService.includes(ligne.id) || app.simulation.enService.includes(ligne.id)
+          {app.simulation.horsService.includes(ligne.id) ||
+          app.simulation.enService.includes(ligne.id)
             ? 'Annuler la simulation'
             : etatLigne?.en_service === false
               ? 'Simuler sa remise en service'

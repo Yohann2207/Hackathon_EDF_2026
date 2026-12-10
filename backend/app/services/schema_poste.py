@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from backend.app.models.config import Configuration, ConfigReseau
+from backend.app.models.config import ConfigReseau, Configuration
 from backend.app.models.domaine import (
     BarreSchema,
     Contrainte,

@@ -9,9 +9,7 @@
 
   let { config }: { config: ConfigPublique } = $props();
 
-  const gravites = $derived(
-    Object.values(config.gravites).sort((a, b) => b.rang - a.rang),
-  );
+  const gravites = $derived(Object.values(config.gravites).sort((a, b) => b.rang - a.rang));
 </script>
 
 <section>
@@ -50,15 +48,29 @@
     {/each}
     <li>
       <svg width="36" height="12" aria-hidden="true">
-        <line x1="2" y1="6" x2="34" y2="6" stroke="#fbb315" stroke-opacity="0.45" stroke-width="10" stroke-linecap="round" />
+        <line
+          x1="2"
+          y1="6"
+          x2="34"
+          y2="6"
+          stroke="#fbb315"
+          stroke-opacity="0.45"
+          stroke-width="10"
+          stroke-linecap="round"
+        />
       </svg>
       Ligne critique (risque N-1)
     </li>
   </ul>
   <div class="gravites">
     {#each gravites as gravite (gravite.libelle)}
-      <span class="pastille" style:background={gravite.couleur} style:color={encreSur(gravite.couleur)}>
-        {iconeGravite(gravite.rang)} {gravite.libelle}
+      <span
+        class="pastille"
+        style:background={gravite.couleur}
+        style:color={encreSur(gravite.couleur)}
+      >
+        {iconeGravite(gravite.rang)}
+        {gravite.libelle}
       </span>
     {/each}
   </div>

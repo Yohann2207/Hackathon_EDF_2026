@@ -17,8 +17,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 
 from backend.app.models.config import (
-    Configuration,
     ConfigContraintes,
+    Configuration,
     ParametresContraintesTextuelles,
     Poste,
     Regle,

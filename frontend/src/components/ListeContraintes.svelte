@@ -15,8 +15,13 @@
     onchoisir?: (contrainte: Contrainte, evenement: MouseEvent) => void;
   }
 
-  let { contraintes, config, vide = 'Aucune contrainte.', marque = '', onchoisir }: Props =
-    $props();
+  let {
+    contraintes,
+    config,
+    vide = 'Aucune contrainte.',
+    marque = '',
+    onchoisir,
+  }: Props = $props();
 
   function gravite(cle: string) {
     return config.gravites[cle] ?? { libelle: cle, couleur: '#9aa1ab', rang: 0 };
@@ -41,7 +46,8 @@
             style:background={niveau.couleur}
             style:color={encreSur(niveau.couleur)}
           >
-            {marque}{iconeGravite(niveau.rang)} {niveau.libelle}
+            {marque}{iconeGravite(niveau.rang)}
+            {niveau.libelle}
           </span>
           <span class="message">{contrainte.message}</span>
         </button>

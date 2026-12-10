@@ -148,7 +148,10 @@ def main(arguments: list[str] | None = None) -> int:
         help="postes sources séparés par des virgules, ou « auto » (hypothèse par défaut)",
     )
     analyseur.add_argument(
-        "--renommer", action="append", default=[], metavar="ANCIEN=NOUVEAU",
+        "--renommer",
+        action="append",
+        default=[],
+        metavar="ANCIEN=NOUVEAU",
         help="renomme un poste partout où il apparaît (répétable)",
     )
     options = analyseur.parse_args(arguments)
@@ -171,8 +174,7 @@ def main(arguments: list[str] | None = None) -> int:
     if options.sources == "auto":
         sources = deviner_sources(donnees)
         print(
-            "Sources supposées (absentes de la matrice des consommations) : "
-            + ", ".join(sources)
+            "Sources supposées (absentes de la matrice des consommations) : " + ", ".join(sources)
         )
     else:
         sources = [s.strip() for s in options.sources.split(",") if s.strip()]
@@ -209,8 +211,10 @@ def main(arguments: list[str] | None = None) -> int:
             print(f"  ! {avertissement}")
         if len(donnees.avertissements) > MAX_AVERTISSEMENTS_AFFICHES:
             print(f"  … et {len(donnees.avertissements) - MAX_AVERTISSEMENTS_AFFICHES} autre(s).")
-    print(f"Visualiser : HTB_CONFIG_DIR={chemin_pour_configuration(dossier_config)} "
-          "uvicorn backend.app.main:app")
+    print(
+        f"Visualiser : HTB_CONFIG_DIR={chemin_pour_configuration(dossier_config)} "
+        "uvicorn backend.app.main:app"
+    )
     return 0
 
 

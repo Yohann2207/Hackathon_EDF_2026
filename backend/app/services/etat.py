@@ -21,7 +21,7 @@ from collections.abc import Iterable, Sequence
 from datetime import datetime
 
 from backend.app.db import depot
-from backend.app.models.config import Configuration, ConfigEtats, Ligne
+from backend.app.models.config import ConfigEtats, Configuration, Ligne
 from backend.app.models.domaine import EtatLigne, EtatReseau, PeriodeEtat, Source, SourcePeriode
 from backend.app.services.analyse_n1 import analyser_n1, ordonner_postes, risques_n1
 from backend.app.services.contraintes import TextesParLigne, evaluer_contraintes

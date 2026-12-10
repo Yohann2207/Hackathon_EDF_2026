@@ -76,8 +76,7 @@ export const api = {
     obtenir<DiffReseau>('/diff', { t1, t2 }, signal),
   transits: (t: string, signal?: AbortSignal) =>
     obtenir<TransitsReseau>('/transits', { t }, signal),
-  evenements: (debut: string, fin: string) =>
-    obtenir<PeriodeEtat[]>('/evenements', { debut, fin }),
+  evenements: (debut: string, fin: string) => obtenir<PeriodeEtat[]>('/evenements', { debut, fin }),
   schemaPoste: (posteId: string, t: string) =>
     obtenir<SchemaPoste>(`/postes/${encodeURIComponent(posteId)}/schema`, { t }),
 

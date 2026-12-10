@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
+from itertools import pairwise
 
 from backend.app.models.config import ConfigReseau, Ligne, Poste
 
@@ -62,7 +63,7 @@ def _tracer(ligne: Ligne, postes: dict[str, Poste], decalage: float) -> list[Poi
 
 def milieu(trace: list[Point]) -> Point:
     """Point situé à mi-longueur d'un tracé (pour placer une étiquette ou une flèche)."""
-    segments = list(zip(trace, trace[1:], strict=False))
+    segments = list(pairwise(trace))
     restant = sum(math.dist(p, q) for p, q in segments) / 2
     for p, q in segments:
         longueur = math.dist(p, q)

@@ -50,9 +50,7 @@ class PeriodeEtat(ModeleDomaine):
 
     ligne_id: str
     debut: datetime
-    fin: datetime | None = Field(
-        default=None, description="None : période en cours, fin inconnue."
-    )
+    fin: datetime | None = Field(default=None, description="None : période en cours, fin inconnue.")
     etat: str
     annotation: str | None = None
     reference: str | None = Field(default=None, description="Référence du chantier, si connue.")

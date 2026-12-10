@@ -42,7 +42,10 @@ export function etiquette(
   poste: Poste,
   ecart = 15,
 ): { x: number; y: number; ancre: 'start' | 'middle' | 'end' } {
-  const positions: Record<PositionEtiquette, { x: number; y: number; ancre: 'start' | 'middle' | 'end' }> = {
+  const positions: Record<
+    PositionEtiquette,
+    { x: number; y: number; ancre: 'start' | 'middle' | 'end' }
+  > = {
     droite: { x: poste.x + ecart, y: poste.y + 5, ancre: 'start' },
     gauche: { x: poste.x - ecart, y: poste.y + 5, ancre: 'end' },
     haut: { x: poste.x, y: poste.y - ecart, ancre: 'middle' },

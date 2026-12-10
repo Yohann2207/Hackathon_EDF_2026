@@ -15,7 +15,7 @@ from collections.abc import Collection, Sequence
 from datetime import datetime
 
 from backend.app.db import depot
-from backend.app.models.config import Configuration, ConfigEtats
+from backend.app.models.config import ConfigEtats, Configuration
 from backend.app.models.domaine import EtatLigne, EtatReseau, Source
 from backend.app.services.etat import composer_etat_reseau, etats_lus_en_base
 from backend.app.services.secours import contexte_secours

@@ -56,22 +56,62 @@
         font-family="system-ui, sans-serif"
       >
         {#each schema.barres as barre (barre.tension_kv)}
-          <line x1={barre.x_debut} y1={barre.y} x2={barre.x_fin} y2={barre.y} stroke="#1f2937" stroke-width="5" />
-          <text x={barre.x_debut} y={barre.y + 18} font-size="12" fill="#5c6370">{barre.tension_kv} kV</text>
+          <line
+            x1={barre.x_debut}
+            y1={barre.y}
+            x2={barre.x_fin}
+            y2={barre.y}
+            stroke="#1f2937"
+            stroke-width="5"
+          />
+          <text x={barre.x_debut} y={barre.y + 18} font-size="12" fill="#5c6370"
+            >{barre.tension_kv} kV</text
+          >
         {/each}
 
         {#each schema.transformateurs as transfo (transfo.id)}
           {@const milieu = (transfo.y_primaire + transfo.y_secondaire) / 2}
-          <line x1={transfo.x} y1={transfo.y_primaire} x2={transfo.x} y2={transfo.y_secondaire} stroke="#1f2937" stroke-width="2" />
-          <circle cx={transfo.x} cy={milieu - 9} r="13" fill="#ffffff" stroke="#1f2937" stroke-width="2" />
-          <circle cx={transfo.x} cy={milieu + 9} r="13" fill="#ffffff" stroke="#1f2937" stroke-width="2" fill-opacity="0.6" />
-          <text x={transfo.x + 18} y={milieu + 4} font-size="11">{transfo.nom} · {transfo.puissance_mva} MVA</text>
+          <line
+            x1={transfo.x}
+            y1={transfo.y_primaire}
+            x2={transfo.x}
+            y2={transfo.y_secondaire}
+            stroke="#1f2937"
+            stroke-width="2"
+          />
+          <circle
+            cx={transfo.x}
+            cy={milieu - 9}
+            r="13"
+            fill="#ffffff"
+            stroke="#1f2937"
+            stroke-width="2"
+          />
+          <circle
+            cx={transfo.x}
+            cy={milieu + 9}
+            r="13"
+            fill="#ffffff"
+            stroke="#1f2937"
+            stroke-width="2"
+            fill-opacity="0.6"
+          />
+          <text x={transfo.x + 18} y={milieu + 4} font-size="11"
+            >{transfo.nom} · {transfo.puissance_mva} MVA</text
+          >
         {/each}
 
         {#each schema.departs as depart (depart.ligne_id)}
           {@const couleur = couleurEtat(depart.etat)}
           {@const milieu = (depart.y_barre + depart.y_extremite) / 2}
-          <line x1={depart.x} y1={depart.y_barre} x2={depart.x} y2={depart.y_extremite} stroke={couleur} stroke-width="3" />
+          <line
+            x1={depart.x}
+            y1={depart.y_barre}
+            x2={depart.x}
+            y2={depart.y_extremite}
+            stroke={couleur}
+            stroke-width="3"
+          />
           <rect
             x={depart.x - TAILLE_DISJONCTEUR / 2}
             y={milieu - TAILLE_DISJONCTEUR / 2}
@@ -83,13 +123,29 @@
           >
             <title>Disjoncteur {depart.en_service ? 'fermé' : 'ouvert'}</title>
           </rect>
-          <text x={depart.x} y={depart.y_extremite - 18} font-size="11" font-weight="600" text-anchor="middle">{depart.ligne_id}</text>
-          <text x={depart.x} y={depart.y_extremite - 5} font-size="10" text-anchor="middle" fill="#5c6370">→ {depart.vers_poste_nom}</text>
+          <text
+            x={depart.x}
+            y={depart.y_extremite - 18}
+            font-size="11"
+            font-weight="600"
+            text-anchor="middle">{depart.ligne_id}</text
+          >
+          <text
+            x={depart.x}
+            y={depart.y_extremite - 5}
+            font-size="10"
+            text-anchor="middle"
+            fill="#5c6370">→ {depart.vers_poste_nom}</text
+          >
         {/each}
       </svg>
       {#if app.config}
         <h4>Contraintes du poste</h4>
-        <ListeContraintes contraintes={schema.contraintes} config={app.config} vide="Aucune contrainte." />
+        <ListeContraintes
+          contraintes={schema.contraintes}
+          config={app.config}
+          vide="Aucune contrainte."
+        />
       {/if}
     {/if}
   </div>

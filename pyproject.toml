@@ -24,6 +24,7 @@ ignore = [
     "RUF001", # caractères ambigus : le projet est en français (apostrophes typographiques…)
     "RUF002",
     "RUF003",
+    "N818",   # exceptions nommées en français (ErreurImport…), pas de suffixe « Error »
 ]
 
 [tool.ruff.lint.per-file-ignores]

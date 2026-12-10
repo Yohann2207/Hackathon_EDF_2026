@@ -11,17 +11,17 @@ import pytest
 pytest.importorskip("matplotlib")
 pytest.importorskip("docx")
 
-from backend.app.db import depot  # noqa: E402  (après le contrôle des dépendances)
-from backend.app.models.config import Configuration  # noqa: E402
-from backend.app.services.etat import etat_reseau_a  # noqa: E402
-from backend.app.services.exports.rapport_docx import generer_rapport  # noqa: E402
-from backend.app.services.exports.rendu import (  # noqa: E402
+from backend.app.db import depot
+from backend.app.models.config import Configuration
+from backend.app.services.etat import etat_reseau_a
+from backend.app.services.exports.rapport_docx import generer_rapport
+from backend.app.services.exports.rendu import (
     dessiner_reseau,
     dessiner_schema_poste,
     figure_en_octets,
 )
-from backend.app.services.schema_poste import construire_schema_poste  # noqa: E402
-from tests.outils import MAINTENANT, date, periode  # noqa: E402
+from backend.app.services.schema_poste import construire_schema_poste
+from tests.outils import MAINTENANT, date, periode
 
 SIGNATURES = {"png": b"\x89PNG", "pdf": b"%PDF", "svg": b"<?xml"}
 

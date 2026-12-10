@@ -17,7 +17,7 @@ from backend.app.db.connexion import connexion_base
 from backend.app.imports import ErreurImport
 from backend.app.imports.reference_edf import construire_reseau, deviner_sources, lire_reference
 from backend.app.imports.xlsx import Classeur, date_excel
-from backend.app.models.config import Configuration, ConfigReseau
+from backend.app.models.config import ConfigReseau, Configuration
 from backend.app.models.domaine import Source
 from scripts.importer_reference_edf import main as importer_reference
 from tests.outils_xlsx import creer_classeur, serie_excel

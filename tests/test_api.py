@@ -12,10 +12,10 @@ import pytest
 
 pytest.importorskip("httpx")
 
-from fastapi.testclient import TestClient  # noqa: E402  (après le contrôle de httpx)
+from fastapi.testclient import TestClient
 
-from backend.app.main import creer_application  # noqa: E402
-from backend.app.models.config import Configuration  # noqa: E402
+from backend.app.main import creer_application
+from backend.app.models.config import Configuration
 
 EN_TETE_TRAVAUX = "reference;ouvrage;date_debut;date_fin;regime;libelle\n"
 

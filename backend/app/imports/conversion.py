@@ -9,11 +9,12 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Sequence
 from datetime import datetime
+from itertools import pairwise
 
 from pydantic import ValidationError
 
 from backend.app.imports.lecteurs import LigneBrute
-from backend.app.models.config import Configuration, ConfigEtats, FormatFichier
+from backend.app.models.config import ConfigEtats, Configuration, FormatFichier
 from backend.app.models.domaine import ConsommationPoste, PeriodeEtat, SourcePeriode, Transit
 
 
@@ -150,7 +151,7 @@ def detecter_chevauchements(periodes: Sequence[PeriodeEtat]) -> list[str]:
     avertissements: list[str] = []
     for ligne_id, liste in sorted(par_ligne.items()):
         liste.sort(key=lambda p: p.debut)
-        for precedente, suivante in zip(liste, liste[1:], strict=False):
+        for precedente, suivante in pairwise(liste):
             if precedente.fin is None or precedente.fin > suivante.debut:
                 avertissements.append(
                     f"{ligne_id} : la période du {precedente.debut:%d/%m/%Y %H:%M} chevauche "

@@ -6,7 +6,13 @@
 -->
 <script lang="ts">
   import { app, deplacer, revenirAMaintenant } from '../lib/etat.svelte';
-  import { decaler, ecartHeures, formaterDateHeure, formaterPeriode, heurePleine } from '../lib/temps';
+  import {
+    decaler,
+    ecartHeures,
+    formaterDateHeure,
+    formaterPeriode,
+    heurePleine,
+  } from '../lib/temps';
 
   const config = $derived(app.config);
 

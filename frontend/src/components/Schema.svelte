@@ -68,25 +68,27 @@
     new Map((transits?.transits ?? []).map((t) => [t.ligne_id, t.valeur_mw])),
   );
   const lignesCritiques = $derived(new Set((etat?.risques_n1 ?? []).map((r) => r.ligne_id)));
+  /** Gravité la plus élevée des contraintes qui citent chaque poste. */
   const graviteParPoste = $derived.by(() => {
-    const resultat = new Map<string, string>();
+    const plusGrave: Record<string, string> = {};
     for (const contrainte of etat?.contraintes ?? []) {
       for (const poste of contrainte.postes) {
-        const actuelle = resultat.get(poste);
+        const actuelle = plusGrave[poste];
         if (!actuelle || rang(contrainte.gravite) > rang(actuelle)) {
-          resultat.set(poste, contrainte.gravite);
+          plusGrave[poste] = contrainte.gravite;
         }
       }
     }
-    return resultat;
+    return plusGrave;
   });
+  /** Nombre et puissance cumulée des transformateurs de chaque poste. */
   const transformateursParPoste = $derived.by(() => {
-    const resultat = new Map<string, { nombre: number; mva: number }>();
+    const cumuls: Record<string, { nombre: number; mva: number }> = {};
     for (const t of reseau.transformateurs) {
-      const cumul = resultat.get(t.poste_id) ?? { nombre: 0, mva: 0 };
-      resultat.set(t.poste_id, { nombre: cumul.nombre + 1, mva: cumul.mva + t.puissance_mva });
+      const cumul = cumuls[t.poste_id] ?? { nombre: 0, mva: 0 };
+      cumuls[t.poste_id] = { nombre: cumul.nombre + 1, mva: cumul.mva + t.puissance_mva };
     }
-    return resultat;
+    return cumuls;
   });
 
   function rang(gravite: string): number {
@@ -105,7 +107,7 @@
   }
 
   function remplissagePoste(posteId: string): string {
-    const gravite = graviteParPoste.get(posteId);
+    const gravite = graviteParPoste[posteId];
     return (gravite && config.gravites[gravite]?.couleur) || '#ffffff';
   }
 
@@ -312,7 +314,7 @@
 
     {#if couches.transformateurs}
       {#each reseau.postes as poste (poste.id)}
-        {@const cumul = transformateursParPoste.get(poste.id)}
+        {@const cumul = transformateursParPoste[poste.id]}
         {#if cumul}
           {@const position = positionTransformateurs(poste)}
           <text

@@ -14,10 +14,13 @@ import sqlite3
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
 
 from backend.app.db import depot
-from backend.app.models.config import Configuration, ConfigReseau, Poste, Saison
+from backend.app.models.config import ConfigReseau, Configuration, Poste, Saison
 from backend.app.models.domaine import BilanSecours, Contrainte
+
+StatutSecours = Literal["couvert", "partiel", "aucun", "inconnu"]
 
 #: Semaine utilisée quand les données n'ont pas de semaine 53.
 DERNIERE_SEMAINE_ORDINAIRE = 52
@@ -45,17 +48,20 @@ def bilan_secours(poste: Poste, consommation: float | None, saison: Saison) -> B
             statut="inconnu",
         )
     deficit = round(max(0.0, consommation - reprise), 2)
-    if deficit == 0:
-        statut = "couvert"
-    else:
-        statut = "partiel" if reprise > 0 else "aucun"
     return BilanSecours(
         poste_id=poste.id,
         consommation_mw=consommation,
         reprise_mw=reprise,
         deficit_mw=deficit,
-        statut=statut,
+        statut=_statut(deficit, reprise),
     )
+
+
+def _statut(deficit: float, reprise: float) -> StatutSecours:
+    """Couvert si rien ne manque ; sinon partiel, ou aucun secours si la reprise est nulle."""
+    if deficit == 0:
+        return "couvert"
+    return "partiel" if reprise > 0 else "aucun"
 
 
 @dataclass(frozen=True)

@@ -30,8 +30,11 @@
     <div class="raccourcis">
       <button onclick={() => (app.comparaison.instant2 = decaler(app.instant, 1))}>+1 h</button>
       <button onclick={() => (app.comparaison.instant2 = decaler(app.instant, 24))}>+1 j</button>
-      <button onclick={() => (app.comparaison.instant2 = decaler(app.instant, 24 * 7))}>+7 j</button>
-      <button onclick={() => (app.comparaison.instant2 = decaler(app.instant, -24 * 7))}>−7 j</button>
+      <button onclick={() => (app.comparaison.instant2 = decaler(app.instant, 24 * 7))}>+7 j</button
+      >
+      <button onclick={() => (app.comparaison.instant2 = decaler(app.instant, -24 * 7))}
+        >−7 j</button
+      >
     </div>
     <div class="raccourcis" role="group" aria-label="Présentation">
       <button
@@ -69,10 +72,22 @@
     </section>
     <section>
       <h2>Contraintes apparues ({diff.contraintes_apparues.length})</h2>
-      <ListeContraintes contraintes={diff.contraintes_apparues} {config} marque="+ " vide="Aucune." />
+      <ListeContraintes
+        contraintes={diff.contraintes_apparues}
+        {config}
+        marque="+ "
+        vide="Aucune."
+      />
       <h2>Contraintes disparues ({diff.contraintes_disparues.length})</h2>
-      <ListeContraintes contraintes={diff.contraintes_disparues} {config} marque="− " vide="Aucune." />
-      <p class="discret">{diff.nb_contraintes_maintenues} contrainte(s) présente(s) aux deux instants.</p>
+      <ListeContraintes
+        contraintes={diff.contraintes_disparues}
+        {config}
+        marque="− "
+        vide="Aucune."
+      />
+      <p class="discret">
+        {diff.nb_contraintes_maintenues} contrainte(s) présente(s) aux deux instants.
+      </p>
     </section>
   {/if}
 {/if}

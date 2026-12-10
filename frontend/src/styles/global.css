@@ -17,7 +17,11 @@
   --previsionnel: #ece8fc;
   --rayon: 8px;
   --ombre: 0 6px 24px rgba(15, 23, 42, 0.14);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
   font-size: 14px;
   color: var(--encre);
   background: var(--plan);

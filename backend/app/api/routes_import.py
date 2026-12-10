@@ -57,8 +57,10 @@ def importer(
     connexion: ConnexionDep,
     remplacer: Annotated[
         bool | None,
-        Query(description="Supprimer d'abord les données de la même source (défaut : oui pour "
-              "les travaux, non pour l'historique)."),
+        Query(
+            description="Supprimer d'abord les données de la même source (défaut : oui pour "
+            "les travaux, non pour l'historique)."
+        ),
     ] = None,
 ) -> RapportImport:
     """Contrôle complet du fichier : s'il contient la moindre erreur, rien n'est importé et
