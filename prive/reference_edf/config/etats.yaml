@@ -9,7 +9,7 @@ etats:
     description: Ligne déclarée disponible dans le classeur de référence.
     en_service: true
     style:
-      couleur: '#3d4b5c'
+      couleur: '#07387a'
       pointilles: null
   consignee:
     libelle: Indisponible

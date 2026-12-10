@@ -7,8 +7,8 @@ export type Cote = 'gauche' | 'droite';
 
 /** Bornes et largeur initiale (pixels) de chaque panneau. */
 export const LIMITES: Record<Cote, { min: number; max: number; defaut: number }> = {
-  gauche: { min: 180, max: 520, defaut: 250 },
-  droite: { min: 280, max: 960, defaut: 370 },
+  gauche: { min: 180, max: 520, defaut: 228 },
+  droite: { min: 280, max: 960, defaut: 340 },
 };
 /** Largeur minimale laissée à la carte, au centre. */
 export const LARGEUR_MIN_CARTE = 320;

@@ -213,11 +213,11 @@
     border: 0;
     border-block: 1px solid var(--bordure);
     border-radius: 0;
-    background: linear-gradient(transparent 49%, #edf0f4 50%, transparent 51%);
+    background: linear-gradient(transparent 49%, var(--bordure) 50%, transparent 51%);
     cursor: crosshair;
   }
   .trace:hover {
-    background-color: #f7faff;
+    background-color: var(--surface-2);
   }
   svg {
     display: block;

@@ -42,6 +42,35 @@ Les consignations correspondent aux travaux qui chevauchent la période.
 Le classeur EDF ne renseigne pas les motifs des indisponibilités historiques. Le tableau de
 bord affiche ces indisponibilités et laisse le compteur d’incidents indéterminé.
 
+### Interface
+
+L’interface reprend les couleurs d’EDF : bleu du logo, bleu nuit et orange. Les jetons de
+couleur, de rayon et d’ombre sont dans `frontend/src/styles/global.css`. Un thème sombre est
+disponible dans le menu **☰**.
+
+- **Carte** : mer et côte ombrée, lignes bordées d’un liseré clair, symboles et noms de
+  taille constante quel que soit le zoom. Un trait relie un nom placé loin de son poste.
+- **Survol et clic** : le survol d’une ligne ou d’un poste affiche une info-bulle (état,
+  tension, transit, alerte). Un clic ouvre sa fiche détaillée.
+- **Animations** : les flux de transit avancent dans le sens du courant, plus vite quand le
+  transit est fort. Le halo des lignes critiques N-1 pulse. Une ligne dont l’état change
+  (lecture du temps, simulation) s’illumine brièvement.
+- **Repères sur la carte** : en bas, l’échelle en km, le nord et les commandes de zoom
+  (avant, arrière, recentrer, plein cadre).
+- **Outils de simulation** : la barre posée sur la carte démarre sur l’outil de sélection.
+  Le nom de chaque outil s’affiche au survol.
+- **Voir sur la carte** : un clic sur une ligne critique, un poste hors tension ou une
+  contrainte du panneau de droite recentre la carte sur l’ouvrage et ouvre sa fiche.
+- **Frise** : elle n’apparaît que dans l’onglet Exploration, en version compacte. Le bouton
+  ⌃ replie sa piste pour agrandir la carte, et le navigateur mémorise ce choix. En
+  Comparaison et en Simulation, la carte prend toute la hauteur et l’instant se choisit dans
+  le panneau de droite : instants A et B, ou instant simulé.
+- **Raccourcis clavier** (onglet Exploration) : ← / → pour une heure, Maj + ← / → pour un
+  jour, Espace pour la lecture. La touche **?** affiche la liste complète.
+
+La couleur des lignes en service vient de `config/etats.yaml`, comme celle des autres états.
+Elle vaut le bleu EDF `#07387a`.
+
 ## Démarrage rapide (sans Docker)
 
 Prérequis : Python 3.11 ou plus récent. Pour le front : Node.js 20 ou plus récent.

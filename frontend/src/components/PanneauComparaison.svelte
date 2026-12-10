@@ -1,12 +1,14 @@
 <!--
-  Mode comparaison : choix du second instant, vue superposée ou côte à côte,
-  liste des lignes qui changent et des contraintes qui apparaissent ou disparaissent.
+  Mode comparaison : choix des deux instants (la frise n'est affichée qu'en exploration) ou
+  d'une simulation sauvegardée, vue superposée ou côte à côte, liste des lignes qui changent et
+  des contraintes qui apparaissent ou disparaissent.
 -->
 <script lang="ts">
   import { api, messageErreur } from '../lib/api';
   import { telecharger } from '../lib/export';
   import { app, comparerAvecInstant, comparerAvecScenario } from '../lib/etat.svelte';
-  import { decaler, formaterDateHeure } from '../lib/temps';
+  import { formaterDateHeure } from '../lib/temps';
+  import ChoixInstant from './ChoixInstant.svelte';
   import EstimationCouts from './EstimationCouts.svelte';
   import ListeContraintes from './ListeContraintes.svelte';
 
@@ -36,6 +38,10 @@
   function libelleEtat(etat: string): string {
     return config?.etats[etat]?.libelle ?? etat;
   }
+
+  function couleurEtat(etat: string): string {
+    return config?.etats[etat]?.style.couleur ?? '#9aa1ab';
+  }
   const scenario = $derived(app.comparaison.scenario);
   /** Noms des ouvrages, y compris ceux ajoutés par la simulation comparée. */
   function nomLigne(id: string): string {
@@ -60,53 +66,60 @@
 
 {#if config}
   <section>
-    <h2>Comparer avec</h2>
-    <select
-      aria-label="Situation à comparer à la situation réelle"
-      value={app.comparaison.scenarioId === null ? 'instant' : String(app.comparaison.scenarioId)}
-      onchange={choisirSource}
-    >
-      <option value="instant">Un autre instant</option>
-      {#if app.scenarios.length}
-        <optgroup label="Simulations sauvegardées">
-          {#each app.scenarios as s (s.id)}
-            <option value={String(s.id)}>{s.nom}</option>
-          {/each}
-        </optgroup>
-      {/if}
-    </select>
+    <h2>Comparer</h2>
+    <ChoixInstant libelle="Situation réelle" repere="A" bind:valeur={app.instant} />
+    <label class="source">
+      <span>Comparer avec</span>
+      <select
+        value={app.comparaison.scenarioId === null ? 'instant' : String(app.comparaison.scenarioId)}
+        onchange={choisirSource}
+      >
+        <option value="instant">Un autre instant</option>
+        {#if app.scenarios.length}
+          <optgroup label="Simulations sauvegardées">
+            {#each app.scenarios as s (s.id)}
+              <option value={String(s.id)}>{s.nom}</option>
+            {/each}
+          </optgroup>
+        {/if}
+      </select>
+    </label>
     {#if scenario}
       <p class="discret">
-        Situation réelle à l'instant de la frise ↔ simulation « {scenario.nom} » (calculée au
+        Situation réelle à l'instant A ↔ simulation « {scenario.nom} » (calculée au
         {formaterDateHeure(scenario.instant)}), côte à côte.
       </p>
     {:else}
-      <input
-        type="datetime-local"
-        bind:value={app.comparaison.instant2}
-        step="3600"
-        aria-label="Second instant de la comparaison"
+      <ChoixInstant
+        libelle="Second instant"
+        repere="B"
+        bind:valeur={app.comparaison.instant2}
+        reference={app.instant}
+        pas={[1, 24, 24 * 7, -24 * 7]}
       />
-      <div class="raccourcis">
-        <button onclick={() => (app.comparaison.instant2 = decaler(app.instant, 1))}>+1 h</button>
-        <button onclick={() => (app.comparaison.instant2 = decaler(app.instant, 24))}>+1 j</button>
-        <button onclick={() => (app.comparaison.instant2 = decaler(app.instant, 24 * 7))}
-          >+7 j</button
-        >
-        <button onclick={() => (app.comparaison.instant2 = decaler(app.instant, -24 * 7))}
-          >−7 j</button
-        >
-      </div>
-      <div class="raccourcis" role="group" aria-label="Présentation">
+      <div class="segments" role="group" aria-label="Présentation">
         <button
-          class:actif={app.comparaison.vue === 'superposee'}
+          class:choisi={app.comparaison.vue === 'superposee'}
+          aria-pressed={app.comparaison.vue === 'superposee'}
           onclick={() => (app.comparaison.vue = 'superposee')}
-          >Un schéma, changements entourés</button
         >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="4" y="4" width="16" height="16" rx="3" />
+            <path d="M8 15l3-4 2 2 3-4" />
+          </svg>
+          Superposée
+        </button>
         <button
-          class:actif={app.comparaison.vue === 'cote-a-cote'}
-          onclick={() => (app.comparaison.vue = 'cote-a-cote')}>Côte à côte</button
+          class:choisi={app.comparaison.vue === 'cote-a-cote'}
+          aria-pressed={app.comparaison.vue === 'cote-a-cote'}
+          onclick={() => (app.comparaison.vue = 'cote-a-cote')}
         >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="8" height="14" rx="2" />
+            <rect x="13" y="5" width="8" height="14" rx="2" />
+          </svg>
+          Côte à côte
+        </button>
       </div>
     {/if}
   </section>
@@ -128,7 +141,15 @@
       </section>
     {/if}
     <section>
-      <button class="word" disabled={wordEnCours} onclick={telechargerResume}>
+      <button class="word primaire" disabled={wordEnCours} onclick={telechargerResume}>
+        {#if wordEnCours}
+          <span class="rotation" aria-hidden="true"></span>
+        {:else}
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M14 3v4h4M9 12l1.2 5 1.8-4 1.8 4L15 12" />
+          </svg>
+        {/if}
         {wordEnCours ? 'Résumé en cours…' : 'Télécharger le résumé (Word)'}
       </button>
       {#if erreurWord}
@@ -136,7 +157,12 @@
       {/if}
     </section>
     <section>
-      <h2>Lignes modifiées ({diff.changements.length})</h2>
+      <h2>
+        Lignes modifiées
+        <span class="compteur" class:alerte={diff.changements.length > 0}
+          >{diff.changements.length}</span
+        >
+      </h2>
       <p class="discret">
         {#if scenario}
           Situation réelle du {formaterDateHeure(diff.t1)} → simulation « {scenario.nom} »
@@ -147,13 +173,23 @@
       {#if diff.changements.length === 0}
         <p class="discret">Aucune ligne ne change d'état.</p>
       {:else}
-        <ul>
+        <ul class="changements">
           {#each diff.changements as changement (changement.ligne_id)}
             <li>
-              <strong>{nomLigne(changement.ligne_id)}</strong> :
-              {libelleEtat(changement.avant.etat)} → {libelleEtat(changement.apres.etat)}
+              <strong>{nomLigne(changement.ligne_id)}</strong>
+              <span class="transition-etat">
+                <span class="etat">
+                  <span class="puce" style:background={couleurEtat(changement.avant.etat)}></span>
+                  {libelleEtat(changement.avant.etat)}
+                </span>
+                <span aria-hidden="true">→</span>
+                <span class="etat">
+                  <span class="puce" style:background={couleurEtat(changement.apres.etat)}></span>
+                  {libelleEtat(changement.apres.etat)}
+                </span>
+              </span>
               {#if changement.annotation_modifiee && changement.apres.annotation}
-                <div class="discret">{changement.apres.annotation}</div>
+                <span class="discret">{changement.apres.annotation}</span>
               {/if}
             </li>
           {/each}
@@ -161,14 +197,21 @@
       {/if}
     </section>
     <section>
-      <h2>Contraintes apparues ({diff.contraintes_apparues.length})</h2>
+      <h2>
+        Contraintes apparues
+        <span class="compteur" class:alerte={diff.contraintes_apparues.length > 0}
+          >{diff.contraintes_apparues.length}</span
+        >
+      </h2>
       <ListeContraintes
         contraintes={diff.contraintes_apparues}
         {config}
         marque="+ "
         vide="Aucune."
       />
-      <h2>Contraintes disparues ({diff.contraintes_disparues.length})</h2>
+      <h2>
+        Contraintes disparues <span class="compteur">{diff.contraintes_disparues.length}</span>
+      </h2>
       <ListeContraintes
         contraintes={diff.contraintes_disparues}
         {config}
@@ -186,18 +229,71 @@
   section:first-child h2 {
     margin-top: 0;
   }
-  .raccourcis {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 6px;
+  .source {
+    display: grid;
+    gap: 5px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--texte-libelle);
+  }
+  select {
+    width: 100%;
+    min-height: 34px;
+    font-weight: 500;
+  }
+  /* Contrôle segmenté : vue superposée ou côte à côte. */
+  .segments {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    margin-top: 2px;
+    padding: 3px;
+    background: var(--plan);
+    border: 1px solid var(--bordure);
+    border-radius: 10px;
+  }
+  .segments button {
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--encre-secondaire);
+  }
+  .segments button:hover {
+    background: var(--surface);
+    color: var(--accent-texte);
+  }
+  .segments button.choisi {
+    background: var(--surface);
+    color: var(--accent-texte);
+    box-shadow:
+      0 1px 2px rgb(0 26 112 / 0.12),
+      0 2px 6px -2px rgb(0 26 112 / 0.16);
+  }
+  svg {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
   .word {
     width: 100%;
+    min-height: 38px;
     margin-top: 14px;
   }
+  .word .rotation {
+    width: 14px;
+    height: 14px;
+    border-color: rgb(255 255 255 / 0.35);
+    border-top-color: #ffffff;
+  }
   .echec {
-    color: #b3261e;
+    color: var(--danger);
     font-weight: 600;
   }
   ul {
@@ -205,5 +301,47 @@
     padding-left: 18px;
     display: grid;
     gap: 4px;
+  }
+  .changements {
+    padding: 0;
+    list-style: none;
+    gap: 6px;
+  }
+  .changements li {
+    display: grid;
+    gap: 4px;
+    padding: 8px 10px;
+    font-size: 13px;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-left: 3px solid var(--comparaison);
+    border-radius: var(--rayon-moyen);
+  }
+  .changements strong {
+    color: var(--titre-panneau);
+  }
+  .transition-etat {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: var(--encre-secondaire);
+  }
+  .etat {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--bordure);
+    color: var(--encre);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .puce {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
   }
 </style>

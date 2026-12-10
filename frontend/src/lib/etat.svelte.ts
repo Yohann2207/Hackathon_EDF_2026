@@ -79,6 +79,11 @@ export const app = $state({
   couches: {} as Record<string, boolean>,
   mode: 'exploration' as Mode,
   selection: null as Selection | null,
+  /**
+   * Demande de recentrage de la carte principale sur un ouvrage (zoom animé) ; le numéro
+   * change à chaque demande, même répétée sur le même ouvrage.
+   */
+  focusCarte: null as { type: 'ligne' | 'poste'; id: string; numero: number } | null,
   posteDetaille: null as string | null,
   comparaison: {
     instant2: '',
@@ -103,7 +108,8 @@ export const app = $state({
     historique: nouvelHistorique(scenarioVide()) as Historique<Scenario>,
     /** Dernier historique accepté par le serveur (restauré si une action est refusée). */
     accepte: nouvelHistorique(scenarioVide()) as Historique<Scenario>,
-    outil: 'couper' as OutilCarte,
+    /** Outil actif sur la carte : la sélection (détails) par défaut, pas les ciseaux. */
+    outil: 'selection' as OutilCarte,
     /** Mode « ajouter une ligne » : premier poste choisi. */
     posteEnAttente: null as string | null,
     /** Outil « catastrophe » : type choisi et rayon de la zone d'effet (km). */
@@ -214,7 +220,7 @@ export function viderSession(): void {
   Object.assign(app.simulation, {
     historique,
     accepte: historique,
-    outil: 'couper',
+    outil: 'selection',
     posteEnAttente: null,
     recherche: '',
     message: null,
@@ -389,6 +395,15 @@ export function invaliderEvenements(): void {
 /** Déplace l'instant observé d'un nombre d'heures. */
 export function deplacer(heures: number): void {
   app.instant = decaler(app.instant, heures);
+}
+
+/**
+ * Montre un ouvrage cité dans un panneau : la carte principale s'y recentre et sa fenêtre
+ * de détail s'ouvre à la position d'écran donnée (le centre de la carte, en principe).
+ */
+export function montrerSurCarte(type: 'ligne' | 'poste', id: string, x: number, y: number): void {
+  app.selection = { type, id, x, y };
+  app.focusCarte = { type, id, numero: (app.focusCarte?.numero ?? 0) + 1 };
 }
 
 /** Revient à « maintenant ». */

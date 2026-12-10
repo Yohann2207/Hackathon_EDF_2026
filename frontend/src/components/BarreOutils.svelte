@@ -71,16 +71,38 @@
 </script>
 
 <details class="panneau">
-  <summary>Exporter</summary>
+  <summary>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14" /></svg>
+    Exporter
+  </summary>
   <section>
     <div class="boutons">
-      <button disabled={!svg} onclick={() => svg && exporterSvg(svg, nomFichier('svg'))}>SVG</button
-      >
-      <button disabled={!svg} onclick={telechargerPng}>PNG</button>
+      <button disabled={!svg} onclick={() => svg && exporterSvg(svg, nomFichier('svg'))}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 17 9 9l5 5 6-8M4 20h16" />
+        </svg>
+        SVG
+      </button>
+      <button disabled={!svg} onclick={telechargerPng}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+          <path d="m4 17 5-5 4 4 3-3 4 4M15 9.5h.01" />
+        </svg>
+        PNG
+      </button>
       <button
+        class="primaire word"
         disabled={!app.instant || wordEnCours || accesLocal.horsConnexion}
         onclick={telechargerRapportWord}
       >
+        {#if wordEnCours}
+          <span class="rotation" aria-hidden="true"></span>
+        {:else}
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 3h8l4 4v14H6z" />
+            <path d="M14 3v4h4M9 12l1.2 5 1.8-4 1.8 4L15 12" />
+          </svg>
+        {/if}
         {wordEnCours ? 'Rapport en cours…' : 'Rapport Word'}
       </button>
     </div>
@@ -96,7 +118,12 @@
 </details>
 
 <details class="panneau">
-  <summary>Programme de travaux</summary>
+  <summary>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 7h16M4 12h10M4 17h7M17 14v7m-3-3 3 3 3-3" />
+    </svg>
+    Programme de travaux
+  </summary>
   <section>
     <input
       type="file"
@@ -105,7 +132,11 @@
       aria-label="Fichier du programme"
       disabled={accesLocal.horsConnexion}
     />
-    <button disabled={!fichier || envoiEnCours || accesLocal.horsConnexion} onclick={importer}>
+    <button
+      class="primaire"
+      disabled={!fichier || envoiEnCours || accesLocal.horsConnexion}
+      onclick={importer}
+    >
       {envoiEnCours ? 'Import…' : 'Importer'}
     </button>
     {#if accesLocal.horsConnexion}<p class="discret">L’import exige le serveur.</p>{/if}
@@ -135,17 +166,67 @@
     min-width: 0;
   }
   summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     cursor: pointer;
+    font-size: 13px;
     font-weight: 650;
     color: var(--titre-panneau);
+    white-space: nowrap;
+    list-style: none;
+    user-select: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin-left: auto;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translate(-2px, -2px);
+    transition: transform var(--transition);
+    opacity: 0.55;
+  }
+  details[open] > summary::after {
+    transform: rotate(-135deg) translate(-2px, -2px);
+  }
+  summary svg,
+  .boutons svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  summary svg {
+    color: var(--edf-orange);
   }
   section {
-    padding-top: 8px;
+    padding-top: 10px;
   }
   .boutons {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 6px;
-    flex-wrap: wrap;
+  }
+  .boutons button {
+    min-height: 34px;
+  }
+  .word {
+    grid-column: 1 / -1;
+  }
+  .word .rotation {
+    width: 14px;
+    height: 14px;
+    border-color: rgb(255 255 255 / 0.35);
+    border-top-color: #ffffff;
   }
   input[type='file'] {
     width: 100%;

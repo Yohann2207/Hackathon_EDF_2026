@@ -510,7 +510,7 @@
               ? (nomsPostes.get(posteChoisi) ?? posteChoisi)
               : 'Somme des postes renseignés · profil hebdomadaire'}
             unite="MW"
-            couleur="#297c74"
+            couleur="#1057c8"
             points={puissanceTemps}
             valeur={puissance}
             {intervalle}
@@ -690,7 +690,7 @@
             titre="Courant simulé"
             description={libelleLignes}
             unite="A"
-            couleur="#2868a8"
+            couleur="#07387a"
             points={mesuresTemps.courant}
             valeur={moyennesAuCurseur.courant_a}
             {intervalle}
@@ -701,7 +701,7 @@
             titre="Tension simulée"
             description={libelleLignes}
             unite="kV"
-            couleur="#865292"
+            couleur="#ff5e11"
             points={mesuresTemps.tension}
             valeur={moyennesAuCurseur.tension_kv}
             {intervalle}
@@ -772,11 +772,11 @@
   /* Carte : brique commune de toutes les sections du tableau de bord. */
   .carte {
     min-width: 0;
-    padding: 14px 16px;
+    padding: 16px 18px;
     background: var(--surface);
     border: 1px solid var(--bordure);
-    border-radius: 12px;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    border-radius: var(--rayon);
+    box-shadow: var(--ombre-douce);
   }
   .entete-dashboard,
   .entete-carte {
@@ -854,9 +854,11 @@
   }
   .raccourcis button,
   .effacer {
-    background: #f2f6fb;
-    color: var(--texte-titre-secondaire);
-    border: 1px solid #c9d4e2;
+    padding: 4px 11px;
+    background: var(--accent-clair);
+    color: var(--accent-texte);
+    border: 1px solid transparent;
+    border-radius: 999px;
     font-size: 12px;
   }
   .raccourcis button:hover,
@@ -866,7 +868,7 @@
   .chronologie {
     display: grid;
     gap: 3px;
-    border-top: 1px solid #e8edf2;
+    border-top: 1px solid var(--bordure);
     padding-top: 10px;
   }
   .entete-chronologie,
@@ -900,26 +902,35 @@
     gap: 12px;
   }
   .indicateur {
-    min-height: 98px;
-    border-left: 4px solid #677891;
+    position: relative;
+    min-height: 104px;
+    overflow: hidden;
+    --teinte: #677891;
+  }
+  .indicateur::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: var(--teinte);
   }
   .indicateur.puissance {
-    border-left-color: #22746c;
+    --teinte: var(--edf-bleu-vif);
   }
   .indicateur.tension {
-    border-left-color: #b3261e;
+    --teinte: #dc3c3d;
   }
   .indicateur.risque {
-    border-left-color: #d98a00;
+    --teinte: #fbb315;
   }
   .indicateur.incident {
-    border-left-color: #994980;
+    --teinte: var(--comparaison);
   }
   .indicateur.consigne {
-    border-left-color: #be711f;
+    --teinte: var(--edf-orange);
   }
   .indicateur.alerte .chiffre {
-    color: #b3261e;
+    color: var(--danger);
   }
   .indicateur h3 {
     font-size: 13px;
@@ -952,10 +963,11 @@
     grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   }
   .mini-carte {
-    height: 340px;
+    position: relative;
+    height: 360px;
     overflow: hidden;
     border: 1px solid var(--bordure);
-    border-radius: 8px;
+    border-radius: var(--rayon-moyen);
   }
 
   /* Classement des postes. */
@@ -982,14 +994,14 @@
   .barre-puissance {
     height: 8px;
     border-radius: 6px;
-    background: #e8f1ef;
+    background: var(--accent-clair);
     overflow: hidden;
   }
   .barre-puissance span {
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: #297c74;
+    background: linear-gradient(90deg, var(--edf-bleu), var(--edf-bleu-vif));
   }
   .lien {
     padding: 0;
@@ -1019,13 +1031,13 @@
     gap: 2px 8px;
     padding: 7px 10px;
     border: 1px solid var(--bordure);
-    border-left: 4px solid #d98a00;
+    border-left: 3px solid #fbb315;
     border-radius: 8px;
     font-size: 13px;
   }
   .alertes li.critique {
-    border-left-color: #b3261e;
-    background: #fff6f5;
+    border-left-color: #dc3c3d;
+    background: color-mix(in srgb, #dc3c3d 6%, var(--surface));
   }
 
   /* Événements. */
@@ -1072,12 +1084,12 @@
   th,
   td {
     padding: 7px 8px;
-    border-bottom: 1px solid #edf0f4;
+    border-bottom: 1px solid var(--bordure);
   }
   thead th {
     position: sticky;
     top: 0;
-    background: #f2f6fb;
+    background: var(--surface-2);
     color: var(--texte-libelle);
     font-weight: 650;
     white-space: nowrap;

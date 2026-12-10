@@ -105,7 +105,7 @@
     stroke-linecap: round;
   }
   .fond {
-    stroke: #e3e8ef;
+    stroke: var(--bordure);
   }
   .valeur {
     transition:

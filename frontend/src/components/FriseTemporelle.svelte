@@ -1,7 +1,9 @@
 <!--
-  Frise temporelle : choix de la date et de l'heure, zoomable jusqu'à l'heure, pas de ±1 h / ±1 jour,
-  saut au changement précédent ou suivant, curseur limité à l'année sélectionnée.
-  Les fenêtres de contraintes actives sont affichées comme des repères cliquables.
+  Frise temporelle (onglet Exploration) : choix de la date et de l'heure, zoomable jusqu'à
+  l'heure, pas de ±1 h / ±1 jour, saut au changement précédent ou suivant, lecture automatique,
+  curseur limité à l'année sélectionnée. Les fenêtres de contraintes actives sont affichées
+  comme des repères cliquables. Version compacte : la piste peut être repliée (choix mémorisé)
+  et la date ne s'affiche près du curseur qu'au survol, au clavier ou pendant la lecture.
 -->
 <script lang="ts">
   import { SvelteDate } from 'svelte/reactivity';
@@ -18,9 +20,12 @@
 
   const ZOOM_MIN = 1;
   const ZOOM_MAX = 1000;
-  const DEBUT_REPERES = 43;
-  const HAUTEUR_LIGNE_REPERE = 10;
-  const HAUTEUR_REPERE = 8;
+  /** Position (pixels) de la première rangée de repères, sous le curseur. */
+  const DEBUT_REPERES = 27;
+  const HAUTEUR_LIGNE_REPERE = 7;
+  const HAUTEUR_REPERE = 5;
+  /** Clé du navigateur qui mémorise si la piste est repliée. */
+  const CLE_PISTE = 'reseau-htb-frise-piste';
   type NiveauGravite = 'critique' | 'attention' | 'info';
   const ORDRE_GRAVITES: NiveauGravite[] = ['critique', 'attention', 'info'];
   const FORMAT_MOIS = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
@@ -251,10 +256,32 @@
   const nombreLignesReperes = $derived(
     reperes.reduce((maximum, repere) => Math.max(maximum, repere.ligne + 1), 0),
   );
-  const positionDate = $derived(
-    nombreLignesReperes ? DEBUT_REPERES + nombreLignesReperes * HAUTEUR_LIGNE_REPERE + 3 : 49,
+  /** Hauteur de la piste : graduations et curseur, puis une rangée par niveau de gravité. */
+  const hauteurPiste = $derived(
+    nombreLignesReperes
+      ? DEBUT_REPERES + nombreLignesReperes * HAUTEUR_LIGNE_REPERE
+      : DEBUT_REPERES - 2,
   );
-  const hauteurPiste = $derived(Math.max(72, positionDate + 23));
+
+  let pisteVisible = $state(lirePisteVisible());
+
+  function lirePisteVisible(): boolean {
+    try {
+      return localStorage.getItem(CLE_PISTE) !== 'repliee';
+    } catch {
+      return true; // stockage indisponible : piste affichée
+    }
+  }
+
+  /** Replie ou déplie la piste (la carte gagne alors de la hauteur). */
+  function basculerPiste() {
+    pisteVisible = !pisteVisible;
+    try {
+      localStorage.setItem(CLE_PISTE, pisteVisible ? 'visible' : 'repliee');
+    } catch {
+      // Stockage indisponible : le choix vaut pour la session.
+    }
+  }
 
   function couleurGravite(gravite: string): string {
     const id = gravite.toLocaleLowerCase();
@@ -426,51 +453,122 @@
     }, PAS_LECTURE_MS);
     return () => clearInterval(minuterie);
   });
+
+  // --- Raccourcis clavier ---------------------------------------------------------------------
+
+  /** Éléments où les flèches ont déjà un sens (champs, curseurs, poignées, groupes d'options). */
+  const ZONES_FLECHES =
+    'input, select, textarea, [contenteditable="true"], [role="separator"], [role="slider"], ' +
+    '[role="radiogroup"], [role="tablist"]';
+  /** Éléments qu'Espace active déjà. */
+  const ZONES_ESPACE =
+    'input, select, textarea, button, a, summary, [contenteditable="true"], [role="button"], ' +
+    '[role="switch"], [role="tab"], [role="radio"]';
+
+  /**
+   * ← / → : une heure ; Maj + ← / → : un jour ; Espace : lecture ou pause. Sans effet dans un
+   * champ, sur une commande qui utilise déjà ces touches, ou quand une fenêtre modale est ouverte.
+   */
+  function raccourcisClavier(evenement: KeyboardEvent) {
+    if (evenement.defaultPrevented || evenement.ctrlKey || evenement.metaKey || evenement.altKey) {
+      return;
+    }
+    if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+    const cible = evenement.target instanceof Element ? evenement.target : null;
+    if (evenement.key === 'ArrowRight' || evenement.key === 'ArrowLeft') {
+      if (cible?.closest(ZONES_FLECHES)) return;
+      evenement.preventDefault();
+      deplacer((evenement.key === 'ArrowRight' ? 1 : -1) * (evenement.shiftKey ? 24 : 1));
+    } else if (evenement.key === ' ') {
+      if (cible?.closest(ZONES_ESPACE)) return;
+      evenement.preventDefault();
+      lecture = !lecture;
+    }
+  }
 </script>
 
+<svelte:window onkeydown={raccourcisClavier} />
+
 {#if config && bornes}
-  <div class="frise panneau">
+  <div class="frise panneau" class:repliee={!pisteVisible}>
     <div class="commandes">
-      <label class="selection-annee">
-        Année
-        <select value={anneeSelectionnee} onchange={surAnneeChoisie} aria-label="Année de la frise">
+      <div class="instant-choisi">
+        <select
+          class="annee"
+          value={anneeSelectionnee}
+          onchange={surAnneeChoisie}
+          aria-label="Année de la frise"
+          title="Année affichée sur la frise"
+        >
           {#each anneesDisponibles as annee (annee)}
             <option value={annee}>{annee}</option>
           {/each}
         </select>
-      </label>
-      <div class="zoom-commandes" aria-label="Zoom de la frise">
-        <button onclick={() => zoomer(1 / 1.5)} aria-label="Dézoomer la frise" title="Dézoomer">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.5"></circle>
-            <path d="m15.5 15.5 5 5M7.5 10.5h6"></path>
-          </svg>
-        </button>
-        <button onclick={() => zoomer(1.5)} aria-label="Zoomer sur la date choisie" title="Zoomer">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.5" cy="10.5" r="6.5"></circle>
-            <path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"></path>
-          </svg>
-        </button>
-        <button onclick={reinitialiserZoom} title="Afficher l'année entière">Année entière</button>
+        <input
+          class="champ-date"
+          type="datetime-local"
+          bind:value={app.instant}
+          step="3600"
+          aria-label="Date et heure observées"
+          onchange={annoncerDateChoisie}
+        />
+        {#if app.etat}
+          <span class="pastille {app.etat.temporalite ?? 'non-couverte'}">
+            {app.etat.temporalite === null
+              ? 'Date non couverte'
+              : app.etat.temporalite === 'historique'
+                ? 'Historique'
+                : 'Prévisionnel'}
+          </span>
+        {/if}
       </div>
-      <input
-        type="datetime-local"
-        bind:value={app.instant}
-        step="3600"
-        aria-label="Date et heure observées"
-        onchange={annoncerDateChoisie}
-      />
-      <button
-        class="lecture"
-        class:active={lecture}
-        onclick={() => (lecture = !lecture)}
-        aria-pressed={lecture}
-        title={lecture ? 'Mettre la lecture en pause' : 'Lire : faire défiler le temps'}
-      >
-        {lecture ? '⏸ Pause' : '▶ Lecture'}
-      </button>
+
+      <div class="groupe lecteur" role="group" aria-label="Navigation dans le temps">
+        <button
+          class="fantome icone"
+          onclick={() => changementVoisin(-1)}
+          title="Changement précédent"
+          aria-label="Aller au changement précédent"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 9 12l9 6V6ZM6 6v12" /></svg>
+        </button>
+        <button class="fantome" onclick={() => deplacer(-24)} title="Reculer d'un jour (Maj + ←)"
+          >−1 j</button
+        >
+        <button class="fantome" onclick={() => deplacer(-1)} title="Reculer d'une heure (←)"
+          >−1 h</button
+        >
+        <button
+          class="lecture"
+          class:active={lecture}
+          onclick={() => (lecture = !lecture)}
+          aria-pressed={lecture}
+          aria-label={lecture ? 'Mettre la lecture en pause' : 'Lire : faire défiler le temps'}
+          title={lecture
+            ? 'Mettre la lecture en pause (Espace)'
+            : 'Lire : faire défiler le temps (Espace)'}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={lecture ? 'M8 5v14M16 5v14' : 'M8 5.5v13l10.5-6.5L8 5.5Z'} />
+          </svg>
+        </button>
+        <button class="fantome" onclick={() => deplacer(1)} title="Avancer d'une heure (→)"
+          >+1 h</button
+        >
+        <button class="fantome" onclick={() => deplacer(24)} title="Avancer d'un jour (Maj + →)"
+          >+1 j</button
+        >
+        <button
+          class="fantome icone"
+          onclick={() => changementVoisin(1)}
+          title="Changement suivant"
+          aria-label="Aller au changement suivant"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 9 6-9 6V6Zm12 0v12" /></svg>
+        </button>
+      </div>
       <select
+        class="vitesse"
         bind:value={vitesseLecture}
         aria-label="Vitesse de lecture"
         title="Vitesse de lecture"
@@ -479,134 +577,309 @@
           <option value={vitesse.heures}>{vitesse.libelle}</option>
         {/each}
       </select>
-      <button onclick={() => changementVoisin(-1)} title="Changement précédent">⏮</button>
-      <button onclick={() => deplacer(-24)} title="Reculer d'un jour">−1 j</button>
-      <button onclick={() => deplacer(-1)} title="Reculer d'une heure">−1 h</button>
-      <button onclick={revenirAMaintenant} title="Revenir à maintenant">Maintenant</button>
-      <button onclick={() => deplacer(1)} title="Avancer d'une heure">+1 h</button>
-      <button onclick={() => deplacer(24)} title="Avancer d'un jour">+1 j</button>
-      <button onclick={() => changementVoisin(1)} title="Changement suivant">⏭</button>
-      {#if app.etat}
-        <span class="pastille {app.etat.temporalite ?? 'non-couverte'}">
-          {app.etat.temporalite === null
-            ? 'Date non couverte'
-            : app.etat.temporalite === 'historique'
-              ? 'Historique'
-              : 'Prévisionnel'}
-        </span>
+      <button class="maintenant-bouton" onclick={revenirAMaintenant} title="Revenir à maintenant">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 7.5V12l3 2" />
+        </svg>
+        Maintenant
+      </button>
+
+      {#if pisteVisible}
+        <div class="legende-frise" aria-hidden="true">
+          <span><i style:background={couleurGravite('critique')}></i>Critique</span>
+          <span><i style:background={couleurGravite('attention')}></i>Attention</span>
+          <span><i style:background={couleurGravite('info')}></i>Info</span>
+          {#if couverture}
+            <span><i class="large" style:background="var(--historique)"></i>Historique</span>
+            <span><i class="large" style:background="var(--previsionnel)"></i>Prévisionnel</span>
+          {/if}
+        </div>
       {/if}
+
+      <div class="vue-frise">
+        {#if pisteVisible}
+          <div class="groupe" role="group" aria-label="Zoom de la frise">
+            <button
+              class="fantome icone"
+              onclick={() => zoomer(1 / 1.5)}
+              aria-label="Dézoomer la frise"
+              title="Dézoomer"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5"></circle>
+                <path d="m15.5 15.5 5 5M7.5 10.5h6"></path>
+              </svg>
+            </button>
+            <button
+              class="fantome icone"
+              onclick={() => zoomer(1.5)}
+              aria-label="Zoomer sur la date choisie"
+              title="Zoomer"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="6.5"></circle>
+                <path d="m15.5 15.5 5 5M7.5 10.5h6M10.5 7.5v6"></path>
+              </svg>
+            </button>
+            <button
+              class="fantome icone"
+              onclick={reinitialiserZoom}
+              aria-label="Afficher l'année entière"
+              title="Afficher l'année entière"
+              disabled={zoomNiveau === ZOOM_MIN}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12h18M3 12l4-4M3 12l4 4M21 12l-4-4M21 12l-4 4" />
+              </svg>
+            </button>
+          </div>
+        {/if}
+        <button
+          class="fantome icone replier"
+          onclick={basculerPiste}
+          aria-expanded={pisteVisible}
+          aria-label={pisteVisible
+            ? 'Replier la piste de la frise'
+            : 'Déplier la piste de la frise'}
+          title={pisteVisible
+            ? 'Replier la piste (agrandit la carte)'
+            : 'Déplier la piste (repères des contraintes)'}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={pisteVisible ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} />
+          </svg>
+        </button>
+      </div>
     </div>
 
-    <div
-      class="piste"
-      style:height="{hauteurPiste}px"
-      onwheel={surMolette}
-      role="group"
-      aria-label="Frise temporelle zoomable"
-    >
-      <div class="graduations" aria-hidden="true">
-        {#each graduations as graduation (graduation.cle)}
-          <div
-            class="graduation"
-            class:debut={graduation.debut}
-            class:fin={graduation.fin}
-            style:left="{graduation.gauche}%"
-          >
-            <span>{graduation.etiquette}</span>
-          </div>
-        {/each}
-      </div>
+    {#if pisteVisible}
       <div
-        class="fond"
-        style:background={couverture
-          ? 'var(--plan)'
-          : `linear-gradient(to right, var(--historique) ${pourcentMaintenant}%, var(--previsionnel) ${pourcentMaintenant}%)`}
-      ></div>
-      {#each plagesSource as plage (plage.cle)}
-        <div
-          class="plage-source"
-          style:left="{plage.gauche}%"
-          style:width="{plage.largeur}%"
-          style:background={plage.couleur}
-        ></div>
-      {/each}
-      {#each reperes as repere (repere.cle)}
-        <button
-          class="repere"
-          style:left="{repere.gauche}%"
-          style:width="{repere.largeur}%"
-          style:top="{DEBUT_REPERES + repere.ligne * HAUTEUR_LIGNE_REPERE}px"
-          style:height="{HAUTEUR_REPERE}px"
-          style:background={repere.couleur}
-          title={repere.titre}
-          aria-label={repere.titre}
-          onclick={surRepere}
-        ></button>
-      {/each}
-      {#if maintenantVisible}
-        <div class="maintenant" style:left="{pourcentMaintenant}%" title="Maintenant"></div>
-      {/if}
-      <input
-        class="curseur"
-        type="range"
-        min={debutCurseur}
-        max={finCurseur}
-        step="1"
-        value={valeurCurseur}
-        oninput={surCurseur}
-        onchange={annoncerDateChoisie}
-        aria-label="Position dans le temps"
-      />
-      <output
-        class="date-courante"
-        class:debut={pourcentCurseur < 18}
-        class:fin={pourcentCurseur > 82}
-        style:left="{pourcentCurseur}%"
-        style:top="{positionDate}px"
-        title={formaterDateHeure(app.instant)}>{formaterDateHeure(app.instant)}</output
+        class="piste"
+        style:height="{hauteurPiste}px"
+        onwheel={surMolette}
+        role="group"
+        aria-label="Frise temporelle zoomable"
       >
-    </div>
+        <div class="graduations" aria-hidden="true">
+          {#each graduations as graduation (graduation.cle)}
+            <div
+              class="graduation"
+              class:debut={graduation.debut}
+              class:fin={graduation.fin}
+              style:left="{graduation.gauche}%"
+            >
+              <span>{graduation.etiquette}</span>
+            </div>
+          {/each}
+        </div>
+        <div
+          class="fond"
+          style:background={couverture
+            ? 'var(--plan)'
+            : `linear-gradient(to right, var(--historique) ${pourcentMaintenant}%, var(--previsionnel) ${pourcentMaintenant}%)`}
+        ></div>
+        {#each plagesSource as plage (plage.cle)}
+          <div
+            class="plage-source"
+            style:left="{plage.gauche}%"
+            style:width="{plage.largeur}%"
+            style:background={plage.couleur}
+          ></div>
+        {/each}
+        {#each reperes as repere (repere.cle)}
+          <button
+            class="repere"
+            style:left="{repere.gauche}%"
+            style:width="{repere.largeur}%"
+            style:top="{DEBUT_REPERES + repere.ligne * HAUTEUR_LIGNE_REPERE}px"
+            style:height="{HAUTEUR_REPERE}px"
+            style:background={repere.couleur}
+            title={repere.titre}
+            aria-label={repere.titre}
+            onclick={surRepere}
+          ></button>
+        {/each}
+        {#if maintenantVisible}
+          <div class="maintenant" style:left="{pourcentMaintenant}%" title="Maintenant"></div>
+        {/if}
+        <div class="guide" style:left="{pourcentCurseur}%" aria-hidden="true"></div>
+        <input
+          class="curseur"
+          type="range"
+          min={debutCurseur}
+          max={finCurseur}
+          step="1"
+          value={valeurCurseur}
+          oninput={surCurseur}
+          onchange={annoncerDateChoisie}
+          aria-label="Position dans le temps"
+        />
+        <output
+          class="date-courante"
+          class:visible={lecture}
+          class:debut={pourcentCurseur < 12}
+          class:fin={pourcentCurseur > 88}
+          style:left="{pourcentCurseur}%">{formaterDateHeure(app.instant)}</output
+        >
+      </div>
+    {/if}
   </div>
 {/if}
 
 <style>
   .frise {
     display: grid;
-    gap: 12px;
+    gap: 6px;
+    padding: 7px 12px 5px;
+  }
+  .frise.repliee {
+    padding-bottom: 7px;
   }
   .commandes {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 6px 8px;
     align-items: center;
   }
-  .selection-annee {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .zoom-commandes {
-    display: flex;
-    gap: 4px;
-  }
-  .zoom-commandes button {
-    min-width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    padding: 4px;
-  }
-  .zoom-commandes svg {
-    width: 18px;
-    height: 18px;
+  svg {
+    width: 16px;
+    height: 16px;
     fill: none;
     stroke: currentColor;
+    stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-width: 2;
+  }
+  .instant-choisi {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .champ-date {
+    min-height: 32px;
+    font-weight: 650;
+    color: var(--titre-panneau);
+    font-variant-numeric: tabular-nums;
+  }
+  .annee,
+  .vitesse,
+  .maintenant-bouton {
+    min-height: 32px;
+  }
+  .annee {
+    font-weight: 700;
+    color: var(--titre-panneau);
+  }
+  .groupe {
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 2px;
+    background: var(--plan);
+    border: 1px solid var(--bordure);
+    border-radius: 10px;
+  }
+  .groupe button {
+    min-height: 26px;
+    padding: 3px 8px;
+    border-radius: 7px;
+    color: var(--encre);
+    font-variant-numeric: tabular-nums;
+  }
+  .groupe button:hover:not(:disabled) {
+    background: var(--surface);
+    color: var(--accent-texte);
+    box-shadow: 0 1px 2px rgb(0 26 112 / 0.1);
+  }
+  .groupe button.icone {
+    width: 28px;
+    padding: 0;
+  }
+  /* Bouton lecture : rond, orange EDF, au centre du lecteur. */
+  .lecture {
+    width: 32px;
+    height: 32px;
+    margin: -3px 3px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--edf-orange);
+    border-color: var(--edf-orange);
+    color: #ffffff;
+    box-shadow: 0 4px 12px -3px rgb(255 94 17 / 0.55);
+  }
+  .groupe .lecture:hover {
+    background: var(--edf-orange-fonce);
+    color: #ffffff;
+  }
+  .lecture svg {
+    width: 16px;
+    height: 16px;
+    fill: currentColor;
+    stroke-width: 2.4;
+  }
+  .lecture.active {
+    animation: anneau-lecture 1.6s ease-out infinite;
+  }
+  @keyframes anneau-lecture {
+    0% {
+      box-shadow: 0 0 0 0 rgb(255 94 17 / 0.55);
+    }
+    100% {
+      box-shadow: 0 0 0 10px rgb(255 94 17 / 0);
+    }
+  }
+  .maintenant-bouton {
+    padding-inline: 10px;
+    color: var(--edf-orange-fonce);
+    background: var(--edf-orange-pale);
+  }
+  .maintenant-bouton:hover {
+    background: var(--edf-orange);
+    color: #ffffff;
+  }
+  :global(:root[data-theme='sombre']) .maintenant-bouton {
+    color: #ffb48a;
+  }
+  .legende-frise {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 11px;
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--encre-secondaire);
+  }
+  .legende-frise span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legende-frise i {
+    width: 14px;
+    height: 5px;
+    border-radius: 3px;
+  }
+  .legende-frise i.large {
+    height: 8px;
+    border: 1px solid var(--bordure-forte);
+  }
+  .vue-frise {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .repliee .vue-frise {
+    margin-left: auto;
+  }
+  .replier {
+    width: 30px;
+    height: 30px;
+    padding: 0;
   }
   .pastille.historique {
     background: var(--historique);
+    color: var(--accent-texte);
   }
   .pastille.previsionnel {
     background: var(--previsionnel);
@@ -616,42 +889,16 @@
     background: var(--plan);
     color: var(--encre-secondaire);
   }
-  .lecture.active {
-    background: var(--accent-secondaire);
-  }
+
+  /* Piste compacte : graduations, couverture des données, curseur, repères de contraintes. */
   .piste,
   .piste input[type='range'] {
     cursor: ew-resize;
   }
   .piste {
     position: relative;
-    height: 72px;
+    margin-inline: 4px;
     touch-action: pan-y;
-  }
-  .fond {
-    position: absolute;
-    inset-inline: 0;
-    top: 26px;
-    height: 10px;
-    border: 1px solid var(--bordure);
-    border-radius: 6px;
-  }
-  .repere {
-    position: absolute;
-    top: 23px;
-    height: 16px;
-    padding: 0;
-    border: none;
-    border-radius: 2px;
-    opacity: 0.85;
-    z-index: 5;
-  }
-  .plage-source {
-    position: absolute;
-    top: 27px;
-    height: 8px;
-    border-radius: 6px;
-    z-index: 1;
   }
   .graduations {
     position: absolute;
@@ -661,20 +908,21 @@
   }
   .graduation {
     position: absolute;
-    top: 16px;
+    top: 12px;
     width: 1px;
-    height: 22px;
-    background: var(--encre-secondaire);
-    opacity: 0.65;
+    height: 13px;
+    background: var(--bordure-forte);
   }
   .graduation span {
     position: absolute;
-    top: -16px;
+    top: -13px;
     left: 4px;
     color: var(--encre-secondaire);
-    font-size: 11px;
-    line-height: 14px;
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 12px;
     white-space: nowrap;
+    text-transform: capitalize;
   }
   .graduation.debut span {
     left: 0;
@@ -683,21 +931,76 @@
     left: 0;
     transform: translateX(-100%);
   }
+  .fond {
+    position: absolute;
+    inset-inline: 0;
+    top: 14px;
+    height: 8px;
+    border-radius: 999px;
+    box-shadow: inset 0 1px 2px rgb(0 26 112 / 0.12);
+  }
+  .plage-source {
+    position: absolute;
+    top: 15px;
+    height: 6px;
+    border-radius: 999px;
+    z-index: 1;
+  }
+  .repere {
+    position: absolute;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    border-radius: 2px;
+    opacity: 0.88;
+    z-index: 5;
+    transition:
+      opacity var(--transition),
+      transform var(--transition);
+  }
+  .repere:hover {
+    opacity: 1;
+    transform: scaleY(1.8);
+  }
+  /* Maintenant : trait orange EDF, coiffé d'un triangle. */
   .maintenant {
     position: absolute;
-    top: 18px;
-    height: 20px;
+    top: 9px;
+    bottom: 0;
     width: 2px;
-    background: var(--encre);
+    margin-left: -1px;
+    background: var(--edf-orange);
+    border-radius: 1px;
     z-index: 3;
+    pointer-events: none;
+  }
+  .maintenant::before {
+    content: '';
+    position: absolute;
+    top: -5px;
+    left: -4px;
+    border: 5px solid transparent;
+    border-top: 5px solid var(--edf-orange);
+  }
+  /* Guide vertical sous le curseur : montre les repères actifs à l'instant choisi. */
+  .guide {
+    position: absolute;
+    top: 12px;
+    bottom: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--accent-hover);
+    opacity: 0.35;
+    z-index: 2;
     pointer-events: none;
   }
   .curseur {
     position: absolute;
-    top: 16px;
+    top: 9px;
     left: 0;
     width: 100%;
-    height: 28px;
+    height: 18px;
+    min-height: 0;
     margin: 0;
     padding: 0;
     border: 0;
@@ -715,76 +1018,89 @@
     background: transparent;
   }
   .curseur::-webkit-slider-thumb {
-    width: 18px;
-    height: 18px;
-    margin-top: -6px;
+    width: 16px;
+    height: 16px;
+    margin-top: -5px;
     appearance: none;
-    border: 2px solid var(--surface);
+    border: 2.5px solid #ffffff;
     border-radius: 50%;
     background: var(--accent-hover);
-    box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+    box-shadow:
+      0 0 0 1px rgb(0 26 112 / 0.25),
+      0 2px 6px rgb(0 26 112 / 0.35);
     pointer-events: auto;
+    transition: transform var(--transition);
+  }
+  .curseur:active::-webkit-slider-thumb,
+  .curseur:hover::-webkit-slider-thumb {
+    transform: scale(1.15);
   }
   .curseur::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
-    border: 2px solid var(--surface);
+    width: 12px;
+    height: 12px;
+    border: 2.5px solid #ffffff;
     border-radius: 50%;
     background: var(--accent-hover);
-    box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+    box-shadow:
+      0 0 0 1px rgb(0 26 112 / 0.25),
+      0 2px 6px rgb(0 26 112 / 0.35);
     pointer-events: auto;
   }
+  .curseur:focus-visible {
+    outline: none;
+  }
+  .curseur:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px rgb(16 87 200 / 0.35);
+  }
+  /* Bulle de la date courante : au-dessus du curseur, seulement au survol, au clavier ou
+     pendant la lecture (la date est déjà dans le champ et sur la carte). */
   .date-courante {
     position: absolute;
-    top: 49px;
-    z-index: 5;
+    top: -6px;
+    z-index: 6;
     display: block;
     width: max-content;
-    max-width: 70%;
-    padding: 2px 6px;
-    overflow: hidden;
-    border: 1px solid var(--bordure);
-    border-radius: 4px;
-    background: var(--surface);
-    color: var(--encre);
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #ffffff;
     font-size: 11px;
+    font-weight: 650;
     line-height: 16px;
-    text-overflow: ellipsis;
     white-space: nowrap;
     transform: translateX(-50%);
     pointer-events: none;
+    box-shadow: 0 3px 8px -3px rgb(0 26 112 / 0.5);
+    opacity: 0;
+    transition: opacity var(--transition);
+  }
+  .piste:hover .date-courante,
+  .curseur:focus-visible ~ .date-courante,
+  .date-courante.visible {
+    opacity: 1;
   }
   .date-courante.debut {
-    transform: none;
+    transform: translateX(-10px);
   }
   .date-courante.fin {
-    transform: translateX(-100%);
+    transform: translateX(calc(-100% + 10px));
+  }
+  @media (max-width: 1480px) {
+    .legende-frise {
+      display: none;
+    }
+    .vue-frise {
+      margin-left: auto;
+    }
   }
   @media (max-width: 600px) {
     .commandes button,
     .commandes input,
-    .selection-annee select {
+    .commandes select {
       min-height: 36px;
     }
-    .instant {
-      margin-left: 0;
-    }
-    .piste {
-      height: 55px;
-    }
-    .fond,
-    .plage-source {
-      inset-block: 9px auto;
-      height: 12px;
-    }
-    .maintenant {
-      bottom: 30px;
-    }
-    .curseur {
-      top: 26px;
-      height: 29px;
-      background: var(--surface);
-      pointer-events: auto;
+    .groupe button {
+      padding: 4px 6px;
     }
   }
 </style>

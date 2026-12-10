@@ -173,7 +173,7 @@
     display: flex;
     height: 82px;
     border-block: 1px solid var(--bordure);
-    background: linear-gradient(transparent 49%, #edf0f4 50%, transparent 51%);
+    background: linear-gradient(transparent 49%, var(--bordure) 50%, transparent 51%);
   }
   .colonne {
     display: flex;

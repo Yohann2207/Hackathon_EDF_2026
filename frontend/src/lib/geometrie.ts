@@ -144,6 +144,40 @@ export function etiquettesCarte(postes: PostePositionne[], tailleTexte: number) 
   return positions;
 }
 
+/** Décalage d'un nom par rapport à son poste, en pixels à l'écran. */
+export interface DecalageEtiquette {
+  dx: number;
+  dy: number;
+  ancre: Ancre;
+}
+
+/**
+ * Noms de la carte à taille constante à l'écran : le placement sans chevauchement
+ * (etiquettesCarte) est calculé dans l'espace de l'écran, à l'échelle donnée
+ * (unités du schéma par pixel), puis rendu sous forme de décalages en pixels.
+ */
+export function decalagesEtiquettes(
+  postes: PostePositionne[],
+  unitesParPixel: number,
+  taillePx: number,
+): Map<string, DecalageEtiquette> {
+  const echelle = unitesParPixel > 0 && Number.isFinite(unitesParPixel) ? unitesParPixel : 1;
+  const enPixels = postes.map((p) => ({ ...p, x: p.x / echelle, y: p.y / echelle }));
+  const positions = etiquettesCarte(enPixels, taillePx);
+  const decalages = new Map<string, DecalageEtiquette>();
+  for (const poste of enPixels) {
+    const position = positions.get(poste.id);
+    if (position) {
+      decalages.set(poste.id, {
+        dx: position.x - poste.x,
+        dy: position.y - poste.y,
+        ancre: position.ancre,
+      });
+    }
+  }
+  return decalages;
+}
+
 /** Point à mi-longueur d'un tracé et direction (en degrés) du segment qui le porte. */
 export function milieuOriente(trace: Point[]): { x: number; y: number; angle: number } {
   const segments = trace.slice(1).map((q, i) => [trace[i], q] as const);

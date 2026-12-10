@@ -1,7 +1,8 @@
 <!--
-  Mode simulation : liste des actions du scénario (lignes coupées ou remises en service,
-  postes et lignes ajoutés), chacune retirable. Les outils sont sur la carte (OutilsCarte).
-  Contraintes et risques N-1 sont recalculés à chaque changement ; rien n'est enregistré.
+  Mode simulation : instant simulé (la frise n'est affichée qu'en exploration), puis liste des
+  actions du scénario (lignes coupées ou remises en service, postes et lignes ajoutés), chacune
+  retirable. Les outils sont sur la carte (OutilsCarte). Contraintes et risques N-1 sont
+  recalculés à chaque changement ; rien n'est enregistré.
 -->
 <script lang="ts">
   import {
@@ -15,6 +16,7 @@
     scenarioCourant,
   } from '../lib/etat.svelte';
   import { estVide } from '../lib/scenario';
+  import ChoixInstant from './ChoixInstant.svelte';
   import EstimationCouts from './EstimationCouts.svelte';
   import SimulationsSauvegardees from './SimulationsSauvegardees.svelte';
 
@@ -70,11 +72,15 @@
 </script>
 
 <section>
-  <h2>Simulation</h2>
+  <h2>
+    Simulation
+    {#if !estVide(scenario)}<span class="compteur alerte">{actions.length}</span>{/if}
+  </h2>
+  <ChoixInstant libelle="Instant simulé" bind:valeur={app.instant} />
   {#if app.etat?.temporalite === null}
     <p class="discret">Choisissez une date couverte pour appliquer un scénario.</p>
   {:else}
-    <p class="discret">
+    <p class="discret aide">
       Utilisez les outils sur la carte : ✂ couper une ligne, ⟋ tirer une ligne entre deux postes, ⊕
       créer un poste sur un emplacement, ↶ / ↷ annuler ou rétablir. Une action qui isolerait une
       source est refusée : créez d'abord un autre chemin. L'outil « catastrophe naturelle » simule
@@ -90,29 +96,32 @@
     <ul>
       {#each actions as action (action.id)}
         <li>
-          <span>
+          <span class="texte-action">
             {#if action.id.startsWith('CAT-')}
               <strong>{action.texte}</strong>
             {:else}
               <strong>{nom(action.id)}</strong> : {action.texte}
             {/if}
           </span>
-          <span><strong>{nom(action.id)}</strong> : {action.texte}</span>
           {#if action.modifier}
             {@const modifier = action.modifier}
             <button
+              class="fantome icone"
               onclick={() => modifier(action.id)}
               aria-label="Modifier {nom(action.id)}"
               title="Modifier les informations du poste">✎</button
             >
           {/if}
-          <button onclick={() => action.retirer(action.id)} aria-label="Retirer {nom(action.id)}"
-            >×</button
+          <button
+            class="fantome icone"
+            onclick={() => action.retirer(action.id)}
+            aria-label="Retirer {nom(action.id)}"
+            title="Retirer cette action">×</button
           >
         </li>
       {/each}
     </ul>
-    <button onclick={reinitialiserSimulation}>Tout réinitialiser</button>
+    <button class="danger" onclick={reinitialiserSimulation}>Tout réinitialiser</button>
   {/if}
 </section>
 <EstimationCouts
@@ -126,6 +135,14 @@
   h2 {
     margin-top: 0;
   }
+  .aide {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    line-height: 1.45;
+    background: color-mix(in srgb, var(--comparaison) 7%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--comparaison) 22%, transparent);
+    border-radius: var(--rayon-moyen);
+  }
   section > button {
     margin-bottom: 12px;
   }
@@ -138,11 +155,23 @@
   }
   li {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    padding: 5px 6px 5px 10px;
+    font-size: 13px;
+    background: var(--surface);
     border: 1px solid var(--bordure);
-    border-radius: 6px;
-    padding: 4px 8px;
+    border-left: 3px solid var(--comparaison);
+    border-radius: var(--rayon-moyen);
+  }
+  .texte-action {
+    flex: 1;
+    min-width: 0;
+  }
+  .icone {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    font-size: 16px;
   }
 </style>

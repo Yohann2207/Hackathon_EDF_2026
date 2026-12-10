@@ -37,6 +37,7 @@
       <li>
         <button
           class="contrainte"
+          style:--gravite={niveau.couleur}
           disabled={!onchoisir}
           onclick={(e) => onchoisir?.(contrainte, e)}
           title={config.types_contraintes[contrainte.type]?.libelle ?? contrainte.type}
@@ -66,27 +67,37 @@
   }
   .contrainte {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 5px;
     align-items: start;
     width: 100%;
     text-align: left;
+    font-weight: 400;
     border: 1px solid var(--bordure);
-    background: #ffffff;
+    border-left: 3px solid var(--gravite);
+    background: var(--surface);
     color: var(--encre);
-    padding: 6px 8px;
+    padding: 8px 10px;
+    border-radius: var(--rayon-moyen);
   }
-  .contrainte:hover {
-    border-color: var(--bordure);
-    background: #ffffff;
+  .contrainte:hover:not(:disabled) {
+    border-color: var(--bordure-forte);
+    border-left-color: var(--gravite);
+    background: var(--surface-2);
     color: var(--encre);
+    box-shadow: var(--ombre-douce);
   }
   .contrainte:disabled {
     cursor: default;
     color: inherit;
     opacity: 1;
   }
+  .pastille {
+    font-size: 11px;
+  }
   .message {
-    line-height: 1.35;
+    line-height: 1.4;
+    font-size: 13px;
   }
 </style>

@@ -1,35 +1,63 @@
 /*
- * Styles communs. Les couleurs métier (états, gravités) viennent de la configuration
- * (GET /api/config) ; ici, seulement l'habillage de l'interface.
+ * Styles communs : jetons de design (couleurs, rayons, ombres) et éléments de base.
+ * Les couleurs métier (états des lignes, gravités) viennent de la configuration
+ * (GET /api/config) ; ici, seulement l'habillage de l'interface, aux couleurs d'EDF :
+ * bleu du logo (#07387A), bleu nuit, bleu vif pour l'interaction et orange EDF (#FF5E11).
  */
 
 :root {
   color-scheme: light;
-  --accent: #001b75;
-  --accent-texte: var(--accent);
-  --accent-hover: #0059cf;
-  --accent-secondaire: #ff4500;
+
+  /* Palette EDF. */
+  --edf-bleu-nuit: #001a70;
+  --edf-bleu: #07387a;
+  --edf-bleu-vif: #1057c8;
+  --edf-orange: #ff5e11;
+  --edf-orange-fonce: #d94a05;
+  --edf-orange-pale: #fff1e8;
+
+  /* Rôles (noms historiques conservés : ils sont utilisés par tous les composants). */
+  --accent: var(--edf-bleu-nuit);
+  --accent-texte: var(--edf-bleu);
+  --accent-hover: var(--edf-bleu-vif);
+  --accent-secondaire: var(--edf-orange);
+  --accent-clair: #e9effa;
+  --accent-clair-fort: #d8e3f6;
   --surface: #ffffff;
-  --fond-carte: #eaf5fb;
-  --plan: #f4f5f7;
-  --encre: #191919;
-  --encre-secondaire: #5c6370;
-  --bordure: #dfe2e7;
-  --accent-clair: #e8ecf7;
+  --surface-2: #f6f8fc;
+  --fond-carte: #e6eff9;
+  --plan: #eff3f9;
+  --encre: #0e1a33;
+  --encre-secondaire: #5a6984;
+  --bordure: #dfe5ef;
+  --bordure-forte: #c3cee0;
   --comparaison: #6a4ce2;
-  --historique: #e7e9ee;
-  --previsionnel: #ece8fc;
-  --fond-page: #e0e0e0;
-  --texte-titre-secondaire: #172941;
-  --texte-valeur: #132d4f;
-  --texte-libelle: #41526a;
-  --texte-unite: #445872;
-  --rayon: 8px;
-  --ombre: 0 6px 24px rgba(15, 23, 42, 0.14);
-  font-family: 'Work Sans', sans-serif;
+  --historique: #dfe6f1;
+  --previsionnel: #e9e4fd;
+  --fond-page: #edf1f7;
+  --titre-panneau: var(--edf-bleu-nuit);
+  --texte-titre-secondaire: #10224a;
+  --texte-valeur: #0f2a5c;
+  --texte-libelle: #3e4f6b;
+  --texte-unite: #4b5d7a;
+  --succes: #12823b;
+  --danger: #c92a2a;
+  --anneau-focus: 0 0 0 3px rgb(16 87 200 / 0.28);
+
+  --rayon: 12px;
+  --rayon-moyen: 8px;
+  --rayon-petit: 6px;
+  --ombre: 0 18px 40px -12px rgb(0 26 112 / 0.28), 0 4px 12px -4px rgb(0 26 112 / 0.12);
+  --ombre-douce: 0 1px 2px rgb(0 26 112 / 0.06), 0 2px 8px -2px rgb(0 26 112 / 0.08);
+  --ombre-flottante: 0 8px 24px -8px rgb(0 26 112 / 0.3), 0 2px 6px rgb(0 26 112 / 0.08);
+  --transition: 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  font-family: 'Work Sans', Frutiger, 'Segoe UI', system-ui, sans-serif;
   font-size: 14px;
+  line-height: 1.4;
   color: var(--encre);
   background: var(--fond-page);
+  -webkit-font-smoothing: antialiased;
 }
 
 @font-face {
@@ -48,29 +76,38 @@
   font-display: swap;
 }
 
+/* Thème sombre : nuit bleutée EDF, accents bleu clair et orange. */
 :root[data-theme='sombre'] {
   color-scheme: dark;
-  --surface: #202832;
-  --fond-carte: #1b232c;
-  --plan: #151b22;
-  --fond-page: #151b22;
-  --encre: #edf2f7;
-  --encre-secondaire: #b0bdca;
-  --bordure: #465361;
-  --accent-clair: #2b3c50;
-  --comparaison: #aa96ff;
-  --historique: #39434f;
-  --previsionnel: #3b3454;
-  --accent-texte: #ff4500;
-  --texte-titre-secondaire: #ff4500;
-  --texte-valeur: #ff4500;
-  --texte-libelle: #ff4500;
-  --texte-unite: #ff4500;
-  --ombre: 0 6px 24px rgba(0, 0, 0, 0.4);
-}
-
-:root[data-theme='sombre'] button.actif {
-  color: #ffffff;
+  --accent: #2f6fe0;
+  --accent-texte: #8db6ff;
+  --accent-hover: #4b86f0;
+  --accent-clair: #1b2a4d;
+  --accent-clair-fort: #243865;
+  --surface: #111b33;
+  --surface-2: #15213d;
+  --fond-carte: #0b1430;
+  --plan: #16223f;
+  --fond-page: #080f22;
+  --encre: #e7edfa;
+  --encre-secondaire: #9eadcb;
+  --bordure: #24345a;
+  --bordure-forte: #33487a;
+  --comparaison: #a995ff;
+  --historique: #26365c;
+  --previsionnel: #352f5e;
+  --titre-panneau: #dbe6ff;
+  --texte-titre-secondaire: #dbe6ff;
+  --texte-valeur: #ffffff;
+  --texte-libelle: #b6c4e0;
+  --texte-unite: #9eadcb;
+  --edf-orange-pale: #3a2416;
+  --succes: #4cc27a;
+  --danger: #ff6b6b;
+  --anneau-focus: 0 0 0 3px rgb(141 182 255 / 0.35);
+  --ombre: 0 18px 40px -12px rgb(0 0 0 / 0.6), 0 4px 12px -4px rgb(0 0 0 / 0.4);
+  --ombre-douce: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px -2px rgb(0 0 0 / 0.35);
+  --ombre-flottante: 0 8px 24px -8px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.35);
 }
 
 :root[data-dyslexie='true'] {
@@ -98,7 +135,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: Frutiger, 'Work Sans', sans-serif;
+  font-family: Frutiger, 'Work Sans', 'Segoe UI', sans-serif;
 }
 
 :root[data-dyslexie='true'] h1,
@@ -110,75 +147,205 @@ h6 {
   font-family: 'OpenDyslexic', 'Comic Sans MS', 'Trebuchet MS', sans-serif;
 }
 
+::selection {
+  background: rgb(255 94 17 / 0.22);
+}
+
+/* Barres de défilement fines et discrètes. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bordure-forte) transparent;
+}
+
+/* ---- Boutons --------------------------------------------------------------------------------
+ * Par défaut : bouton « tonal » (fond bleu très clair, texte bleu EDF), léger dans les panneaux.
+ * .primaire et .actif : bouton plein bleu nuit, pour l'action principale ou l'option choisie.
+ * .fantome : sans fond (icônes, actions secondaires). .danger : action destructive.
+ */
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
   font: inherit;
+  font-weight: 550;
+  line-height: 1.25;
   cursor: pointer;
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: #ffffff;
-  border-radius: 6px;
-  padding: 4px 10px;
+  border: 1px solid transparent;
+  background: var(--accent-clair);
+  color: var(--accent-texte);
+  border-radius: var(--rayon-moyen);
+  padding: 5px 11px;
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition),
+    box-shadow var(--transition),
+    transform 80ms ease;
 }
 
 button:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: #ffffff;
+  background: var(--accent-clair-fort);
+  color: var(--accent-texte);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 button:disabled,
 button:disabled:hover {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.5;
+  transform: none;
 }
 
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-[role='button']:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
+button.primaire,
 button.actif {
   background: var(--accent);
   border-color: var(--accent);
   color: #ffffff;
 }
 
-.modes button.actif {
+button.primaire:hover,
+button.actif:hover {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
   color: #ffffff;
 }
 
+button.orange {
+  background: var(--edf-orange);
+  border-color: var(--edf-orange);
+  color: #ffffff;
+}
+
+button.orange:hover {
+  background: var(--edf-orange-fonce);
+  border-color: var(--edf-orange-fonce);
+  color: #ffffff;
+}
+
+button.fantome {
+  background: transparent;
+  color: var(--encre-secondaire);
+}
+
+button.fantome:hover {
+  background: var(--accent-clair);
+  color: var(--accent-texte);
+}
+
+button.danger {
+  background: transparent;
+  border-color: var(--bordure);
+  color: var(--danger);
+}
+
+button.danger:hover {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[role='button']:focus-visible,
+[role='tab']:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+}
+
+/* ---- Champs ------------------------------------------------------------------------------- */
 input,
 select {
   font: inherit;
-  border: 1px solid var(--bordure);
-  border-radius: 6px;
-  padding: 3px 6px;
-  background: var(--surface);
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon-moyen);
+  padding: 4px 8px;
+  min-height: 30px;
+  background-color: var(--surface);
   color: var(--encre);
+  transition:
+    border-color var(--transition),
+    box-shadow var(--transition);
+}
+
+input:hover:not(:disabled),
+select:hover:not(:disabled) {
+  border-color: var(--accent-hover);
+}
+
+input:focus-visible,
+select:focus-visible {
+  outline: none;
+  border-color: var(--accent-hover);
+  box-shadow: var(--anneau-focus);
+}
+
+select {
+  appearance: none;
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235a6984' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 11px 8px;
+  cursor: pointer;
+}
+
+input[type='range'] {
+  accent-color: var(--accent-hover);
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+}
+
+input[type='range']:focus-visible {
+  box-shadow: none;
+}
+
+input[type='file'] {
+  padding: 4px;
+  font-size: 12px;
+}
+
+input[type='file']::file-selector-button {
+  font: inherit;
+  font-weight: 550;
+  margin-right: 8px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--rayon-petit);
+  background: var(--accent-clair);
+  color: var(--accent-texte);
+  cursor: pointer;
 }
 
 input[type='checkbox']:not([role='switch']) {
   appearance: none;
-  width: 16px;
-  height: 16px;
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
   padding: 0;
-  border: 1px solid var(--bordure);
-  border-radius: 2px;
-  background-color: #ffffff;
+  border: 1.5px solid var(--bordure-forte);
+  border-radius: 5px;
+  background-color: var(--surface);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 11px 11px;
   cursor: pointer;
 }
 
 input[type='checkbox']:not([role='switch']):checked {
   border-color: var(--accent);
-  background:
-    linear-gradient(var(--accent), var(--accent)) content-box,
-    #ffffff;
-  padding: 2px;
+  background-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4l2.4 2.4 5.2-5.6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 input[type='checkbox']:not([role='switch']):disabled {
@@ -186,36 +353,25 @@ input[type='checkbox']:not([role='switch']):disabled {
   opacity: 0.55;
 }
 
+/* ---- Titres et blocs ---------------------------------------------------------------------- */
 h2 {
-  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--accent-texte);
-  margin: 16px 0 8px;
-}
-
-.page .corps .situation h2 {
-  color: var(--accent-texte);
-}
-
-:root[data-theme='sombre'] body h1,
-:root[data-theme='sombre'] body h2,
-:root[data-theme='sombre'] body h3,
-:root[data-theme='sombre'] body h4,
-:root[data-theme='sombre'] body h5,
-:root[data-theme='sombre'] body h6 {
-  color: var(--accent-texte);
-}
-
-:root[data-theme='sombre'] .page .corps .situation h2 {
-  color: var(--accent-texte);
+  margin: 18px 0 10px;
 }
 
 .panneau {
   background: var(--surface);
   border: 1px solid var(--bordure);
   border-radius: var(--rayon);
-  padding: 10px 12px;
+  padding: 12px 14px;
+  box-shadow: var(--ombre-douce);
 }
 
 .discret {
@@ -224,12 +380,72 @@ h2 {
 }
 
 .pastille {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 1px 8px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Compteur rond accolé à un titre (« Risques N-1 4 »). */
+.compteur {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-clair);
+  color: var(--accent-texte);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.compteur.alerte {
+  background: var(--edf-orange);
+  color: #ffffff;
+}
+
+/* Indicateur de chargement circulaire. */
+.rotation {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--accent-clair-fort);
+  border-top-color: var(--edf-orange);
+  border-radius: 50%;
+  animation: rotation 0.8s linear infinite;
+}
+
+@keyframes rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
 }
 
 @media (max-width: 600px) {

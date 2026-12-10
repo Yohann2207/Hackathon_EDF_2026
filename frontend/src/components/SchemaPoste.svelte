@@ -12,8 +12,8 @@
   import ListeContraintes from './ListeContraintes.svelte';
 
   const TAILLE_DISJONCTEUR = 12;
-  const fondSchema = $derived(preferences.theme === 'sombre' ? '#1b232c' : '#ffffff');
-  const encreSchema = $derived(preferences.theme === 'sombre' ? '#edf2f7' : '#1f2937');
+  const fondSchema = $derived(preferences.theme === 'sombre' ? '#111b33' : '#ffffff');
+  const encreSchema = $derived(preferences.theme === 'sombre' ? '#e7edfa' : '#001a70');
   let schema = $state<SchemaPoste | null>(null);
   let erreur = $state<string | null>(null);
 
@@ -36,7 +36,7 @@
   function couleurEtat(etat: string): string {
     return app.config
       ? styleEtat(app.config, etat, preferences.filtreDaltonisme).couleur
-      : '#3d4b5c';
+      : '#07387a';
   }
 </script>
 
@@ -44,15 +44,22 @@
 
 {#if app.posteDetaille}
   <div class="voile" role="presentation" onclick={fermer}></div>
-  <div class="fenetre panneau" role="dialog" aria-modal="true" aria-label="Sous-schéma du poste">
-    <button class="fermer" onclick={fermer} aria-label="Fermer">×</button>
+  <div class="fenetre" role="dialog" aria-modal="true" aria-label="Sous-schéma du poste">
+    <button class="fermer fantome" onclick={fermer} aria-label="Fermer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
     {#if erreur}
       <p>{erreur}</p>
     {:else if !schema}
-      <p class="discret">Chargement…</p>
+      <p class="discret chargement">
+        <span class="rotation" aria-hidden="true"></span> Chargement…
+      </p>
     {:else}
-      <h3>{schema.poste.nom} — {schema.type_libelle}</h3>
-      <p class="discret">Situation du {formaterDateHeure(schema.instant)}</p>
+      <p class="surtitre">Sous-schéma unifilaire · {schema.type_libelle}</p>
+      <h3>{schema.poste.nom}</h3>
+      <p class="discret">
+        Situation du {formaterDateHeure(schema.instant)} · disjoncteur plein : fermé, vide : ouvert
+      </p>
       <svg
         viewBox="0 0 {schema.largeur} {schema.hauteur}"
         width="100%"
@@ -168,8 +175,15 @@
   .voile {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.35);
+    background: rgb(0 15 60 / 0.45);
+    backdrop-filter: blur(2px);
     z-index: 30;
+    animation: fondu 160ms ease-out;
+  }
+  @keyframes fondu {
+    from {
+      opacity: 0;
+    }
   }
   .fenetre {
     position: fixed;
@@ -180,23 +194,58 @@
     width: min(880px, calc(100vw - 24px));
     max-height: 90dvh;
     overflow: auto;
+    padding: 20px 22px;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-top: 4px solid var(--edf-orange);
+    border-radius: var(--rayon);
     box-shadow: var(--ombre);
   }
+  .surtitre {
+    margin: 0 40px 2px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--encre-secondaire);
+  }
   h3 {
-    margin: 0 24px 4px 0;
+    margin: 0 40px 4px 0;
+    font-size: 20px;
+    color: var(--titre-panneau);
+  }
+  h3 + .discret {
+    margin: 0 0 12px;
+  }
+  svg[role='img'] {
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon-moyen);
   }
   h4 {
-    font-size: 12px;
+    margin: 16px 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
     color: var(--encre-secondaire);
+  }
+  .chargement {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
   .fermer {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    min-width: 36px;
-    min-height: 36px;
-    border: none;
-    font-size: 20px;
-    line-height: 1;
+    top: 12px;
+    right: 12px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+  .fermer svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
   }
 </style>

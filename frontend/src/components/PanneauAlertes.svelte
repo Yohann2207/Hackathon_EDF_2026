@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { accesLocal } from '../lib/accesLocal.svelte';
-  import { app, basculerLigneSimulee, changerMode } from '../lib/etat.svelte';
+  import { app, basculerLigneSimulee, changerMode, montrerSurCarte } from '../lib/etat.svelte';
   import type { BilanSecours, Contrainte } from '../lib/types';
   import ListeContraintes from './ListeContraintes.svelte';
 
@@ -20,11 +20,19 @@
     inconnu: 'secours non évalué',
   };
 
-  function choisirContrainte(contrainte: Contrainte, evenement: MouseEvent) {
+  /** Recentre la carte sur l'ouvrage et ouvre sa fenêtre au centre de la carte. */
+  function voirSurCarte(type: 'ligne' | 'poste', id: string) {
+    const carte = document.querySelector('main.centre')?.getBoundingClientRect();
+    const x = carte ? carte.left + carte.width / 2 : window.innerWidth / 2;
+    const y = carte ? carte.top + carte.height / 2 : window.innerHeight / 2;
+    montrerSurCarte(type, id, x, y);
+  }
+
+  function choisirContrainte(contrainte: Contrainte) {
     const [type, id] = contrainte.postes.length
       ? (['poste', contrainte.postes[0]] as const)
       : (['ligne', contrainte.lignes[0] ?? contrainte.lignes_declenchantes[0]] as const);
-    if (id) app.selection = { type, id, x: evenement.clientX - 360, y: evenement.clientY };
+    if (id) voirSurCarte(type, id);
   }
 
   function simulerPerte(ligneId: string) {
@@ -45,7 +53,12 @@
   </section>
 {:else if config && etat}
   <section>
-    <h2>Contraintes actives ({etat.contraintes.length})</h2>
+    <h2>
+      Contraintes actives
+      <span class="compteur" class:alerte={etat.contraintes.length > 0}
+        >{etat.contraintes.length}</span
+      >
+    </h2>
     <ListeContraintes
       contraintes={etat.contraintes}
       {config}
@@ -55,7 +68,14 @@
   </section>
 
   <section>
-    <h2>Risques N-1{etat.analyse_n1_disponible ? ` (${etat.risques_n1.length})` : ''}</h2>
+    <h2>
+      Risques N-1
+      {#if etat.analyse_n1_disponible}
+        <span class="compteur" class:alerte={etat.risques_n1.length > 0}
+          >{etat.risques_n1.length}</span
+        >
+      {/if}
+    </h2>
     {#if !etat.analyse_n1_disponible}
       <p class="discret">L’analyse requiert la liste des sources d’alimentation du réseau.</p>
     {:else if etat.risques_n1.length === 0}
@@ -64,19 +84,31 @@
       <p class="discret">Lignes dont la perte couperait l'alimentation de postes :</p>
       <ul class="risques">
         {#each etat.risques_n1 as risque (risque.ligne_id)}
-          <li>
-            <div>
-              <strong>{nomLigne(risque.ligne_id)}</strong> → couperait
-              {risque.postes_coupes.map(nomPoste).join(', ')}
+          <li class="risque">
+            <div class="texte">
+              <button
+                class="lien"
+                onclick={() => voirSurCarte('ligne', risque.ligne_id)}
+                title="Voir cette ligne sur la carte">{nomLigne(risque.ligne_id)}</button
+              >
+              <span>couperait {risque.postes_coupes.map(nomPoste).join(', ')}</span>
               {#each risque.bilans.filter((b) => b.statut !== 'inconnu') as bilan (bilan.poste_id)}
-                <div class="discret">{nomPoste(bilan.poste_id)} : {texteBilan(bilan)}</div>
+                <span class="discret bilan statut-{bilan.statut}">
+                  {nomPoste(bilan.poste_id)} : {texteBilan(bilan)}
+                </span>
               {/each}
             </div>
             {#if !accesLocal.horsConnexion}
               <button
+                class="simuler"
                 onclick={() => simulerPerte(risque.ligne_id)}
                 title="Simuler la perte de cette ligne"
               >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="6" cy="6" r="3" />
+                  <circle cx="6" cy="18" r="3" />
+                  <path d="M8.1 8.1 20 20M8.1 15.9 20 4" />
+                </svg>
                 Simuler
               </button>
             {/if}
@@ -88,12 +120,20 @@
 
   {#if etat.secours.length}
     <section>
-      <h2>Postes hors tension : secours</h2>
+      <h2>
+        Postes hors tension : secours
+        <span class="compteur alerte">{etat.secours.length}</span>
+      </h2>
       <ul class="risques">
         {#each etat.secours as bilan (bilan.poste_id)}
-          <li>
-            <div>
-              <strong>{nomPoste(bilan.poste_id)}</strong> : {texteBilan(bilan)}
+          <li class="hors-tension">
+            <div class="texte">
+              <button
+                class="lien"
+                onclick={() => voirSurCarte('poste', bilan.poste_id)}
+                title="Voir ce poste sur la carte">{nomPoste(bilan.poste_id)}</button
+              >
+              <span>{texteBilan(bilan)}</span>
               {#if bilan.consommation_mw !== null && bilan.reprise_mw !== null}
                 <div class="discret">
                   {bilan.consommation_mw.toFixed(1)} MW à reprendre, {bilan.reprise_mw.toFixed(1)} MW
@@ -122,10 +162,69 @@
   .risques li {
     display: flex;
     justify-content: space-between;
-    gap: 8px;
-    align-items: start;
+    gap: 10px;
+    align-items: center;
+    padding: 9px 10px;
+    background: var(--surface);
     border: 1px solid var(--bordure);
-    border-radius: 6px;
-    padding: 6px 8px;
+    border-left: 3px solid #fbb315;
+    border-radius: var(--rayon-moyen);
+    transition:
+      box-shadow var(--transition),
+      border-color var(--transition);
+  }
+  .risques li:hover {
+    border-color: var(--bordure-forte);
+    border-left-color: #fbb315;
+    box-shadow: var(--ombre-douce);
+  }
+  .risques li.hors-tension {
+    border-left-color: #dc3c3d;
+  }
+  .texte {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    font-size: 13px;
+  }
+  /* Nom d'ouvrage : lien qui recentre la carte. */
+  .lien {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--titre-panneau);
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+  }
+  .lien:hover {
+    background: none;
+    color: var(--accent-hover);
+    text-decoration-color: currentColor;
+  }
+  .bilan.statut-aucun,
+  .bilan.statut-partiel {
+    color: var(--edf-orange-fonce);
+  }
+  :global(:root[data-theme='sombre']) .bilan.statut-aucun,
+  :global(:root[data-theme='sombre']) .bilan.statut-partiel {
+    color: #ff9a5c;
+  }
+  .simuler {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .simuler svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 </style>

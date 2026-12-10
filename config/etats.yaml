@@ -21,7 +21,7 @@ etats:
     description: Ligne en exploitation normale.
     en_service: true
     style:
-      couleur: "#3d4b5c"
+      couleur: "#07387a"  # bleu EDF
       pointilles: null
 
   consignee:

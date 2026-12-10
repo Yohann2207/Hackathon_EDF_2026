@@ -1,6 +1,8 @@
 <!--
-  Page principale : en-tête, frise temporelle, puis trois colonnes (couches et outils,
-  schéma, panneau du mode courant). La logique et les appels à l'API sont dans lib/etat.svelte.ts.
+  Page principale : en-tête, frise temporelle (onglet Exploration seulement : ailleurs, la carte
+  prend toute la hauteur et l'instant se choisit dans le panneau de droite), puis trois colonnes
+  (couches et outils, schéma, panneau du mode courant). La logique et les appels à l'API sont
+  dans lib/etat.svelte.ts.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -67,6 +69,9 @@
   let compact = $state(false);
   let outilsOuverts = $state(false);
   let situationOuverte = $state(false);
+  /** Carte en plein cadre : panneaux latéraux masqués (la frise reste visible). */
+  let carteAgrandie = $state(false);
+  let legendeOuverte = $state(false);
 
   onMount(() => {
     chargerPreferences();
@@ -77,6 +82,8 @@
     const ajuster = () => (compact = format.matches);
     ajuster();
     format.addEventListener('change', ajuster);
+    // La légende s'ouvre d'emblée seulement si l'écran est assez haut pour ne pas gêner.
+    legendeOuverte = window.matchMedia('(min-height: 860px)').matches;
     return () => format.removeEventListener('change', ajuster);
   });
 
@@ -273,14 +280,18 @@
 
 {#if !sessionVerifiee}
   <main class="accueil">
-    <p>{erreurSession ?? 'Vérification de la session…'}</p>
+    <img class="logo-accueil" src="/edf-logo.svg" alt="EDF" />
     {#if erreurSession}
+      <p>{erreurSession}</p>
       <button
+        class="primaire"
         onclick={() => {
           sessionVerifiee = false;
           void verifierSession();
         }}>Réessayer</button
       >
+    {:else}
+      <p><span class="rotation" aria-hidden="true"></span> Vérification de la session…</p>
     {/if}
   </main>
 {:else if accesLocal.horsConnexion && (!authentifie || !app.config || !app.reseau)}
@@ -297,9 +308,14 @@
   <Connexion onConnect={connecter} />
 {:else if !app.config || !app.reseau}
   <main class="accueil">
-    <p>{erreurSession ?? 'Chargement du réseau…'}</p>
+    <img class="logo-accueil" src="/edf-logo.svg" alt="EDF" />
     {#if erreurSession}
-      <button onclick={verifierSession} disabled={verificationEnCours}>Réessayer</button>
+      <p>{erreurSession}</p>
+      <button class="primaire" onclick={verifierSession} disabled={verificationEnCours}
+        >Réessayer</button
+      >
+    {:else}
+      <p><span class="rotation" aria-hidden="true"></span> Chargement du réseau…</p>
     {/if}
   </main>
 {:else}
@@ -307,7 +323,7 @@
     <div class="bloc-en-tete">
       <EnTete onDeconnexion={deconnecter} />
       {#if accesLocal.horsConnexion}
-        <div class="etat-local panneau" role="status">
+        <div class="etat-local" role="status">
           <div>
             <strong>Hors connexion</strong>
             {#if accesLocal.plage}
@@ -320,141 +336,169 @@
               <span>Serveur inaccessible. Aucune copie ouverte.</span>
             {/if}
           </div>
-          <button onclick={verifierSession} disabled={verificationEnCours}>Reconnecter</button>
+          <button class="primaire" onclick={verifierSession} disabled={verificationEnCours}
+            >Reconnecter</button
+          >
         </div>
       {/if}
     </div>
     {#if app.mode === 'visualisation'}
       <TableauDeBord config={app.config} reseau={app.reseau} instantInitial={app.instant} />
     {:else}
-      <FriseTemporelle />
-      <div
-        class="corps"
-        style:grid-template-columns={compact
-          ? undefined
-          : `${largeurs.gauche}px auto minmax(0, 1fr) auto ${largeurs.droite}px`}
-      >
-        <div class="colonne-outils">
-          <details
-            class="panneau outils-principaux"
-            open={!compact || outilsOuverts}
-            ontoggle={(e) => {
-              if (compact) outilsOuverts = e.currentTarget.open;
-            }}
-          >
-            <summary>Couches</summary>
-            <PanneauCouches />
-          </details>
-          <BarreOutils svg={svgPrincipal} />
-        </div>
-        <Separateur cote="gauche" />
+      <div class="espace-travail" class:avec-frise={app.mode === 'exploration'}>
+        {#if app.mode === 'exploration'}
+          <FriseTemporelle />
+        {/if}
+        <div
+          class="corps"
+          class:agrandie={carteAgrandie && !compact}
+          style:grid-template-columns={compact || carteAgrandie
+            ? undefined
+            : `${largeurs.gauche}px auto minmax(0, 1fr) auto ${largeurs.droite}px`}
+        >
+          <div class="colonne-outils">
+            <details
+              class="panneau outils-principaux"
+              open={!compact || outilsOuverts}
+              ontoggle={(e) => {
+                if (compact) outilsOuverts = e.currentTarget.open;
+              }}
+            >
+              <summary>Couches</summary>
+              <PanneauCouches />
+            </details>
+            <BarreOutils svg={svgPrincipal} />
+          </div>
+          <Separateur cote="gauche" />
 
-        <!-- Un clic dans le vide referme la fenêtre de détail (Échap au clavier). -->
-        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-        <main class="centre" onclick={() => (app.selection = null)}>
-          {#if coteACote}
-            <div class="cote-a-cote">
-              <figure>
-                <figcaption>
-                  {app.comparaison.scenario ? 'Situation réelle — ' : ''}{formaterDateHeure(
-                    app.instant,
-                  )}
-                </figcaption>
-                <Schema
-                  reseau={app.reseau}
-                  config={app.config}
-                  etat={app.etat}
-                  couches={app.couches}
-                  lignesEnEvidence={lignesModifiees}
-                  titre="Situation au premier instant"
-                  bind:svg={svgPrincipal}
-                />
-              </figure>
-              <figure>
-                <figcaption>
-                  {#if app.comparaison.scenario}
-                    Simulation « {app.comparaison.scenario.nom} » — {formaterDateHeure(
-                      app.comparaison.scenario.instant,
+          <!-- Un clic dans le vide referme la fenêtre de détail (Échap au clavier). -->
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+          <main
+            class="centre"
+            class:simulee={app.etat?.simulation}
+            onclick={() => (app.selection = null)}
+          >
+            {#if coteACote}
+              <div class="cote-a-cote">
+                <figure>
+                  <figcaption>
+                    <span class="repere-figure">A</span>
+                    {app.comparaison.scenario ? 'Situation réelle — ' : ''}{formaterDateHeure(
+                      app.instant,
                     )}
-                  {:else}
-                    {formaterDateHeure(app.comparaison.instant2)}
-                  {/if}
-                </figcaption>
-                {#if reseauCompare}
+                  </figcaption>
                   <Schema
-                    reseau={reseauCompare}
+                    reseau={app.reseau}
                     config={app.config}
-                    etat={app.comparaison.etat2}
+                    etat={app.etat}
                     couches={app.couches}
                     lignesEnEvidence={lignesModifiees}
-                    ajouts={ajoutsCompares}
-                    titre={app.comparaison.scenario
-                      ? `Simulation ${app.comparaison.scenario.nom}`
-                      : 'Situation au second instant'}
+                    titre="Situation au premier instant"
+                    bind:svg={svgPrincipal}
                   />
-                {/if}
-              </figure>
-            </div>
-          {:else}
-            <Schema
-              reseau={app.reseau}
-              config={app.config}
-              etat={app.etat}
-              couches={app.couches}
-              transits={app.transits}
-              lignesEnEvidence={lignesEvidence}
-              selection={app.selection}
-              onselection={surSelection}
-              outil={enSimulation ? app.simulation.outil : 'selection'}
-              ajouts={enSimulation ? ajouts : undefined}
-              emplacements={emplacementsProposes}
-              posteEnAttente={enSimulation ? app.simulation.posteEnAttente : null}
-              onemplacement={ajouterPosteSurEmplacement}
-              zones={zonesCatastrophes}
-              onfond={placerCatastrophe}
-              hta={app.opendata.hta}
-              production={app.opendata.production}
-              bind:svg={svgPrincipal}
-            />
-          {/if}
-          {#if enSimulation}
-            <OutilsCarte />
-          {/if}
-          <!-- Légende détachée du panneau de gauche : flotte sur la carte, repliable. -->
-          <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
-          <details class="legende-flottante panneau" onclick={(e) => e.stopPropagation()}>
-            <summary>Légende</summary>
-            <Legende config={app.config} />
-          </details>
-          {#if app.etat?.simulation}
-            <div class="bandeau-simulation">Situation simulée — rien n'est enregistré</div>
-          {/if}
-        </main>
-        <Separateur cote="droite" />
-
-        <details
-          class="panneau situation"
-          open={!compact || situationOuverte}
-          ontoggle={(e) => {
-            if (compact) situationOuverte = e.currentTarget.open;
-          }}
-        >
-          <summary
-            >{app.mode === 'comparaison'
-              ? 'Régler et lire la comparaison'
-              : 'Alertes et détails du réseau'}</summary
-          >
-          {#if app.mode === 'comparaison'}
-            <PanneauComparaison />
-          {:else}
-            {#if app.mode === 'simulation'}
-              <PanneauSimulation />
+                </figure>
+                <figure>
+                  <figcaption>
+                    <span class="repere-figure b">B</span>
+                    {#if app.comparaison.scenario}
+                      Simulation « {app.comparaison.scenario.nom} » — {formaterDateHeure(
+                        app.comparaison.scenario.instant,
+                      )}
+                    {:else}
+                      {formaterDateHeure(app.comparaison.instant2)}
+                    {/if}
+                  </figcaption>
+                  {#if reseauCompare}
+                    <Schema
+                      reseau={reseauCompare}
+                      config={app.config}
+                      etat={app.comparaison.etat2}
+                      couches={app.couches}
+                      lignesEnEvidence={lignesModifiees}
+                      ajouts={ajoutsCompares}
+                      titre={app.comparaison.scenario
+                        ? `Simulation ${app.comparaison.scenario.nom}`
+                        : 'Situation au second instant'}
+                    />
+                  {/if}
+                </figure>
+              </div>
+            {:else}
+              <Schema
+                reseau={app.reseau}
+                config={app.config}
+                etat={app.etat}
+                couches={app.couches}
+                transits={app.transits}
+                lignesEnEvidence={lignesEvidence}
+                selection={app.selection}
+                onselection={surSelection}
+                outil={enSimulation ? app.simulation.outil : 'selection'}
+                ajouts={enSimulation ? ajouts : undefined}
+                emplacements={emplacementsProposes}
+                posteEnAttente={enSimulation ? app.simulation.posteEnAttente : null}
+                onemplacement={ajouterPosteSurEmplacement}
+                zones={zonesCatastrophes}
+                onfond={placerCatastrophe}
+                hta={app.opendata.hta}
+                production={app.opendata.production}
+                agrandie={carteAgrandie}
+                onagrandir={compact ? undefined : () => (carteAgrandie = !carteAgrandie)}
+                focus={app.focusCarte}
+                bind:svg={svgPrincipal}
+              />
             {/if}
-            {#if !accesLocal.horsConnexion}<PanneauRealimentation />{/if}
-            <PanneauAlertes />
-            <PanneauSystemeElectrique />
-          {/if}
-        </details>
+            {#if enSimulation}
+              <OutilsCarte />
+            {/if}
+            <!-- Légende détachée du panneau de gauche : flotte sur la carte, repliable. -->
+            <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
+            <details
+              class="legende-flottante"
+              open={!compact && legendeOuverte}
+              onclick={(e) => e.stopPropagation()}
+            >
+              <summary>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h10" />
+                </svg>
+                Légende
+              </summary>
+              <Legende config={app.config} />
+            </details>
+            {#if app.etat?.simulation}
+              <div class="bandeau-simulation">
+                <span class="point-direct" aria-hidden="true"></span>
+                Situation simulée — rien n'est enregistré
+              </div>
+            {/if}
+          </main>
+          <Separateur cote="droite" />
+
+          <details
+            class="panneau situation"
+            open={!compact || situationOuverte}
+            ontoggle={(e) => {
+              if (compact) situationOuverte = e.currentTarget.open;
+            }}
+          >
+            <summary
+              >{app.mode === 'comparaison'
+                ? 'Régler et lire la comparaison'
+                : 'Alertes et détails du réseau'}</summary
+            >
+            {#if app.mode === 'comparaison'}
+              <PanneauComparaison />
+            {:else}
+              {#if app.mode === 'simulation'}
+                <PanneauSimulation />
+              {/if}
+              {#if !accesLocal.horsConnexion}<PanneauRealimentation />{/if}
+              <PanneauAlertes />
+              <PanneauSystemeElectrique />
+            {/if}
+          </details>
+        </div>
       </div>
       <PopupDetails />
       <FormulairePoste />
@@ -465,12 +509,28 @@
 {/if}
 
 <style>
+  /* Écrans d'attente (vérification de la session, chargement du réseau). */
   .accueil {
     display: grid;
-    place-items: center;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
     min-height: 100dvh;
     padding: 16px;
     color: var(--encre-secondaire);
+    background:
+      radial-gradient(circle at 20% 10%, rgb(16 87 200 / 0.1), transparent 45%),
+      radial-gradient(circle at 85% 90%, rgb(255 94 17 / 0.1), transparent 40%), var(--fond-page);
+  }
+  .accueil p {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+  }
+  .logo-accueil {
+    width: 120px;
+    height: auto;
   }
   .accueil-local {
     width: min(100%, 440px);
@@ -479,10 +539,17 @@
   .accueil-local > button {
     margin-top: 12px;
   }
+
+  /* Page : en-tête pleine largeur, puis espace de travail (frise et trois colonnes). */
+  .page {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+  }
   .bloc-en-tete {
     display: grid;
     min-width: 0;
-    gap: 6px;
+    z-index: 10;
   }
   .etat-local {
     display: flex;
@@ -490,19 +557,21 @@
     justify-content: space-between;
     gap: 6px 12px;
     flex-wrap: wrap;
-    background: var(--accent-clair);
+    padding: 8px 18px;
+    background: var(--edf-orange-pale);
+    border-bottom: 1px solid var(--bordure);
   }
   .etat-local span {
     margin-inline-start: 5px;
   }
-  .page {
+  .espace-travail {
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 8px;
-    height: 100dvh;
-    padding: 8px 12px;
+    min-height: 0;
+    padding: 8px 10px 10px;
   }
-  .page.mode-visualisation {
+  .espace-travail.avec-frise {
     grid-template-rows: auto minmax(0, 1fr);
   }
   .corps {
@@ -511,6 +580,12 @@
     gap: 0 4px;
     min-height: 0;
   }
+  .corps.agrandie {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .corps.agrandie > :global(:not(.centre)) {
+    display: none;
+  }
   .colonne-outils {
     display: flex;
     flex-direction: column;
@@ -518,6 +593,7 @@
     min-width: 0;
     min-height: 0;
     overflow: auto;
+    padding-bottom: 2px;
   }
   .outils-principaux {
     overflow: visible;
@@ -529,6 +605,8 @@
   summary {
     display: none;
   }
+
+  /* Carte. */
   .centre {
     position: relative;
     min-height: 0;
@@ -536,6 +614,13 @@
     background: var(--fond-carte);
     border: 1px solid var(--bordure);
     border-radius: var(--rayon);
+    box-shadow: var(--ombre-douce);
+    transition: box-shadow var(--transition);
+  }
+  .centre.simulee {
+    box-shadow:
+      inset 0 0 0 2px var(--comparaison),
+      var(--ombre-douce);
   }
   .cote-a-cote {
     display: grid;
@@ -550,45 +635,138 @@
     min-height: 0;
     border-right: 1px solid var(--bordure);
   }
-  figcaption {
-    padding: 6px 10px;
-    font-weight: 600;
+  figure:last-child {
+    border-right: 0;
   }
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    font-weight: 650;
+    color: var(--titre-panneau);
+    background: var(--surface);
+    border-bottom: 1px solid var(--bordure);
+  }
+  .repere-figure {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .repere-figure.b {
+    background: var(--comparaison);
+  }
+
+  /* Légende flottante (en bas à gauche de la carte). */
   .legende-flottante {
     position: absolute;
-    bottom: 8px;
-    left: 8px;
+    bottom: 12px;
+    left: 12px;
     z-index: 5;
-    max-width: 260px;
-    max-height: calc(100% - 16px);
+    max-width: 270px;
+    max-height: calc(100% - 24px);
     overflow: auto;
-    padding: 6px 10px;
-    box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+    padding: 8px 12px;
+    background: color-mix(in srgb, var(--surface) 93%, transparent);
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon);
+    box-shadow: var(--ombre-flottante);
+    backdrop-filter: blur(8px);
   }
   .legende-flottante :global(h2) {
     display: none;
   }
   .legende-flottante > summary {
-    display: list-item;
+    display: flex;
+    align-items: center;
+    gap: 7px;
     cursor: pointer;
-    font-weight: 650;
+    font-weight: 700;
+    font-size: 13px;
     color: var(--titre-panneau);
+    list-style: none;
+    user-select: none;
   }
+  .legende-flottante > summary::-webkit-details-marker {
+    display: none;
+  }
+  .legende-flottante > summary::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin-left: auto;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-135deg) translate(-2px, -2px);
+    transition: transform var(--transition);
+    opacity: 0.6;
+  }
+  .legende-flottante[open] > summary {
+    margin-bottom: 8px;
+  }
+  .legende-flottante[open] > summary::after {
+    transform: rotate(45deg);
+  }
+  .legende-flottante summary svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: var(--edf-orange);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+
   .bandeau-simulation {
     position: absolute;
-    bottom: 8px;
+    bottom: 14px;
     left: 50%;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     transform: translateX(-50%);
     background: var(--comparaison);
     color: #fff;
-    padding: 4px 12px;
+    padding: 6px 14px;
     border-radius: 999px;
     font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 6px 18px -6px rgb(106 76 226 / 0.6);
     pointer-events: none;
     width: max-content;
-    max-width: 94%;
+    max-width: 60%;
     text-align: center;
   }
+  .point-direct {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ffffff;
+    animation: clignote 1.4s ease-in-out infinite;
+  }
+  @keyframes clignote {
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  /* Panneau de droite : sections séparées par un filet. */
+  .situation {
+    padding: 14px 16px;
+  }
+  .situation :global(section + section),
+  .situation > :global(section ~ section) {
+    margin-top: 6px;
+    padding-top: 2px;
+    border-top: 1px solid var(--bordure);
+  }
+
   @media (max-width: 1050px) {
     .page,
     .page.mode-visualisation {
@@ -596,6 +774,10 @@
       min-height: 100dvh;
       grid-template-rows: auto;
       align-content: start;
+    }
+    .espace-travail {
+      padding: 8px;
+      gap: 8px;
     }
     .corps {
       grid-template-areas: 'carte' 'situation' 'outils';
@@ -614,11 +796,9 @@
     }
     .centre {
       grid-area: carte;
-    }
-    .centre {
       min-height: 0;
     }
-    .centre > :global(svg.schema) {
+    .centre > :global(.carte-schema) {
       height: clamp(23rem, 58dvh, 37rem);
     }
     .cote-a-cote {
@@ -640,15 +820,16 @@
     }
   }
   @media (max-width: 600px) {
-    .page {
-      padding: 6px 8px;
-    }
     .cote-a-cote {
       grid-template-columns: minmax(0, 1fr);
     }
     figure {
       border-right: 0;
       border-bottom: 1px solid var(--bordure);
+    }
+    .bandeau-simulation {
+      max-width: 90%;
+      bottom: 64px;
     }
   }
 </style>

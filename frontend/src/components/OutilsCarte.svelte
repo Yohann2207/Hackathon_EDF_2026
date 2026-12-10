@@ -3,7 +3,8 @@
   poste hors tension, ajouter une ligne, ajouter un poste, puis annuler / rétablir (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z).
   Échap abandonne la ligne en cours de tracé. Avec l'outil « ajouter un poste », une barre
   de recherche filtre les communes affichées et propose les meilleures correspondances
-  (Entrée = la première). Un refus (règle d'exploitation) s'affiche sous la barre.
+  (Entrée = la première). Le nom de chaque outil s'affiche au survol ; un refus (règle
+  d'exploitation) s'affiche sous la barre.
 -->
 <script lang="ts">
   import {
@@ -51,27 +52,6 @@
       app.simulation.recherche = '';
     }
   }
-  const consigne = $derived.by(() => {
-    switch (app.simulation.outil) {
-      case 'couper':
-        return 'Cliquez sur une ligne pour la couper (ou la rétablir), sur un poste ajouté pour le retirer.';
-      case 'hors_tension':
-        return 'Cliquez sur un poste pour couper toutes ses lignes (un second clic le remet sous tension).';
-      case 'catastrophe':
-        return 'Choisissez le type et le rayon, puis cliquez sur la carte pour poser la zone.';
-      case 'ligne':
-        return app.simulation.posteEnAttente
-          ? "Cliquez sur le poste d'arrivée (Échap pour annuler)."
-          : 'Cliquez sur le poste de départ.';
-      case 'poste':
-        return app.reseauBase?.emplacements.length
-          ? "Tapez le nom d'une commune, ou cliquez sur un emplacement en transparence."
-          : 'Aucun emplacement défini dans la configuration (reseau.yaml › emplacements).';
-      default:
-        return 'Cliquez sur un élément pour voir ses détails.';
-    }
-  });
-
   $effect(() => {
     if (!app.simulation.message) return;
     const minuterie = setTimeout(effacerMessageSimulation, DUREE_MESSAGE_MS);
@@ -104,7 +84,7 @@
       <button
         class:actif={app.simulation.outil === outil.id}
         aria-pressed={app.simulation.outil === outil.id}
-        title={outil.libelle}
+        data-infobulle={outil.libelle}
         aria-label={outil.libelle}
         onclick={() => choisirOutil(outil.id)}
       >
@@ -132,13 +112,13 @@
     {/each}
     <span class="separateur" aria-hidden="true"></span>
     <button
-      title="Annuler (Ctrl+Z)"
+      data-infobulle="Annuler (Ctrl+Z)"
       aria-label="Annuler la dernière action"
       disabled={!peutAnnuler(historique)}
       onclick={annulerSimulation}>↶</button
     >
     <button
-      title="Rétablir (Ctrl+Y)"
+      data-infobulle="Rétablir (Ctrl+Y)"
       aria-label="Rétablir l'action annulée"
       disabled={!peutRetablir(historique)}
       onclick={retablirSimulation}>↷</button
@@ -196,11 +176,9 @@
             bind:value={app.simulation.catastrophe.rayonKm}
           />
         </label>
-        <small>{choisi.description}</small>
       {/if}
     </div>
   {/if}
-  <p class="consigne">{consigne}</p>
   {#if app.simulation.message}
     <p class="refus" role="alert">
       <span aria-hidden="true">⛔</span>
@@ -215,59 +193,103 @@
 <style>
   .outils {
     position: absolute;
-    top: 10px;
-    left: 10px;
+    top: 12px;
+    left: 12px;
+    z-index: 5;
     display: grid;
     gap: 6px;
     justify-items: start;
-    max-width: min(440px, calc(100% - 20px));
+    max-width: min(440px, calc(100% - 24px));
   }
   .barre {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     padding: 4px;
     background: var(--surface);
     border: 1px solid var(--bordure);
-    border-radius: 8px;
-    box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+    border-radius: 12px;
+    box-shadow: var(--ombre-flottante);
   }
   .barre button {
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     padding: 0;
     font-size: 17px;
     line-height: 1;
-    border-radius: 6px;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--encre);
+  }
+  .barre button:hover:not(:disabled) {
+    background: var(--accent-clair);
+    color: var(--accent-texte);
   }
   .barre button svg {
     display: block;
   }
-  .barre button.actif {
+  /* Nom de l'outil au survol (ou au focus clavier), sous le bouton. */
+  .barre button[data-infobulle] {
+    position: relative;
+  }
+  .barre button[data-infobulle]::after {
+    content: attr(data-infobulle);
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 10;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: var(--edf-bleu-nuit);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    box-shadow: var(--ombre-flottante);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(-3px);
+    transition:
+      opacity 120ms ease,
+      transform 120ms ease;
+  }
+  .barre button[data-infobulle]:hover::after,
+  .barre button[data-infobulle]:focus-visible::after {
+    opacity: 1;
+    transform: none;
+    transition-delay: 200ms;
+  }
+  .barre button.actif,
+  .barre button.actif:hover {
     background: var(--comparaison);
     border-color: var(--comparaison);
     color: #fff;
+    box-shadow: 0 4px 10px -4px rgb(106 76 226 / 0.7);
   }
   .barre button:disabled {
-    opacity: 0.4;
+    opacity: 0.35;
     cursor: default;
   }
   .separateur {
     width: 1px;
     align-self: stretch;
-    margin: 2px 4px;
+    margin: 4px 4px;
     background: var(--bordure);
   }
   p {
     margin: 0;
-    padding: 4px 8px;
-    border-radius: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
     font-size: 12px;
-    background: var(--surface);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
     border: 1px solid var(--bordure);
+    border-left: 3px solid var(--comparaison);
+    box-shadow: var(--ombre-douce);
+    backdrop-filter: blur(6px);
   }
   .recherche {
     width: 300px;
@@ -358,21 +380,21 @@
   .rayon input {
     width: 100%;
   }
-  .catastrophe small {
-    color: var(--encre-secondaire);
-  }
   .refus {
     display: flex;
     gap: 6px;
     align-items: flex-start;
-    border-color: #dc3c3d;
+    border-color: #f2b8b8;
+    border-left-color: #dc3c3d;
     color: var(--encre);
+    animation: apparition 160ms ease-out;
   }
   .fermer {
     margin-left: auto;
     padding: 0 6px;
     border: none;
     background: none;
+    color: var(--encre-secondaire);
     font-size: 16px;
     cursor: pointer;
   }
