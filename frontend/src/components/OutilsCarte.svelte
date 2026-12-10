@@ -24,11 +24,11 @@
   /** Durée d'affichage d'un message de refus. */
   const DUREE_MESSAGE_MS = 6000;
 
-  const outils: { id: OutilCarte; icone: string; libelle: string }[] = [
+  const outils: { id: OutilCarte; icone?: string; libelle: string }[] = [
     { id: 'selection', icone: '➤', libelle: 'Sélectionner (détails)' },
     { id: 'couper', icone: '✂', libelle: 'Couper / rétablir une ligne' },
     { id: 'hors_tension', icone: '⏻', libelle: 'Mettre un poste hors tension / le remettre' },
-    { id: 'catastrophe', icone: '🌪', libelle: 'Simuler une catastrophe naturelle' },
+    { id: 'catastrophe', libelle: 'Simuler une catastrophe naturelle' },
     { id: 'ligne', icone: '⟋', libelle: 'Ajouter une ligne (clic sur deux postes)' },
     { id: 'poste', icone: '⊕', libelle: 'Ajouter un poste sur un emplacement' },
   ];
@@ -106,8 +106,29 @@
         aria-pressed={app.simulation.outil === outil.id}
         title={outil.libelle}
         aria-label={outil.libelle}
-        onclick={() => choisirOutil(outil.id)}>{outil.icone}</button
+        onclick={() => choisirOutil(outil.id)}
       >
+        {#if outil.id === 'catastrophe'}
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M18 18.2h.2a4.8 4.8 0 0 0 .4-9.6 6.5 6.5 0 0 0-12.4 1.8A4.2 4.2 0 0 0 6 18.2h1"
+            />
+            <path d="m13 12.5-3 4h4l-3 5" />
+          </svg>
+        {:else}
+          {outil.icone}
+        {/if}
+      </button>
     {/each}
     <span class="separateur" aria-hidden="true"></span>
     <button
@@ -213,12 +234,17 @@
     box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
   }
   .barre button {
+    display: grid;
+    place-items: center;
     width: 34px;
     height: 34px;
     padding: 0;
     font-size: 17px;
     line-height: 1;
     border-radius: 6px;
+  }
+  .barre button svg {
+    display: block;
   }
   .barre button.actif {
     background: var(--comparaison);

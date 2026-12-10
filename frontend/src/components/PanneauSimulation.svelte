@@ -77,8 +77,9 @@
     <p class="discret">
       Utilisez les outils sur la carte : ✂ couper une ligne, ⟋ tirer une ligne entre deux postes, ⊕
       créer un poste sur un emplacement, ↶ / ↷ annuler ou rétablir. Une action qui isolerait une
-      source est refusée : créez d'abord un autre chemin. 🌪 simule une catastrophe naturelle
-      (inondation, feu de forêt, mouvement de terrain, risque littoral). Rien n'est enregistré.
+      source est refusée : créez d'abord un autre chemin. L'outil « catastrophe naturelle » simule
+      une inondation, un feu de forêt, un mouvement de terrain ou un risque littoral. Rien n'est
+      enregistré.
     </p>
   {/if}
   {#if estVide(scenario)}
