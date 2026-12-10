@@ -15,11 +15,12 @@ revanche parmi les lignes critiques.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from backend.app.models.config import ConfigReseau
 from backend.app.models.domaine import EtatLigne, RisqueN1
+from backend.app.services.secours import ContexteSecours
 from backend.app.services.topologie import (
     Arete,
     lignes_critiques,
@@ -67,10 +68,27 @@ def analyser_n1(etat_par_ligne: Mapping[str, EtatLigne], reseau: ConfigReseau) -
     )
 
 
-def risques_n1(analyse: AnalyseN1, reseau: ConfigReseau) -> list[RisqueN1]:
-    """Lignes critiques triées, postes coupés dans l'ordre de reseau.yaml."""
+def ordonner_postes(postes: Iterable[str], reseau: ConfigReseau) -> list[str]:
+    """Postes dans l'ordre de reseau.yaml."""
     ordre = {poste.id: rang for rang, poste in enumerate(reseau.postes)}
-    return [
-        RisqueN1(ligne_id=ligne, postes_coupes=sorted(postes, key=ordre.__getitem__))
-        for ligne, postes in sorted(analyse.lignes_critiques.items())
-    ]
+    return sorted(postes, key=ordre.__getitem__)
+
+
+def risques_n1(
+    analyse: AnalyseN1, reseau: ConfigReseau, secours: ContexteSecours | None = None
+) -> list[RisqueN1]:
+    """Lignes critiques triées, avec les postes coupés et, si possible, leur bilan de secours."""
+    risques: list[RisqueN1] = []
+    for ligne, postes in sorted(analyse.lignes_critiques.items()):
+        coupes = ordonner_postes(postes, reseau)
+        bilans = secours.bilans(coupes, reseau) if secours else []
+        deficits = [b.deficit_mw for b in bilans if b.deficit_mw is not None]
+        risques.append(
+            RisqueN1(
+                ligne_id=ligne,
+                postes_coupes=coupes,
+                bilans=bilans,
+                deficit_total_mw=round(sum(deficits), 2) if deficits else None,
+            )
+        )
+    return risques

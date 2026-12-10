@@ -83,7 +83,7 @@ def executer_import(type_import: TypeImport, description: str, arguments: list[s
         dest="nom_format",
         help="nom d'un format de config/imports.yaml (par défaut : celui de par_defaut)",
     )
-    if type_import != "transits":
+    if type_import in ("historique", "travaux"):
         choix = analyseur.add_mutually_exclusive_group()
         choix.add_argument(
             "--remplacer",

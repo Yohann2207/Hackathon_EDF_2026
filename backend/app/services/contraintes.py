@@ -1,13 +1,15 @@
 """Calcul des contraintes actives à partir de l'état des lignes.
 
-Trois mécanismes, paramétrés dans ``config/contraintes.yaml`` :
+Quatre mécanismes, paramétrés dans ``config/contraintes.yaml`` :
 
 * les **règles métier** : « si ces lignes sont dans tel état, alors ces impacts
   apparaissent » (limitations de transit, reports de charge…) ;
 * les **règles topologiques**, génériques, issues de l'analyse N-1 : postes hors
   tension et postes en antenne (voir :mod:`analyse_n1`) ;
 * les **contraintes textuelles importées** : textes associés à une ligne, affichés
-  tant qu'elle est hors service.
+  tant qu'elle est hors service ;
+* le **secours insuffisant** : poste hors tension dont la reprise ne couvre pas la
+  consommation (voir :mod:`secours`).
 """
 
 from __future__ import annotations
@@ -22,8 +24,9 @@ from backend.app.models.config import (
     Regle,
     RegleTopologique,
 )
-from backend.app.models.domaine import Contrainte, ContrainteTexte, EtatLigne
+from backend.app.models.domaine import BilanSecours, Contrainte, ContrainteTexte, EtatLigne
 from backend.app.services.analyse_n1 import AnalyseN1, analyser_n1
+from backend.app.services.secours import contraintes_secours
 
 #: Textes de contraintes importés, regroupés par ligne.
 TextesParLigne = Mapping[str, Sequence[ContrainteTexte]]
@@ -34,12 +37,14 @@ def evaluer_contraintes(
     configuration: Configuration,
     analyse: AnalyseN1 | None = None,
     textes: TextesParLigne | None = None,
+    secours: Sequence[BilanSecours] = (),
 ) -> list[Contrainte]:
     """Contraintes actives, triées de la plus grave à la moins grave.
 
     Args:
         analyse: analyse N-1 déjà calculée pour ces états (recalculée si absente).
         textes: contraintes textuelles importées, par ligne.
+        secours: bilans de secours des postes hors tension.
     """
     etat_par_ligne = {etat.ligne_id: etat for etat in etats_lignes}
     analyse = analyse or analyser_n1(etat_par_ligne, configuration.reseau)
@@ -48,6 +53,7 @@ def evaluer_contraintes(
         *appliquer_regles(etat_par_ligne, configuration.contraintes),
         *contraintes_topologiques(analyse, etat_par_ligne, configuration),
         *contraintes_textuelles(etat_par_ligne, textes or {}, parametres_textes),
+        *contraintes_secours(secours, configuration),
     ]
     rang = configuration.contraintes.rang
     return sorted(contraintes, key=lambda c: (-rang(c.gravite), c.id))

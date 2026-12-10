@@ -5,7 +5,8 @@ config/imports.yaml (ils sont donc toujours importables tels quels) :
 
 * historique_etats.csv  : ~3 mois d'historique des états de lignes, avant la date de référence ;
 * programme_travaux.csv : ~2 mois de travaux prévus, à partir de la date de référence ;
-* transits.csv          : transits horaires (MW) sur la période historique.
+* transits.csv          : transits horaires (MW) sur la période historique ;
+* consommations_postes.csv : consommation de référence des postes par semaine (MW).
 
 Le jeu combine des scénarios remarquables, placés à dates fixes autour de la
 date de référence pour une démonstration reproductible, et des travaux tirés au
@@ -40,6 +41,18 @@ FICHIERS_DEMO: dict[TypeImport, str] = {
     "historique": "historique_etats.csv",
     "travaux": "programme_travaux.csv",
     "transits": "transits.csv",
+    "consommations": "consommations_postes.csv",
+}
+
+#: Consommation moyenne (MW) des postes qui alimentent la distribution (valeurs fictives).
+CONSOMMATIONS_DE_BASE: dict[str, float] = {
+    "P01": 13.0,
+    "P03": 34.0,
+    "P04": 21.0,
+    "P05": 25.0,
+    "P07": 16.0,
+    "P08": 23.0,
+    "P12": 9.5,
 }
 
 JOURS_HISTORIQUE = 92
@@ -91,6 +104,7 @@ class JeuDemo:
     historique: list[dict[str, object]]
     travaux: list[dict[str, object]]
     transits: list[dict[str, object]]
+    consommations: list[dict[str, object]]
 
 
 # =============================================================================
@@ -241,6 +255,24 @@ def generer_transits(
         instant += timedelta(hours=1)
 
 
+def generer_consommations(alea: random.Random) -> list[dict[str, object]]:
+    """Consommation hebdomadaire : plus forte en hiver (pic vers la semaine 3)."""
+    return [
+        {
+            "poste_id": poste,
+            "semaine": semaine,
+            "valeur_mw": round(
+                base
+                * (1 + 0.2 * math.cos(2 * math.pi * (semaine - 3) / 52))
+                * (1 + alea.gauss(0, 0.02)),
+                1,
+            ),
+        }
+        for poste, base in CONSOMMATIONS_DE_BASE.items()
+        for semaine in range(1, 53)
+    ]
+
+
 # =============================================================================
 # Assemblage et écriture
 # =============================================================================
@@ -270,7 +302,12 @@ def generer_jeu_demo(configuration: Configuration, reference: datetime, graine: 
 
     historiques = [c for c in chantiers if c.debut < reference]
     transits = list(generer_transits(alea, configuration, historiques, debut, reference))
-    return JeuDemo(historique=historique, travaux=travaux, transits=transits)
+    return JeuDemo(
+        historique=historique,
+        travaux=travaux,
+        transits=transits,
+        consommations=generer_consommations(alea),
+    )
 
 
 def _enregistrement(chantier: Chantier, fin: datetime | None) -> dict[str, object]:
@@ -321,6 +358,7 @@ def ecrire_jeu_demo(jeu: JeuDemo, configuration: Configuration, dossier: Path) -
         "historique": jeu.historique,
         "travaux": jeu.travaux,
         "transits": jeu.transits,
+        "consommations": jeu.consommations,
     }
     chemins: dict[str, Path] = {}
     for type_import, enregistrements in contenus.items():
@@ -358,6 +396,7 @@ def main(arguments: list[str] | None = None) -> int:
     print(f"  {chemins['historique']} : {len(jeu.historique)} périodes")
     print(f"  {chemins['travaux']} : {len(jeu.travaux)} travaux prévus")
     print(f"  {chemins['transits']} : {len(jeu.transits)} mesures horaires")
+    print(f"  {chemins['consommations']} : {len(jeu.consommations)} consommations hebdomadaires")
     return 0
 
 

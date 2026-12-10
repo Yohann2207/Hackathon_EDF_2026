@@ -9,7 +9,7 @@ Politique par défaut :
 
 * **historique** : les périodes sont ajoutées ou mises à jour (la base s'enrichit) ;
 * **travaux** : le nouveau programme prévisionnel **remplace** entièrement le précédent ;
-* **transits** : les mesures sont ajoutées ou mises à jour.
+* **transits** et **consommations** : les valeurs sont ajoutées ou mises à jour.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from datetime import datetime
 
 from backend.app.db import depot
 from backend.app.imports.conversion import (
+    convertir_consommations,
     convertir_periodes,
     convertir_transits,
     detecter_chevauchements,
@@ -47,7 +48,7 @@ def importer_fichier(
     """Importe un fichier et renvoie le compte rendu.
 
     Args:
-        type_import: historique, travaux ou transits.
+        type_import: historique, travaux, transits ou consommations.
         nom_fichier: nom d'origine du fichier (journal et messages).
         nom_format: format de imports.yaml ; par défaut celui de ``par_defaut``.
         remplacer: supprimer d'abord les données de la même source ? Par défaut :
@@ -70,6 +71,10 @@ def importer_fichier(
         with connexion:
             if type_import == "transits":
                 nb, remplacement, avertissements = _enregistrer_transits(
+                    connexion, configuration, lignes, nom_format
+                )
+            elif type_import == "consommations":
+                nb, remplacement, avertissements = _enregistrer_consommations(
                     connexion, configuration, lignes, nom_format
                 )
             else:
@@ -129,6 +134,18 @@ def _enregistrer_transits(
     transits, erreurs = convertir_transits(lignes, format_fichier, configuration)
     _refuser_si_erreurs(erreurs)
     return depot.enregistrer_transits(connexion, transits), False, []
+
+
+def _enregistrer_consommations(
+    connexion: sqlite3.Connection,
+    configuration: Configuration,
+    lignes: list[LigneBrute],
+    nom_format: str,
+) -> tuple[int, bool, list[str]]:
+    format_fichier = configuration.imports.formats[nom_format]
+    consommations, erreurs = convertir_consommations(lignes, format_fichier, configuration)
+    _refuser_si_erreurs(erreurs)
+    return depot.enregistrer_consommations(connexion, consommations), False, []
 
 
 def _refuser_si_erreurs(erreurs: list[str]) -> None:

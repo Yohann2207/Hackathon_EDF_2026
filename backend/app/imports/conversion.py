@@ -14,7 +14,7 @@ from pydantic import ValidationError
 
 from backend.app.imports.lecteurs import LigneBrute
 from backend.app.models.config import Configuration, ConfigEtats, FormatFichier
-from backend.app.models.domaine import PeriodeEtat, SourcePeriode, Transit
+from backend.app.models.domaine import ConsommationPoste, PeriodeEtat, SourcePeriode, Transit
 
 
 def lire_date(texte: str, format_date: str) -> datetime:
@@ -110,6 +110,32 @@ def convertir_transits(
         except ValueError as erreur:
             erreurs.append(f"ligne {ligne.numero} : {_message(erreur)}")
     return transits, erreurs
+
+
+def convertir_consommations(
+    lignes: Sequence[LigneBrute], format_fichier: FormatFichier, configuration: Configuration
+) -> tuple[list[ConsommationPoste], list[str]]:
+    """Convertit des lignes brutes en consommations hebdomadaires des postes."""
+    consommations: list[ConsommationPoste] = []
+    erreurs: list[str] = []
+    for ligne in lignes:
+        valeurs = ligne.valeurs
+        try:
+            if valeurs["poste_id"] not in configuration.reseau.postes_par_id:
+                raise ValueError(f"poste inconnu {valeurs['poste_id']!r}")
+            semaine = lire_nombre(valeurs["semaine"], format_fichier.decimal)
+            if not semaine.is_integer():
+                raise ValueError(f"semaine invalide {valeurs['semaine']!r}")
+            consommations.append(
+                ConsommationPoste(
+                    poste_id=valeurs["poste_id"],
+                    semaine=int(semaine),
+                    valeur_mw=lire_nombre(valeurs["valeur_mw"], format_fichier.decimal),
+                )
+            )
+        except ValueError as erreur:
+            erreurs.append(f"ligne {ligne.numero} : {_message(erreur)}")
+    return consommations, erreurs
 
 
 def detecter_chevauchements(periodes: Sequence[PeriodeEtat]) -> list[str]:

@@ -5,10 +5,11 @@
 # séparateur, format de date, vocabulaire des états), on modifie ce fichier :
 # aucun changement de code n'est nécessaire tant qu'il s'agit d'un fichier tabulaire CSV.
 #
-# nature   : periodes (états de lignes) ou transits (mesures en MW).
+# nature   : periodes (états de lignes), transits (MW par ligne) ou consommations (MW par poste).
 # colonnes : champ de l'application → nom de la colonne dans le fichier.
-#   periodes : ligne_id, debut, etat (obligatoires) ; fin, annotation, reference (facultatifs)
-#   transits : ligne_id, horodatage, valeur_mw (obligatoires)
+#   periodes      : ligne_id, debut, etat (obligatoires) ; fin, annotation, reference (facultatifs)
+#   transits      : ligne_id, horodatage, valeur_mw (obligatoires)
+#   consommations : poste_id, semaine (1 à 53), valeur_mw (obligatoires)
 # valeurs_etat : valeur trouvée dans le fichier → état défini dans etats.yaml.
 # format_date  : syntaxe strptime de Python (https://docs.python.org/3/library/datetime.html).
 
@@ -62,11 +63,24 @@ formats:
       horodatage: horodatage
       valeur_mw: transit_mw
 
+  consommations_csv:
+    description: Consommation de référence des postes par semaine de l'année (format fictif).
+    nature: consommations
+    type: csv
+    separateur: ";"
+    encodage: utf-8-sig
+    decimal: "."
+    colonnes:
+      poste_id: poste
+      semaine: semaine
+      valeur_mw: consommation_mw
+
 # Format utilisé par défaut pour chaque type d'import (scripts et API).
 par_defaut:
   historique: historique_csv
   travaux: travaux_csv
   transits: transits_csv
+  consommations: consommations_csv
 
 # -----------------------------------------------------------------------------
 # Classeur de référence fourni par EDF (reseau_et_contraintes_reference.xlsx),

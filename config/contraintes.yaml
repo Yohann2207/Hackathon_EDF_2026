@@ -24,6 +24,7 @@ types:
   surveillance:   { libelle: Surveillance renforcée }
   manoeuvre:      { libelle: Manœuvre à prévoir }
   consigne:       { libelle: Consigne d'exploitation }
+  secours:        { libelle: Secours insuffisant }
 
 # Règles topologiques. Variables utilisables dans le message :
 #   {id}, {nom} : identifiant et nom du poste ;
@@ -47,6 +48,17 @@ contraintes_textuelles:
   actif: true
   type: consigne
   gravite: info
+
+# Analyse du secours d'un poste privé d'alimentation : sa consommation de référence pour la
+# semaine (données importées) est comparée à sa capacité de reprise de la saison
+# (reprise_mw dans reseau.yaml). Un déficit produit une contrainte.
+# Variables du message : {id}, {nom}, {consommation}, {reprise}, {deficit} (en MW).
+secours:
+  actif: true
+  mois_hiver: [11, 12, 1, 2, 3]
+  type: secours
+  gravite: critique
+  message: "Secours partiel pour {nom} ({id}) : {consommation} MW à reprendre, {reprise} MW possibles, déficit de {deficit} MW."
 
 # Règles métier. Une règle se déclenche quand TOUTES les lignes de « si.lignes »
 # sont dans l'un des états de « si.etats ». Chaque impact cible des lignes et/ou des postes.

@@ -44,20 +44,22 @@ niveaux_tension:
 # Écart (en unités du schéma) entre deux lignes reliant les mêmes postes.
 ecart_lignes_paralleles: 14
 
-# etiquette : position du nom par rapport au symbole (droite, gauche, haut, bas).
+# etiquette  : position du nom par rapport au symbole (droite, gauche, haut, bas).
+# reprise_mw : puissance (MW) que le secours peut reprendre si le poste perd son
+#              alimentation, par saison (analyse du secours, valeurs fictives).
 postes:
-  - { id: P01, nom: TRAMONTANE, type: poste_source,   tension_kv: 90,  x: 620, y: 60,   etiquette: droite }
+  - { id: P01, nom: TRAMONTANE, type: poste_source,   tension_kv: 90,  x: 620, y: 60,   etiquette: droite, reprise_mw: { hiver: 6, ete: 9 } }
   - { id: P02, nom: GREGALE,    type: centrale,       tension_kv: 150, x: 690, y: 260,  etiquette: droite }
-  - { id: P03, nom: LEVANTE,    type: poste_source,   tension_kv: 90,  x: 780, y: 560,  etiquette: droite }
-  - { id: P04, nom: SIROCCO,    type: poste_source,   tension_kv: 90,  x: 760, y: 880,  etiquette: droite }
-  - { id: P05, nom: OSTRO,      type: poste_htb,      tension_kv: 150, x: 600, y: 1160, etiquette: bas }
+  - { id: P03, nom: LEVANTE,    type: poste_source,   tension_kv: 90,  x: 780, y: 560,  etiquette: droite, reprise_mw: { hiver: 25, ete: 30 } }
+  - { id: P04, nom: SIROCCO,    type: poste_source,   tension_kv: 90,  x: 760, y: 880,  etiquette: droite, reprise_mw: { hiver: 14, ete: 18 } }
+  - { id: P05, nom: OSTRO,      type: poste_htb,      tension_kv: 150, x: 600, y: 1160, etiquette: bas, reprise_mw: { hiver: 20, ete: 22 } }
   - { id: P06, nom: LIBECCIO,   type: centrale,       tension_kv: 150, x: 340, y: 960,  etiquette: gauche }
-  - { id: P07, nom: PONENTE,    type: poste_source,   tension_kv: 90,  x: 220, y: 620,  etiquette: gauche }
-  - { id: P08, nom: MISTRAL,    type: poste_source,   tension_kv: 90,  x: 380, y: 330,  etiquette: gauche }
+  - { id: P07, nom: PONENTE,    type: poste_source,   tension_kv: 90,  x: 220, y: 620,  etiquette: gauche, reprise_mw: { hiver: 12, ete: 15 } }
+  - { id: P08, nom: MISTRAL,    type: poste_source,   tension_kv: 90,  x: 380, y: 330,  etiquette: gauche, reprise_mw: { hiver: 18, ete: 22 } }
   - { id: P09, nom: BORA,       type: poste_htb,      tension_kv: 150, x: 520, y: 620,  etiquette: haut }
   - { id: P10, nom: MELTEM,     type: centrale,       tension_kv: 90,  x: 650, y: 790,  etiquette: droite }
   - { id: P11, nom: MARIN,      type: interconnexion, tension_kv: 150, x: 790, y: 1240, etiquette: droite }
-  - { id: P12, nom: SOLANO,     type: poste_source,   tension_kv: 90,  x: 90,  y: 800,  etiquette: bas }
+  - { id: P12, nom: SOLANO,     type: poste_source,   tension_kv: 90,  x: 90,  y: 800,  etiquette: bas, reprise_mw: { hiver: 10, ete: 12 } }
 
 # Lignes : poste_a → poste_b définit aussi le sens positif des transits.
 # via (optionnel) : points intermédiaires pour couder le tracé sur le schéma.

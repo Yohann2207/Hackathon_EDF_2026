@@ -23,8 +23,9 @@ from datetime import datetime
 from backend.app.db import depot
 from backend.app.models.config import Configuration, ConfigEtats, Ligne
 from backend.app.models.domaine import EtatLigne, EtatReseau, PeriodeEtat, Source, SourcePeriode
-from backend.app.services.analyse_n1 import analyser_n1, risques_n1
+from backend.app.services.analyse_n1 import analyser_n1, ordonner_postes, risques_n1
 from backend.app.services.contraintes import TextesParLigne, evaluer_contraintes
+from backend.app.services.secours import ContexteSecours, contexte_secours
 
 
 def source_pour(instant: datetime, maintenant: datetime) -> SourcePeriode:
@@ -87,18 +88,29 @@ def composer_etat_reseau(
     configuration: Configuration,
     *,
     textes: TextesParLigne | None = None,
+    secours: ContexteSecours | None = None,
     simulation: bool = False,
 ) -> EtatReseau:
-    """Assemble la situation du réseau : états fournis, contraintes et risques N-1."""
-    analyse = analyser_n1({etat.ligne_id: etat for etat in lignes}, configuration.reseau)
+    """Assemble la situation du réseau : états fournis, contraintes, risques N-1 et secours.
+
+    Args:
+        textes: contraintes textuelles importées, par ligne.
+        secours: consommations et saison de l'instant (bilans de secours), si disponibles.
+        simulation: la situation comporte-t-elle des états simulés ?
+    """
+    reseau = configuration.reseau
+    analyse = analyser_n1({etat.ligne_id: etat for etat in lignes}, reseau)
+    hors_tension = ordonner_postes(analyse.hors_tension, reseau)
+    bilans = secours.bilans(hors_tension, reseau) if secours else []
     return EtatReseau(
         instant=instant,
         maintenant=maintenant,
         temporalite=source_pour(instant, maintenant),
         simulation=simulation,
         lignes=lignes,
-        contraintes=evaluer_contraintes(lignes, configuration, analyse, textes),
-        risques_n1=risques_n1(analyse, configuration.reseau),
+        contraintes=evaluer_contraintes(lignes, configuration, analyse, textes, bilans),
+        risques_n1=risques_n1(analyse, reseau, secours),
+        secours=bilans,
     )
 
 
@@ -125,6 +137,11 @@ def etat_reseau_a(
     maintenant: datetime,
 ) -> EtatReseau:
     """Situation complète du réseau à un instant : lignes, contraintes et risques N-1."""
-    lignes = etats_lus_en_base(connexion, configuration, instant, maintenant)
-    textes = depot.lire_contraintes_texte(connexion)
-    return composer_etat_reseau(instant, maintenant, lignes, configuration, textes=textes)
+    return composer_etat_reseau(
+        instant,
+        maintenant,
+        etats_lus_en_base(connexion, configuration, instant, maintenant),
+        configuration,
+        textes=depot.lire_contraintes_texte(connexion),
+        secours=contexte_secours(connexion, configuration, instant),
+    )

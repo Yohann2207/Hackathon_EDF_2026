@@ -415,6 +415,35 @@ class ParametresContraintesTextuelles(ModeleConfig):
     gravite: str
 
 
+#: Variables utilisables dans le message de secours insuffisant.
+VARIABLES_MESSAGE_SECOURS = frozenset({"id", "nom", "consommation", "reprise", "deficit"})
+
+
+class ParametresSecours(ModeleConfig):
+    """Analyse du secours d'un poste privé d'alimentation."""
+
+    actif: bool = True
+    mois_hiver: list[int] = Field(default_factory=lambda: [11, 12, 1, 2, 3])
+    type: str
+    gravite: str
+    message: str
+
+    @field_validator("mois_hiver")
+    @classmethod
+    def _mois_valides(cls, mois: list[int]) -> list[int]:
+        if invalides := [m for m in mois if not 1 <= m <= 12]:
+            raise ValueError(f"mois invalides : {invalides}")
+        return mois
+
+    @field_validator("message")
+    @classmethod
+    def _variables_connues(cls, message: str) -> str:
+        variables = {champ for _, champ, _, _ in string.Formatter().parse(message) if champ}
+        if inconnues := variables - VARIABLES_MESSAGE_SECOURS:
+            raise ValueError(f"variables inconnues dans le message : {sorted(inconnues)}")
+        return message
+
+
 class Condition(ModeleConfig):
     """Déclencheur : toutes les lignes citées sont dans l'un des états cités."""
 
@@ -442,6 +471,10 @@ class Regle(ModeleConfig):
     alors: list[Impact] = Field(min_length=1)
 
 
+#: Éléments de contraintes.yaml qui citent un type et une gravité.
+_AvecTypeEtGravite = RegleTopologique | ParametresContraintesTextuelles | ParametresSecours | Impact
+
+
 class ConfigContraintes(ModeleConfig):
     """Contenu de ``contraintes.yaml`` : catalogues et règles d'impact."""
 
@@ -449,6 +482,7 @@ class ConfigContraintes(ModeleConfig):
     types: dict[str, TypeContrainte] = Field(min_length=1)
     regles_topologiques: ReglesTopologiques
     contraintes_textuelles: ParametresContraintesTextuelles | None = None
+    secours: ParametresSecours | None = None
     regles: list[Regle] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -458,13 +492,14 @@ class ConfigContraintes(ModeleConfig):
             erreurs.append(f"règles en double : {', '.join(doublons)}")
 
         topologiques = self.regles_topologiques
-        references: list[tuple[str, RegleTopologique | ParametresContraintesTextuelles | Impact]]
-        references = [
+        references: list[tuple[str, _AvecTypeEtGravite]] = [
             ("regles_topologiques.poste_hors_tension", topologiques.poste_hors_tension),
             ("regles_topologiques.poste_en_antenne", topologiques.poste_en_antenne),
         ]
         if self.contraintes_textuelles is not None:
             references.append(("contraintes_textuelles", self.contraintes_textuelles))
+        if self.secours is not None:
+            references.append(("secours", self.secours))
         references += [(f"règle {r.id}", impact) for r in self.regles for impact in r.alors]
         for emplacement, element in references:
             if element.type not in self.types:
@@ -485,8 +520,8 @@ class ConfigContraintes(ModeleConfig):
 # imports.yaml
 # =============================================================================
 
-NatureFichier = Literal["periodes", "transits"]
-TypeImport = Literal["historique", "travaux", "transits"]
+NatureFichier = Literal["periodes", "transits", "consommations"]
+TypeImport = Literal["historique", "travaux", "transits", "consommations"]
 
 #: Champs (obligatoires, facultatifs) attendus pour chaque nature de fichier.
 CHAMPS_PAR_NATURE: dict[str, tuple[frozenset[str], frozenset[str]]] = {
@@ -495,6 +530,7 @@ CHAMPS_PAR_NATURE: dict[str, tuple[frozenset[str], frozenset[str]]] = {
         frozenset({"fin", "annotation", "reference"}),
     ),
     "transits": (frozenset({"ligne_id", "horodatage", "valeur_mw"}), frozenset()),
+    "consommations": (frozenset({"poste_id", "semaine", "valeur_mw"}), frozenset()),
 }
 
 #: Nature de fichier attendue pour chaque type d'import.
@@ -502,6 +538,7 @@ NATURE_PAR_TYPE_IMPORT: dict[str, str] = {
     "historique": "periodes",
     "travaux": "periodes",
     "transits": "transits",
+    "consommations": "consommations",
 }
 
 

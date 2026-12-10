@@ -9,6 +9,7 @@ travaux, contraintes et transits sont inventés. Les fichiers sont produits par
 | `historique_etats.csv` | ~3 mois d'états de lignes avant la date de référence | `historique_csv` |
 | `programme_travaux.csv` | ~2 mois de travaux prévus à partir de la date de référence | `travaux_csv` |
 | `transits.csv` | transits horaires (MW) sur la période historique | `transits_csv` |
+| `consommations_postes.csv` | consommation de référence des postes par semaine (MW) | `consommations_csv` |
 
 Date de référence des fichiers fournis : **10/12/2026 00:00** (graine 2026).
 
@@ -18,7 +19,7 @@ Date de référence des fichiers fournis : **10/12/2026 00:00** (graine 2026).
 |---|---|---|---|
 | J-50 | L13 | centrale MELTEM isolée | R05 (production indisponible) |
 | J-35 → J-33 | L09 | régime spécial | R07 (information) |
-| J-20 | L11 | antenne du cap nord ouverte | TRAMONTANE hors tension (critique), R08 |
+| J-20 | L11 | antenne du cap nord ouverte | TRAMONTANE hors tension (critique), R08, secours partiel (déficit ≈ 8,5 MW) |
 | J-8 | L02 | élagage | SIROCCO en antenne, R01 |
 | J-1 → J+2 | L03 | travaux **en cours** à la référence | SIROCCO en antenne, R02 |
 | J+5 → J+6 | L12 | interconnexion indisponible | R04 (critique) |
@@ -26,6 +27,8 @@ Date de référence des fichiers fournis : **10/12/2026 00:00** (graine 2026).
 | J+20 → J+23 | L08 | dorsale nord indisponible | R03 (reports de charge, limitation) |
 
 Des travaux tirés au hasard (une à trois interventions par ligne) complètent ces scénarios.
+
+Les capacités de reprise des postes (secours) sont dans `config/reseau.yaml` (`reprise_mw`).
 
 ## Régénérer
 

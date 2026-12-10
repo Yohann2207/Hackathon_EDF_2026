@@ -1,4 +1,4 @@
-"""Route « import » : envoi d'un fichier (programme de travaux, historique, transits)."""
+"""Route « import » : envoi d'un fichier (travaux, historique, transits, consommations)."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def lire_televersement(fichier: UploadFile, parametres: ParametresTeleversement)
 
 @routeur.post(
     "/import/{type_import}",
-    summary="Importer un fichier (travaux, historique ou transits)",
+    summary="Importer un fichier (travaux, historique, transits, consommations)",
     responses={
         401: {"description": "Jeton d'import absent ou invalide (si un jeton est configuré)."},
         413: {"description": "Fichier trop volumineux."},
@@ -51,7 +51,7 @@ def lire_televersement(fichier: UploadFile, parametres: ParametresTeleversement)
     },
 )
 def importer(
-    type_import: Annotated[TypeImport, Path(description="historique, travaux ou transits")],
+    type_import: Annotated[TypeImport, Path(description="Type de données du fichier.")],
     fichier: Annotated[UploadFile, File(description="Fichier au format décrit dans imports.yaml.")],
     configuration: ConfigurationDep,
     connexion: ConnexionDep,

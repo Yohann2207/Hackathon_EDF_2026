@@ -14,8 +14,8 @@ from datetime import datetime, timedelta
 from backend.app.db import depot
 from backend.app.models.config import Configuration
 from backend.app.models.domaine import Contrainte, FenetreContrainte, PeriodeEtat, Source
-from backend.app.services.contraintes import evaluer_contraintes
-from backend.app.services.etat import etat_a
+from backend.app.services.etat import composer_etat_reseau, etat_a
+from backend.app.services.secours import contexte_secours
 
 #: Résolution temporelle de l'application (les dates sont stockées à la seconde).
 _RESOLUTION = timedelta(seconds=1)
@@ -103,8 +103,15 @@ def fenetres_contraintes(
             etats=configuration.etats,
             maintenant=maintenant,
         )
-        contraintes = evaluer_contraintes(lignes, configuration, textes=textes)
-        actives = {c.id: c for c in contraintes}
+        situation = composer_etat_reseau(
+            instant,
+            maintenant,
+            lignes,
+            configuration,
+            textes=textes,
+            secours=contexte_secours(connexion, configuration, instant),
+        )
+        actives = {c.id: c for c in situation.contraintes}
         for identifiant in [i for i in ouvertes if i not in actives]:
             contrainte, depuis = ouvertes.pop(identifiant)
             fenetres.append(FenetreContrainte(contrainte=contrainte, debut=depuis, fin=instant))

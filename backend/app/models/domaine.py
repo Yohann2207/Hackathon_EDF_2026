@@ -94,7 +94,7 @@ class Contrainte(ModeleDomaine):
     type: str
     gravite: str
     message: str
-    origine: Literal["regle", "topologie", "texte"]
+    origine: Literal["regle", "topologie", "texte", "secours"]
     regle_id: str | None = None
     lignes_declenchantes: list[str] = Field(default_factory=list)
     lignes: list[str] = Field(default_factory=list, description="Lignes concernées.")
@@ -118,11 +118,29 @@ class ConsommationPoste(ModeleDomaine):
     valeur_mw: float
 
 
+class BilanSecours(ModeleDomaine):
+    """Possibilité de secours d'un poste privé d'alimentation (ou qui le serait).
+
+    Compare la consommation de référence de la semaine à la puissance que les
+    moyens de secours peuvent reprendre pendant la saison.
+    """
+
+    poste_id: str
+    consommation_mw: float | None
+    reprise_mw: float | None
+    deficit_mw: float | None = Field(description="Consommation non reprise (0 si couverte).")
+    statut: Literal["couvert", "partiel", "aucun", "inconnu"]
+
+
 class RisqueN1(ModeleDomaine):
     """Ligne en service dont la perte couperait l'alimentation d'un ou plusieurs postes."""
 
     ligne_id: str
     postes_coupes: list[str]
+    bilans: list[BilanSecours] = Field(default_factory=list)
+    deficit_total_mw: float | None = Field(
+        default=None, description="Somme des déficits connus des postes coupés."
+    )
 
 
 class EtatReseau(ModeleDomaine):
@@ -139,6 +157,9 @@ class EtatReseau(ModeleDomaine):
     risques_n1: list[RisqueN1] = Field(
         default_factory=list,
         description="Lignes critiques : leur perte couperait des postes encore alimentés.",
+    )
+    secours: list[BilanSecours] = Field(
+        default_factory=list, description="Bilan de secours des postes hors tension."
     )
 
 
