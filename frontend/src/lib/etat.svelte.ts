@@ -26,6 +26,7 @@ import type {
   ConfigPublique,
   DiffReseau,
   EtatReseau,
+  FenetreContrainte,
   PeriodeEtat,
   Realimentation,
   Reseau,
@@ -57,6 +58,8 @@ export const app = $state({
   transits: null as TransitsReseau | null,
   evenements: [] as PeriodeEtat[],
   fenetreEvenements: null as { debut: string; fin: string } | null,
+  fenetresContraintes: [] as FenetreContrainte[],
+  fenetreContraintes: null as { debut: string; fin: string } | null,
   couches: {} as Record<string, boolean>,
   mode: 'exploration' as Mode,
   selection: null as Selection | null,
@@ -95,6 +98,9 @@ export const app = $state({
 
 let minuterie: ReturnType<typeof setTimeout> | undefined;
 let controleur: AbortController | null = null;
+let controleurFenetreContraintes: AbortController | null = null;
+let chargementFenetreContraintes: { debut: string; fin: string; promesse: Promise<void> } | null =
+  null;
 
 function dateCouverte(instant: string, config: ConfigPublique): boolean {
   const couverture = config.couverture_reference;
@@ -178,6 +184,8 @@ async function rafraichir(): Promise<void> {
       app.comparaison.etat2 = etat2;
     }
     await chargerEvenementsSiBesoin(t, signal);
+    await chargerContraintesSiBesoin(t);
+    if (signal.aborted) return;
     app.erreur = null;
   } catch (erreur) {
     if (signal.aborted) return;
@@ -204,9 +212,87 @@ async function chargerEvenementsSiBesoin(t: string, signal: AbortSignal): Promis
   app.fenetreEvenements = { debut, fin };
 }
 
+/** Charge les fenêtres annuelles en intervalles API de 28 jours, sans relancer sur chaque heure. */
+async function chargerContraintesSiBesoin(t: string): Promise<void> {
+  const annee = Number(t.slice(0, 4));
+  const debutAnnee = `${annee}-01-01T00:00`;
+  const finAnnee = `${annee + 1}-01-01T00:00`;
+  const fenetre = app.fenetreContraintes;
+  if (fenetre?.debut === debutAnnee && fenetre.fin === finAnnee) return;
+  if (
+    chargementFenetreContraintes?.debut === debutAnnee &&
+    chargementFenetreContraintes.fin === finAnnee
+  ) {
+    return chargementFenetreContraintes.promesse;
+  }
+
+  const intervalles: { debut: string; fin: string }[] = [];
+  let debut = debutAnnee;
+  while (debut < finAnnee) {
+    const prochain = decaler(debut, 24 * 28);
+    const fin = prochain < finAnnee ? prochain : finAnnee;
+    intervalles.push({ debut, fin });
+    debut = fin;
+  }
+  controleurFenetreContraintes?.abort();
+  const controleurChargement = new AbortController();
+  controleurFenetreContraintes = controleurChargement;
+  app.fenetresContraintes = [];
+  const promesse = (async () => {
+    try {
+      const resultats = await Promise.all(
+        intervalles.map(({ debut, fin }) =>
+          api.fenetresContraintes(debut, fin, controleurChargement.signal),
+        ),
+      );
+      if (controleurChargement.signal.aborted) return;
+
+      const fenetres = resultats
+        .flat()
+        .sort(
+          (a, b) =>
+            a.contrainte.id.localeCompare(b.contrainte.id) ||
+            a.debut.localeCompare(b.debut) ||
+            a.fin.localeCompare(b.fin),
+        );
+      const fusionnees: FenetreContrainte[] = [];
+      for (const actuelle of fenetres) {
+        const precedente = fusionnees.at(-1);
+        if (
+          precedente?.contrainte.id === actuelle.contrainte.id &&
+          precedente.contrainte.gravite === actuelle.contrainte.gravite &&
+          precedente.contrainte.message === actuelle.contrainte.message &&
+          precedente.fin.slice(0, 16) === actuelle.debut.slice(0, 16)
+        ) {
+          fusionnees[fusionnees.length - 1] = { ...precedente, fin: actuelle.fin };
+        } else {
+          fusionnees.push(actuelle);
+        }
+      }
+      fusionnees.sort((a, b) => a.debut.localeCompare(b.debut) || a.fin.localeCompare(b.fin));
+      app.fenetresContraintes = fusionnees;
+      app.fenetreContraintes = { debut: debutAnnee, fin: finAnnee };
+    } catch (erreur) {
+      if (!controleurChargement.signal.aborted) throw erreur;
+    }
+  })();
+  const chargement = { debut: debutAnnee, fin: finAnnee, promesse };
+  chargementFenetreContraintes = chargement;
+  try {
+    await promesse;
+  } finally {
+    if (chargementFenetreContraintes === chargement) chargementFenetreContraintes = null;
+  }
+}
+
 /** Oublie les événements chargés (après un import, par exemple). */
 export function invaliderEvenements(): void {
   app.fenetreEvenements = null;
+  controleurFenetreContraintes?.abort();
+  controleurFenetreContraintes = null;
+  chargementFenetreContraintes = null;
+  app.fenetreContraintes = null;
+  app.fenetresContraintes = [];
   planifierRafraichissement();
 }
 
