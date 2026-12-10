@@ -14,6 +14,7 @@ omis, la situation calculée est celle de **maintenant**.
 | `GET /api/reseau` | topologie, tracés schématiques et fond de carte éventuel |
 | `GET /api/etat?t=` | situation à `t` : état des lignes, contraintes, risques N-1, secours |
 | `GET /api/diff?t1=&t2=` | différences entre deux instants |
+| `POST /api/realimentation` | chemins pour réalimenter un poste hors tension (lignes à fermer, manœuvres, contraintes, surcharges) |
 | `POST /api/simulation` | situation à `t` après des mises hors service ou remises en service virtuelles |
 | `GET /api/transits?t=` | dernière mesure de transit de chaque ligne (validité configurable) |
 | `GET /api/evenements?debut=&fin=` | travaux et états spéciaux sur un intervalle (≤ 400 jours) |
@@ -93,6 +94,26 @@ Origines possibles d'une contrainte : `regle` (règle de `contraintes.yaml`), `t
 Réponse au même format que `/api/etat`, avec `"simulation": true` et `"source": "simulation"`
 pour les lignes concernées. Pour simuler la perte d'un **second ouvrage**, citez les deux
 lignes. Une ligne inconnue, ou citée dans les deux listes, renvoie une erreur `422`.
+
+### `POST /api/realimentation`
+
+```json
+{ "poste_id": "P04", "instant": "2026-12-10T10:00", "lignes_hors_service": ["L02", "L03"] }
+```
+
+Cherche comment remettre `poste_id` sous tension. Le scénario (`lignes_hors_service`,
+`lignes_en_service`, mêmes champs que `/api/simulation`) est facultatif : sans lui, la situation
+réelle à l'instant sert de départ. Réponse :
+
+* `statut` : `deja_alimente`, `chemin_trouve` ou `aucun_chemin` ;
+* `propositions` : jusqu'à `realimentation.propositions_max` chemins classés (la première est
+  recommandée : moins de manœuvres, puis moins de kilomètres). Chacune donne les `etapes`
+  (ligne, sens, `a_fermer`, charge estimée, capacité, `surcharge` : `ok`, `surcharge` ou
+  `inconnue`), les `lignes_a_fermer`, le nombre de `manoeuvres`, les `postes_realimentes`, la
+  `charge_reprise_mw` et les `contraintes` à respecter (`nouvelle` : apparue avec les manœuvres).
+
+Erreur `422` : poste ou ligne inconnus, scénario incohérent, date non couverte, ou aucune source
+d'énergie renseignée (l'analyse du réseau en dépend).
 
 ### `GET /api/diff?t1=2026-12-10T10:00&t2=2026-12-15T22:00`
 

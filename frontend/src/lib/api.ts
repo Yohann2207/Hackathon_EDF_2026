@@ -10,6 +10,7 @@ import type {
   EtatReseau,
   PeriodeEtat,
   RapportImport,
+  Realimentation,
   Reseau,
   SchemaPoste,
   TransitsReseau,
@@ -69,6 +70,10 @@ export interface RequeteSimulation {
   lignes_en_service: string[];
 }
 
+export interface RequeteRealimentation extends RequeteSimulation {
+  poste_id: string;
+}
+
 export const api = {
   config: () => obtenir<ConfigPublique>('/config'),
   reseau: () => obtenir<Reseau>('/reseau'),
@@ -90,6 +95,14 @@ export const api = {
       body: JSON.stringify(corps),
       signal,
     }).then((r) => lire<EtatReseau>(r)),
+
+  realimentation: (corps: RequeteRealimentation, signal?: AbortSignal) =>
+    fetch(url('/realimentation'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps),
+      signal,
+    }).then((r) => lire<Realimentation>(r)),
 
   importer: (type: TypeImport, fichier: File, jeton?: string) => {
     const donnees = new FormData();

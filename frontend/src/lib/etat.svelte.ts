@@ -13,6 +13,7 @@ import type {
   DiffReseau,
   EtatReseau,
   PeriodeEtat,
+  Realimentation,
   Reseau,
   TransitsReseau,
 } from './types';
@@ -55,6 +56,15 @@ export const app = $state({
   simulation: {
     horsService: [] as string[],
     enService: [] as string[],
+  },
+  /** Recherche d'un chemin de réalimentation (valable pour la situation affichée). */
+  realimentation: {
+    posteId: null as string | null,
+    resultat: null as Realimentation | null,
+    /** Index de la proposition affichée sur le schéma. */
+    choix: 0,
+    chargement: false,
+    erreur: null as string | null,
   },
   chargement: false,
   erreur: null as string | null,
@@ -99,6 +109,7 @@ export async function initialiser(): Promise<void> {
 
 /** Demande un rafraîchissement (regroupe les changements rapprochés). */
 export function planifierRafraichissement(): void {
+  effacerRealimentation(); // la situation change : le chemin trouvé n'est plus valable
   clearTimeout(minuterie);
   minuterie = setTimeout(() => void rafraichir(), DELAI_RAFRAICHISSEMENT_MS);
 }
@@ -200,4 +211,62 @@ export function reinitialiserSimulation(): void {
 export function changerMode(mode: Mode): void {
   app.mode = mode;
   app.selection = null;
+}
+
+/** Oublie le chemin de réalimentation affiché. */
+export function effacerRealimentation(): void {
+  controleurRealimentation?.abort();
+  Object.assign(app.realimentation, {
+    posteId: null,
+    resultat: null,
+    choix: 0,
+    chargement: false,
+    erreur: null,
+  });
+}
+
+let controleurRealimentation: AbortController | null = null;
+
+/**
+ * Cherche comment réalimenter un poste dans la situation affichée (réelle, ou simulée si
+ * un scénario est en cours). Le résultat remplace le précédent ; rien n'est enregistré.
+ */
+export async function chercherRealimentation(posteId: string): Promise<void> {
+  effacerRealimentation();
+  controleurRealimentation = new AbortController();
+  const { signal } = controleurRealimentation;
+  Object.assign(app.realimentation, { posteId, chargement: true });
+  try {
+    const resultat = await api.realimentation(
+      {
+        poste_id: posteId,
+        instant: app.instant,
+        lignes_hors_service: app.mode === 'simulation' ? [...app.simulation.horsService] : [],
+        lignes_en_service: app.mode === 'simulation' ? [...app.simulation.enService] : [],
+      },
+      signal,
+    );
+    if (!signal.aborted) app.realimentation.resultat = resultat;
+  } catch (erreur) {
+    if (!signal.aborted) app.realimentation.erreur = messageErreur(erreur);
+  } finally {
+    if (!signal.aborted) app.realimentation.chargement = false;
+  }
+}
+
+/**
+ * Applique les manœuvres d'une proposition au scénario de simulation : chaque ligne à fermer
+ * est remise en service (ou retirée de la liste des lignes simulées hors service).
+ */
+export function appliquerProposition(proposition: { lignes_a_fermer: string[] }): void {
+  if (app.mode !== 'simulation') {
+    reinitialiserSimulation(); // le chemin a été calculé sur la situation réelle
+    changerMode('simulation');
+  }
+  const { horsService, enService } = app.simulation;
+  for (const ligne of proposition.lignes_a_fermer) {
+    const position = horsService.indexOf(ligne);
+    if (position >= 0) horsService.splice(position, 1);
+    else if (!enService.includes(ligne)) enService.push(ligne);
+  }
 }

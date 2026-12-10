@@ -162,6 +162,69 @@ class EtatReseau(ModeleDomaine):
     )
 
 
+# =============================================================================
+# Réalimentation d'un poste
+# =============================================================================
+
+
+class EtapeChemin(ModeleDomaine):
+    """Ligne empruntée par un chemin de réalimentation, dans le sens de l'alimentation."""
+
+    ligne_id: str
+    depuis: str = Field(description="Poste du côté alimenté.")
+    vers: str = Field(description="Poste du côté à réalimenter.")
+    a_fermer: bool = Field(description="True si la ligne est hors service : manœuvre nécessaire.")
+    etat_actuel: str
+    longueur_km: float | None = None
+    transit_mw: float | None = Field(
+        default=None, description="Transit mesuré (valeur absolue), s'il est connu."
+    )
+    charge_estimee_mw: float | None = Field(
+        default=None,
+        description="Transit mesuré (s'il existe) + puissance reprise : charge estimée.",
+    )
+    capacite_mw: float | None = None
+    surcharge: Literal["ok", "surcharge", "inconnue"]
+
+
+class ContrainteChemin(ModeleDomaine):
+    """Contrainte à respecter en appliquant un chemin."""
+
+    contrainte: Contrainte
+    nouvelle: bool = Field(description="True si la contrainte n'existe pas avant les manœuvres.")
+
+
+class PropositionRealimentation(ModeleDomaine):
+    """Un chemin de réalimentation et son évaluation."""
+
+    rang: int = Field(description="1 = proposition recommandée.")
+    postes: list[str] = Field(description="Postes traversés, de la source au poste visé.")
+    source_id: str = Field(description="Poste déjà alimenté d'où part le chemin.")
+    etapes: list[EtapeChemin]
+    lignes_a_fermer: list[str]
+    manoeuvres: int
+    longueur_km: float
+    postes_realimentes: list[str] = Field(
+        description="Tous les postes qui retrouvent l'alimentation grâce aux manœuvres."
+    )
+    postes_restant_hors_tension: list[str]
+    charge_reprise_mw: float | None = Field(
+        description="Consommation (connue) des postes réalimentés."
+    )
+    contraintes: list[ContrainteChemin]
+    surcharges: list[str] = Field(description="Lignes du chemin dont la capacité est dépassée.")
+
+
+class Realimentation(ModeleDomaine):
+    """Résultat de la recherche d'un chemin de réalimentation pour un poste."""
+
+    instant: datetime
+    poste_id: str
+    simulation: bool = Field(description="True si le scénario de simulation a été appliqué.")
+    statut: Literal["deja_alimente", "chemin_trouve", "aucun_chemin"]
+    propositions: list[PropositionRealimentation] = Field(default_factory=list)
+
+
 class ChangementLigne(ModeleDomaine):
     """Ligne dont l'état ou l'annotation diffère entre deux instants."""
 

@@ -11,6 +11,7 @@
   import PanneauAlertes from './components/PanneauAlertes.svelte';
   import PanneauComparaison from './components/PanneauComparaison.svelte';
   import PanneauCouches from './components/PanneauCouches.svelte';
+  import PanneauRealimentation from './components/PanneauRealimentation.svelte';
   import PanneauSimulation from './components/PanneauSimulation.svelte';
   import PopupDetails from './components/PopupDetails.svelte';
   import Schema from './components/Schema.svelte';
@@ -51,6 +52,14 @@
         : [],
     ),
   );
+
+  // Lignes à mettre en évidence : modifiées (comparaison) ou composant le chemin de réalimentation.
+  const lignesEvidence = $derived.by(() => {
+    const proposition = app.realimentation.resultat?.propositions[app.realimentation.choix];
+    return proposition
+      ? new Set([...lignesModifiees, ...proposition.etapes.map((e) => e.ligne_id)])
+      : lignesModifiees;
+  });
 
   function surSelection(cible: Selection) {
     if (app.mode === 'simulation' && cible.type === 'ligne') {
@@ -115,7 +124,7 @@
               etat={app.etat}
               couches={app.couches}
               transits={app.transits}
-              lignesEnEvidence={lignesModifiees}
+              lignesEnEvidence={lignesEvidence}
               selection={app.selection}
               onselection={surSelection}
               bind:svg={svgPrincipal}
@@ -133,6 +142,7 @@
             {#if app.mode === 'simulation'}
               <PanneauSimulation />
             {/if}
+            <PanneauRealimentation />
             <PanneauAlertes />
           {/if}
         </aside>

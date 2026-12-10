@@ -19,6 +19,7 @@ deux situations, de simuler des consignations et de repérer les risques **N-1**
 | **Analyse N-1** : lignes critiques et postes qu'elles couperaient | `risques_n1` dans `/api/etat` |
 | **Simulation** : lignes mises hors service virtuellement, perte d'un second ouvrage | `POST /api/simulation` |
 | **Visualisation** : consommations par poste, mesures simulées par ligne et chronologie des événements | Onglet **Visualisation**, `GET /api/visualisation` |
+| **Réalimentation** : chemin automatique pour remettre un poste hors tension (lignes à fermer, manœuvres, contraintes, surcharges) | Panneau **Réalimentation**, `POST /api/realimentation` |
 | **Secours** : consommation du poste coupé comparée à sa capacité de reprise | `secours` dans `/api/etat` |
 | Sous-schéma unifilaire d'un poste | `GET /api/postes/{id}/schema` |
 | Transits, chronologie des travaux, fenêtres des contraintes d'une journée | `/api/transits`, `/api/evenements`… |

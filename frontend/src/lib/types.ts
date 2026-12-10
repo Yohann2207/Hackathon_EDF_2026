@@ -167,6 +167,49 @@ export interface EtatReseau {
   secours: BilanSecours[];
 }
 
+// --- Réalimentation (POST /api/realimentation) --------------------------------------------
+
+export interface EtapeChemin {
+  ligne_id: string;
+  depuis: string;
+  vers: string;
+  a_fermer: boolean;
+  etat_actuel: string;
+  longueur_km: number | null;
+  transit_mw: number | null;
+  charge_estimee_mw: number | null;
+  capacite_mw: number | null;
+  surcharge: 'ok' | 'surcharge' | 'inconnue';
+}
+
+export interface ContrainteChemin {
+  contrainte: Contrainte;
+  nouvelle: boolean;
+}
+
+export interface PropositionRealimentation {
+  rang: number;
+  postes: string[];
+  source_id: string;
+  etapes: EtapeChemin[];
+  lignes_a_fermer: string[];
+  manoeuvres: number;
+  longueur_km: number;
+  postes_realimentes: string[];
+  postes_restant_hors_tension: string[];
+  charge_reprise_mw: number | null;
+  contraintes: ContrainteChemin[];
+  surcharges: string[];
+}
+
+export interface Realimentation {
+  instant: string;
+  poste_id: string;
+  simulation: boolean;
+  statut: 'deja_alimente' | 'chemin_trouve' | 'aucun_chemin';
+  propositions: PropositionRealimentation[];
+}
+
 export interface ChangementLigne {
   ligne_id: string;
   avant: EtatLigne;

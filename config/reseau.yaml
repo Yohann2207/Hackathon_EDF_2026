@@ -34,12 +34,16 @@ types_postes:
 
 # Niveaux de tension : épaisseur du trait sur le schéma (en pixels).
 niveaux_tension:
+  # capacite_mw : capacité de transit par défaut des lignes (valeurs fictives), utilisée par la
+  # recherche de réalimentation pour détecter les surcharges.
   150:
     libelle: "150 kV"
     epaisseur: 5
+    capacite_mw: 200
   90:
     libelle: "90 kV"
     epaisseur: 3
+    capacite_mw: 60
 
 # Écart (en unités du schéma) entre deux lignes reliant les mêmes postes.
 ecart_lignes_paralleles: 14
