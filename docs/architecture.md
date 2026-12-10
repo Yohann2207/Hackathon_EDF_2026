@@ -35,6 +35,9 @@ flowchart LR
 - **Calcul côté serveur.** Le front affiche des résultats sans rien recalculer : tracés des
   lignes, disposition des sous-schémas, contraintes et risques arrivent tout faits. Le front et
   les exports dessinent donc exactement la même chose.
+- **Carte EDF.** À l’import, le contour GeoJSON et les coordonnées GPS du classeur sont
+  projetés dans le même repère. `/api/reseau` transmet le contour et les tracés à l’interface
+  SVG. Un poste sans coordonnées reste dans le graphe, avec ses liaisons.
 
 ## Organisation du code
 
@@ -71,6 +74,10 @@ sequenceDiagram
 La **simulation** (`POST /api/simulation`) suit le même chemin. Elle remplace seulement l'état
 des lignes citées avant l'analyse et n'enregistre rien. La **comparaison** (`GET /api/diff`)
 calcule deux situations puis leurs différences.
+
+Dans le profil issu du classeur EDF, la couverture de chaque feuille horaire remplace cette
+bascule temporelle. À un instant non couvert, la réponse d’état indique une temporalité
+inconnue et ne contient aucun état de ligne.
 
 ## Analyse N-1 (cœur du défi)
 

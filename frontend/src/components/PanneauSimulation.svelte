@@ -18,12 +18,18 @@
 
 <section>
   <h2>Simulation</h2>
-  <p class="discret">
-    Cliquez sur une ligne du schéma pour la mettre virtuellement hors service. Cliquez sur une
-    deuxième ligne pour simuler la perte d'un second ouvrage. Rien n'est enregistré.
-  </p>
+  {#if app.etat?.temporalite === null}
+    <p class="discret">Choisissez une date couverte pour appliquer un scénario.</p>
+  {:else}
+    <p class="discret">
+      Cliquez sur une ligne du schéma pour la mettre virtuellement hors service. Cliquez sur une
+      deuxième ligne pour simuler la perte d'un second ouvrage. Rien n'est enregistré.
+    </p>
+  {/if}
   {#if simulees.length === 0}
-    <p class="discret">Aucune ligne simulée : situation réelle.</p>
+    {#if app.etat?.temporalite}
+      <p class="discret">Aucune ligne simulée.</p>
+    {/if}
   {:else}
     <ul>
       {#each simulees as ligne (ligne.id)}

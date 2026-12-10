@@ -16,6 +16,17 @@ def comparer(avant: EtatReseau, apres: EtatReseau) -> DiffReseau:
     Les contraintes sont comparées par identifiant : une même règle déclenchée aux
     deux instants est « maintenue », même si sa cause a changé entre-temps.
     """
+    if avant.temporalite is None or apres.temporalite is None:
+        return DiffReseau(
+            t1=avant.instant,
+            t2=apres.instant,
+            donnees_disponibles=False,
+            changements=[],
+            contraintes_apparues=[],
+            contraintes_disparues=[],
+            nb_contraintes_maintenues=0,
+        )
+
     etats_avant = {etat.ligne_id: etat for etat in avant.lignes}
     changements: list[ChangementLigne] = []
     for etat_apres in apres.lignes:

@@ -22,7 +22,15 @@ from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
 
 #: Format des identifiants (postes, lignes, règles, couches…).
 MOTIF_IDENTIFIANT = r"^[A-Za-z0-9_.-]+$"
@@ -67,11 +75,28 @@ class ParametresBase(ModeleConfig):
         return _resoudre_depuis_racine(chemin, info)
 
 
+class PlageReference(ModeleConfig):
+    """Intervalle couvert par les relevés horaires, fin exclue."""
+
+    debut: datetime
+    fin: datetime
+
+    @model_validator(mode="after")
+    def _verifier_bornes(self) -> PlageReference:
+        if self.debut.tzinfo is not None or self.fin.tzinfo is not None or self.debut >= self.fin:
+            raise ValueError("indiquer une plage croissante en heure locale, sans fuseau")
+        return self
+
+
+CouvertureReference = dict[Literal["historique", "previsionnel"], list[PlageReference]]
+
+
 class ParametresTemps(ModeleConfig):
     """Fuseau horaire et horloge de l'application."""
 
     fuseau_horaire: str = "Europe/Paris"
     maintenant_fige: datetime | None = None
+    couverture_reference: CouvertureReference | None = None
 
     @field_validator("fuseau_horaire")
     @classmethod
@@ -173,8 +198,8 @@ class Poste(ModeleConfig):
     nom: str = Field(min_length=1)
     type: str
     tension_kv: int = Field(gt=0)
-    x: float
-    y: float
+    x: float | None = None
+    y: float | None = None
     etiquette: PositionEtiquette = "droite"
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
@@ -182,6 +207,12 @@ class Poste(ModeleConfig):
         default_factory=dict,
         description="Puissance que le secours peut reprendre si le poste perd son alimentation.",
     )
+
+    @model_validator(mode="after")
+    def _verifier_position(self) -> Poste:
+        if (self.x is None) != (self.y is None):
+            raise ValueError("renseigner x et y ensemble")
+        return self
 
 
 class Ligne(ModeleConfig):
@@ -213,6 +244,14 @@ class Transformateur(ModeleConfig):
     puissance_mva: float = Field(gt=0)
 
 
+class FondCarte(ModeleConfig):
+    """Polygones (anneaux) projetés dans le même repère que les postes."""
+
+    attribution: str
+    source: HttpUrl
+    polygones: list[list[list[tuple[float, float]]]] = Field(min_length=1)
+
+
 class ConfigReseau(ModeleConfig):
     """Contenu de ``reseau.yaml`` : topologie du réseau et catalogues associés."""
 
@@ -220,6 +259,7 @@ class ConfigReseau(ModeleConfig):
     types_postes: dict[str, TypePoste] = Field(min_length=1)
     niveaux_tension: dict[int, NiveauTension] = Field(min_length=1)
     ecart_lignes_paralleles: float = Field(default=14.0, gt=0)
+    fond_carte: FondCarte | None = None
     postes: list[Poste] = Field(min_length=1)
     lignes: list[Ligne]
     transformateurs: list[Transformateur] = Field(default_factory=list)
@@ -624,6 +664,12 @@ class ConfigReferenceEdf(ModeleConfig):
     tension_kv: int = Field(default=90, gt=0)
     etat_indisponible: str = "consignee"
     hauteur_schema: float = Field(default=1300.0, gt=0)
+    fond_geographique: Path | None = None
+
+    @field_validator("fond_geographique")
+    @classmethod
+    def _resoudre_fond(cls, chemin: Path | None, info: ValidationInfo) -> Path | None:
+        return _resoudre_depuis_racine(chemin, info) if chemin is not None else None
 
 
 class ConfigImports(ModeleConfig):

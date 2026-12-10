@@ -12,7 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from backend.app.models.config import Ligne, Poste, Transformateur
+from backend.app.models.config import FondCarte, Ligne, Poste, Transformateur
 
 
 class ModeleDomaine(BaseModel):
@@ -146,12 +146,13 @@ class EtatReseau(ModeleDomaine):
 
     instant: datetime
     maintenant: datetime
-    temporalite: SourcePeriode = Field(
-        description="historique si instant <= maintenant, sinon previsionnel."
+    temporalite: SourcePeriode | None = Field(
+        description="Source de la situation. Null si le classeur ne couvre pas cet instant."
     )
     simulation: bool = Field(default=False, description="True si des états ont été simulés.")
     lignes: list[EtatLigne]
     contraintes: list[Contrainte]
+    analyse_n1_disponible: bool = True
     risques_n1: list[RisqueN1] = Field(
         default_factory=list,
         description="Lignes critiques : leur perte couperait des postes encore alimentés.",
@@ -176,6 +177,7 @@ class DiffReseau(ModeleDomaine):
 
     t1: datetime
     t2: datetime
+    donnees_disponibles: bool = True
     changements: list[ChangementLigne]
     contraintes_apparues: list[Contrainte]
     contraintes_disparues: list[Contrainte]
@@ -219,7 +221,7 @@ class LigneTracee(Ligne):
     """Ligne de la configuration enrichie de son tracé calculé sur le schéma."""
 
     trace: list[tuple[float, float]] = Field(
-        description="Points du tracé (extrémités, coudes et décalage des lignes parallèles)."
+        description="Points du tracé schématique. Vide si une extrémité n'est pas positionnée."
     )
 
 
@@ -230,6 +232,7 @@ class Reseau(ModeleDomaine):
     postes: list[Poste]
     lignes: list[LigneTracee]
     transformateurs: list[Transformateur]
+    fond_carte: FondCarte | None = None
 
 
 # =============================================================================

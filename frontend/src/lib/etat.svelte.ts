@@ -63,15 +63,35 @@ export const app = $state({
 let minuterie: ReturnType<typeof setTimeout> | undefined;
 let controleur: AbortController | null = null;
 
-/** Chargement initial : paramètres d'affichage, topologie, puis situation à « maintenant ». */
+function dateCouverte(instant: string, config: ConfigPublique): boolean {
+  const couverture = config.couverture_reference;
+  return (
+    !couverture ||
+    Object.values(couverture).some((plages) =>
+      plages.some(({ debut, fin }) => debut.slice(0, 16) <= instant && instant < fin.slice(0, 16)),
+    )
+  );
+}
+
+/** Chargement initial à l'heure courante ou à une date couverte par le classeur. */
 export async function initialiser(): Promise<void> {
   try {
     const [config, reseau] = await Promise.all([api.config(), api.reseau()]);
     app.config = config;
     app.reseau = reseau;
     app.couches = Object.fromEntries(config.couches.map((c) => [c.id, c.visible_par_defaut]));
-    app.instant = heurePleine(config.maintenant);
-    app.comparaison.instant2 = decaler(app.instant, 24);
+    const maintenant = heurePleine(config.maintenant);
+    const historique = config.couverture_reference?.historique?.at(-1);
+    const previsionnel = config.couverture_reference?.previsionnel?.[0];
+    app.instant = dateCouverte(maintenant, config)
+      ? maintenant
+      : historique
+        ? decaler(historique.fin, -1)
+        : (previsionnel?.debut.slice(0, 16) ?? maintenant);
+    const lendemain = decaler(app.instant, 24);
+    app.comparaison.instant2 = dateCouverte(lendemain, config)
+      ? lendemain
+      : (previsionnel?.debut.slice(0, 16) ?? app.instant);
   } catch (erreur) {
     app.erreur = messageErreur(erreur);
   }
@@ -89,10 +109,14 @@ async function rafraichir(): Promise<void> {
   controleur = new AbortController();
   const { signal } = controleur;
   const t = app.instant;
+  if (app.etat?.instant.slice(0, 16) !== t) {
+    app.etat = null;
+    app.transits = null;
+  }
   app.chargement = true;
   try {
     app.etat =
-      app.mode === 'simulation'
+      app.mode === 'simulation' && dateCouverte(t, app.config)
         ? await api.simulation(
             {
               instant: t,
@@ -158,7 +182,9 @@ export function basculerLigneSimulee(ligneId: string): void {
     }
   }
   const etat = app.etat?.lignes.find((l) => l.ligne_id === ligneId);
-  (etat && !etat.en_service ? enService : horsService).push(ligneId);
+  if (etat && app.etat?.instant.slice(0, 16) === app.instant) {
+    (etat.en_service ? horsService : enService).push(ligneId);
+  }
 }
 
 /** Vide le scénario de simulation. */

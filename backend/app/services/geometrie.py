@@ -41,6 +41,8 @@ def tracer_lignes(reseau: ConfigReseau) -> dict[str, list[Point]]:
 
 def _tracer(ligne: Ligne, postes: dict[str, Poste], decalage: float) -> list[Point]:
     depart, arrivee = postes[ligne.poste_a], postes[ligne.poste_b]
+    if depart.x is None or depart.y is None or arrivee.x is None or arrivee.y is None:
+        return []
     a, b = (depart.x, depart.y), (arrivee.x, arrivee.y)
     if decalage == 0:
         return [a, *ligne.via, b]

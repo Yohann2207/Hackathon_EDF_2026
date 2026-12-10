@@ -17,7 +17,7 @@ from datetime import datetime
 from backend.app.db import depot
 from backend.app.models.config import ConfigEtats, Configuration
 from backend.app.models.domaine import EtatLigne, EtatReseau, Source
-from backend.app.services.etat import composer_etat_reseau, etats_lus_en_base
+from backend.app.services.etat import composer_etat_reseau, etats_lus_en_base, source_observee
 from backend.app.services.secours import contexte_secours
 
 ANNOTATION_HORS_SERVICE = "Mise hors service simulée"
@@ -80,6 +80,8 @@ def simuler(
     Raises:
         ErreurSimulation: scénario incohérent.
     """
+    if source_observee(instant, maintenant, configuration) is None:
+        raise ErreurSimulation("Aucune donnée d'état à cet instant.")
     reels = etats_lus_en_base(connexion, configuration, instant, maintenant)
     simules = appliquer_scenario(
         reels, configuration, hors_service=hors_service, en_service=en_service

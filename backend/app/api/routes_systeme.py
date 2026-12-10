@@ -42,6 +42,7 @@ def configuration_publique(
         types_contraintes=configuration.contraintes.types,
         periodes=PlageDonnees(debut=debut_periodes, fin=fin_periodes),
         transits=PlageDonnees(debut=debut_transits, fin=fin_transits),
+        couverture_reference=configuration.application.temps.couverture_reference,
     )
 
 

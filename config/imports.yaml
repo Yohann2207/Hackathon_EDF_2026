@@ -120,3 +120,5 @@ reference_edf:
   etat_indisponible: consignee
   # Hauteur du schéma (unités SVG) sur laquelle sont projetées les coordonnées GPS.
   hauteur_schema: 1300
+  # Contour public, projeté dans le même repère que les positions du classeur.
+  fond_geographique: config/geographie/corse.geojson

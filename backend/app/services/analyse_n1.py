@@ -48,6 +48,8 @@ def analyser_n1(etat_par_ligne: Mapping[str, EtatLigne], reseau: ConfigReseau) -
     """Analyse N-1 : une ligne absente de ``etat_par_ligne`` est considérée en service."""
     postes = [poste.id for poste in reseau.postes]
     sources = reseau.ids_sources
+    if not sources:
+        return AnalyseN1(frozenset(), frozenset(), {})
     toutes = [Arete(ligne.id, ligne.poste_a, ligne.poste_b) for ligne in reseau.lignes]
     en_service = [
         arete

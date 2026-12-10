@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from backend.app.models.config import (
     Couche,
+    CouvertureReference,
     DefinitionEtat,
     Gravite,
     NiveauTension,
@@ -55,6 +56,7 @@ class ConfigPublique(ModeleDomaine):
     types_contraintes: dict[str, TypeContrainte]
     periodes: PlageDonnees
     transits: PlageDonnees
+    couverture_reference: CouvertureReference | None = None
 
 
 class RequeteSimulation(BaseModel):

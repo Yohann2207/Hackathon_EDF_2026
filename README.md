@@ -79,6 +79,9 @@ importé et toutes ses erreurs sont listées, ligne par ligne.
 
 ### Utiliser le classeur de référence EDF
 
+Extrayez le fichier `reseau_et_contraintes_reference.xlsx` du ZIP EDF. L’import crée
+la configuration et la base dans `prive/reference_edf/`, ignoré par git.
+
 ```bash
 python scripts/importer_reference_edf.py chemin/vers/reseau_et_contraintes_reference.xlsx
 # bash :
@@ -87,9 +90,17 @@ HTB_CONFIG_DIR=prive/reference_edf/config uvicorn backend.app.main:app --reload
 $env:HTB_CONFIG_DIR="prive/reference_edf/config"; uvicorn backend.app.main:app --reload
 ```
 
-Le classeur ne dit pas quels postes sont des **sources** (centrales, interconnexion). Par
-défaut, les postes absents de la matrice des consommations sont considérés comme sources : c'est
-une hypothèse à valider avec EDF. Pour fixer la liste explicitement : `--sources Poste21,Poste45`.
+Le fond de carte utilise le contour **IGN Admin Express**, diffusé par data.gouv.fr en version
+2026 généralisée à 100 m. Les postes sont projetés à partir des coordonnées du classeur. Les
+liaisons sont schématiques. Un ouvrage sans coordonnées reste consultable dans la topologie,
+sans tracé sur la carte. Le contour est inclus dans les exports SVG et PNG du navigateur.
+[Source et licence du contour](https://www.data.gouv.fr/datasets/contours-administratifs).
+
+La frise distingue les disponibilités historiques de **2025** et les prévisions de **2027**.
+En dehors des plages renseignées, la carte affiche la topologie avec des états inconnus. Le
+classeur ne liste pas les sources d’alimentation. Pour activer l’analyse N-1, ajoutez à la commande
+d’import `--sources` suivi des identifiants confirmés, séparés par des virgules. L’option
+`--sources auto` utilise une hypothèse basée sur la matrice des consommations.
 
 ## Tests et qualité
 

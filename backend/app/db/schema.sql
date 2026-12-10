@@ -14,8 +14,8 @@ CREATE TABLE IF NOT EXISTS postes (
     nom         TEXT NOT NULL,
     type        TEXT NOT NULL,
     tension_kv  INTEGER NOT NULL,
-    x           REAL NOT NULL,
-    y           REAL NOT NULL
+    x           REAL,
+    y           REAL
 );
 
 CREATE TABLE IF NOT EXISTS lignes (

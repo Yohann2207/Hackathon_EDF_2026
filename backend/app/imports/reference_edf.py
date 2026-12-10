@@ -9,8 +9,8 @@ Feuille                     Conversion
 postes                      postes du schéma (coordonnées GPS projetées en x, y)
 lignes                      lignes « PosteA-PosteB » ; un suffixe _A/_B distingue deux circuits
 lignes_dispo_histo          disponibilité horaire (1/0) → périodes historiques indisponibles
-evenements_prev             indisponibilités prévues → périodes prévisionnelles
-lignes_dispo_prev           contrôle de cohérence avec les événements prévus
+evenements_prev             dates et références des événements prévus
+lignes_dispo_prev           disponibilité horaire (1/0) → périodes prévisionnelles
 lignes_puissance_histo      puissance horaire (MW) → transits
 contraintes_texte           textes de contraintes par ligne
 contrainte_postes_antenne   consommations hebdomadaires et capacités de reprise hiver / été
@@ -21,8 +21,8 @@ Conventions observées dans le classeur :
 * tables horaires « larges » : une colonne d'horodatages, puis une colonne par ligne ;
 * une disponibilité inférieure à 0,5 signifie « indisponible » ;
 * un événement « 08:00 → 17:00 » marque indisponibles les créneaux horaires de 08:00
-  à 17:00 **inclus** ; la période importée est [08:00, 17:00[ (heures de chantier) et
-  le contrôle de cohérence tient compte de cette convention.
+  à 17:00 **inclus**. La période horaire se termine donc à 18:00, tandis que
+  l'annotation conserve l'heure de fin annoncée de l'événement.
 """
 
 from __future__ import annotations
@@ -33,10 +33,17 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
+from backend.app.imports.cartographie import Point, Projection, lire_contour
 from backend.app.imports.conversion import detecter_chevauchements
 from backend.app.imports.lecteurs import ErreurImport
 from backend.app.imports.xlsx import Classeur, Valeur, date_excel
-from backend.app.models.config import ConfigReferenceEdf, ConfigReseau
+from backend.app.models.config import (
+    ConfigReferenceEdf,
+    ConfigReseau,
+    CouvertureReference,
+    FondCarte,
+    PlageReference,
+)
 from backend.app.models.domaine import (
     ConsommationPoste,
     ContrainteTexte,
@@ -49,7 +56,7 @@ PAS_HORAIRE = timedelta(hours=1)
 SEUIL_DISPONIBLE = 0.5
 RAYON_TERRE_KM = 6371.0
 MARGE_SCHEMA = 60.0
-DECALAGE_POSTE_SANS_COORDONNEES = 45.0
+MesuresHoraires = list[tuple[datetime, list[Valeur]]]
 
 
 @dataclass(frozen=True)
@@ -82,6 +89,7 @@ class DonneesReference:
     contraintes_texte: list[ContrainteTexte]
     consommations: list[ConsommationPoste]
     reprises: dict[str, dict[str, float]]
+    couverture: CouvertureReference
     avertissements: list[str] = field(default_factory=list)
 
 
@@ -114,6 +122,20 @@ def _nombre(valeur: Valeur) -> float | None:
 def _est_indisponible(valeur: Valeur) -> bool:
     nombre = _nombre(valeur)
     return nombre is not None and nombre < SEUIL_DISPONIBLE
+
+
+def _plages_couvertes(mesures: MesuresHoraires, nombre_lignes: int) -> list[PlageReference]:
+    """Rassemble les heures où la disponibilité de toutes les lignes est renseignée."""
+    bornes: list[tuple[datetime, datetime]] = []
+    for instant, valeurs in mesures:
+        if len(valeurs) != nombre_lignes or not all(_nombre(v) in (0, 1) for v in valeurs):
+            continue
+        fin = instant + PAS_HORAIRE
+        if bornes and bornes[-1][1] == instant:
+            bornes[-1] = (bornes[-1][0], fin)
+        else:
+            bornes.append((instant, fin))
+    return [PlageReference(debut=debut, fin=fin) for debut, fin in bornes]
 
 
 def distance_km(a: PosteReference, b: PosteReference) -> float | None:
@@ -189,7 +211,7 @@ class LecteurReference:
             raise ErreurImport(f"Feuille « {feuille} » vide.")
         return table
 
-    def _table_large(self, feuille: str) -> tuple[list[str], list[tuple[datetime, list[Valeur]]]]:
+    def _table_large(self, feuille: str) -> tuple[list[str], MesuresHoraires]:
         """Table horaire « large » : (identifiants des lignes, [(horodatage, valeurs)])."""
         table = self._table(feuille)
         lignes = [self._ligne(_texte(v)) for v in table[0][1:]]
@@ -230,16 +252,23 @@ class LecteurReference:
             if _texte(_cellule(ligne, rang_nom))
         ]
 
-    def periodes_indisponibilite(self, feuille: str, source: Source) -> list[PeriodeEtat]:
+    def periodes_indisponibilite(
+        self, lignes: Sequence[str], mesures: MesuresHoraires, source: Source
+    ) -> list[PeriodeEtat]:
         """Disponibilité horaire → une période par suite d'heures indisponibles."""
-        lignes, mesures = self._table_large(feuille)
         if not mesures:
             return []
         fin_des_donnees = mesures[-1][0] + PAS_HORAIRE
         periodes: list[PeriodeEtat] = []
         for rang, ligne_id in enumerate(lignes):
             debut: datetime | None = None
+            creneau_suivant = mesures[0][0]
             for instant, valeurs in mesures:
+                # Deux heures séparées par une lacune appartiennent à deux périodes.
+                if debut is not None and instant != creneau_suivant:
+                    periodes.append(self._periode_horaire(ligne_id, debut, creneau_suivant, source))
+                    debut = None
+                creneau_suivant = instant + PAS_HORAIRE
                 indisponible = _est_indisponible(_cellule(valeurs, rang))
                 if indisponible and debut is None:
                     debut = instant
@@ -306,9 +335,14 @@ class LecteurReference:
             )
         return periodes
 
-    def verifier_coherence(self, evenements: Sequence[PeriodeEtat], feuille: str) -> list[str]:
+    def verifier_coherence(
+        self,
+        evenements: Sequence[PeriodeEtat],
+        feuille: str,
+        lignes: Sequence[str],
+        mesures: MesuresHoraires,
+    ) -> list[str]:
         """Compare les événements prévus à la disponibilité horaire prévue, dans les deux sens."""
-        lignes, mesures = self._table_large(feuille)
         rang_ligne = {ligne: rang for rang, ligne in enumerate(lignes)}
         constats: list[str] = []
 
@@ -435,21 +469,48 @@ class LecteurReference:
                         f"« {feuilles.postes} » : ajouté sans coordonnées."
                     )
 
-        previsionnel = self.evenements_prevus()
-        self.avertissements += self.verifier_coherence(previsionnel, feuilles.disponibilite_prevue)
-        self.avertissements += detecter_chevauchements(previsionnel)
+        evenements = self.evenements_prevus()
+        lignes_prev, mesures_prev = self._table_large(feuilles.disponibilite_prevue)
+        self.avertissements += self.verifier_coherence(
+            evenements, feuilles.disponibilite_prevue, lignes_prev, mesures_prev
+        )
+        self.avertissements += detecter_chevauchements(evenements)
+        par_creneau = {
+            (p.ligne_id, p.debut, p.fin + PAS_HORAIRE): p for p in evenements if p.fin is not None
+        }
+        previsionnel = self.periodes_indisponibilite(lignes_prev, mesures_prev, Source.PREVISIONNEL)
+        for rang, periode in enumerate(previsionnel):
+            creneau = (periode.ligne_id, periode.debut, periode.fin)
+            evenement = par_creneau.get(creneau)
+            if evenement is not None and evenement.fin is not None:
+                previsionnel[rang] = periode.model_copy(
+                    update={
+                        "reference": evenement.reference,
+                        "annotation": (
+                            f"{periode.annotation} · fin annoncée à {evenement.fin:%H:%M}"
+                        ),
+                    }
+                )
         consommations, reprises = self.consommations()
+        lignes_histo, mesures_histo = self._table_large(feuilles.disponibilite_historique)
+        noms_lignes = {ligne.nom for ligne in lignes}
+        couverture: CouvertureReference = {"historique": [], "previsionnel": []}
+        if len(lignes_histo) == len(noms_lignes) and set(lignes_histo) == noms_lignes:
+            couverture["historique"] = _plages_couvertes(mesures_histo, len(noms_lignes))
+        if len(lignes_prev) == len(noms_lignes) and set(lignes_prev) == noms_lignes:
+            couverture["previsionnel"] = _plages_couvertes(mesures_prev, len(noms_lignes))
         return DonneesReference(
             postes=postes,
             lignes=lignes,
             historique=self.periodes_indisponibilite(
-                feuilles.disponibilite_historique, Source.HISTORIQUE
+                lignes_histo, mesures_histo, Source.HISTORIQUE
             ),
             previsionnel=previsionnel,
             transits=self.transits(),
             contraintes_texte=self.contraintes_texte(),
             consommations=consommations,
             reprises=reprises,
+            couverture=couverture,
             avertissements=self.avertissements,
         )
 
@@ -468,24 +529,36 @@ def lire_reference(
 # =============================================================================
 
 
-def projeter(postes: Sequence[PosteReference], hauteur: float) -> dict[str, tuple[float, float]]:
-    """Projection équirectangulaire des coordonnées GPS sur le schéma (y vers le bas)."""
-    situes = [p for p in postes if p.latitude is not None and p.longitude is not None]
-    if not situes:
-        return {}
-    latitudes = [p.latitude for p in situes if p.latitude is not None]
-    longitudes = [p.longitude for p in situes if p.longitude is not None]
-    lat_min, lat_max, lon_min = min(latitudes), max(latitudes), min(longitudes)
-    echelle = hauteur / ((lat_max - lat_min) or 1.0)
-    correction = math.cos(math.radians((lat_min + lat_max) / 2))
-    return {
-        p.nom: (
-            round(MARGE_SCHEMA + (p.longitude - lon_min) * correction * echelle, 1),
-            round(MARGE_SCHEMA + (lat_max - p.latitude) * echelle, 1),
-        )
-        for p in situes
+def projeter(
+    postes: Sequence[PosteReference], parametres: ConfigReferenceEdf
+) -> tuple[dict[str, Point], FondCarte | None]:
+    """Projette ensemble les postes renseignés et le contour, dans un seul repère."""
+    gps = {
+        p.nom: (p.longitude, p.latitude)
+        for p in postes
         if p.latitude is not None and p.longitude is not None
     }
+    contour = lire_contour(parametres.fond_geographique) if parametres.fond_geographique else None
+    points = list(gps.values())
+    if contour is not None:
+        points.extend(
+            point for polygone in contour.polygones for anneau in polygone for point in anneau
+        )
+    if not points:
+        return {}, None
+    projection = Projection.cadrer(points, parametres.hauteur_schema, MARGE_SCHEMA)
+    positions = {nom: projection.projeter(*point) for nom, point in gps.items()}
+    if contour is None:
+        return positions, None
+    fond = FondCarte(
+        attribution=contour.attribution,
+        source=contour.source,
+        polygones=[
+            [[projection.projeter(*point) for point in anneau] for anneau in polygone]
+            for polygone in contour.polygones
+        ],
+    )
+    return positions, fond
 
 
 def deviner_sources(donnees: DonneesReference) -> list[str]:
@@ -509,15 +582,9 @@ def construire_reseau(
     """Contenu d'un reseau.yaml décrivant le réseau du classeur.
 
     Les catalogues (types de postes, niveaux de tension) sont repris de ``modele``.
-    Un poste sans coordonnées est placé à côté de son premier voisin.
+    Les postes sans position GPS restent présents dans la topologie.
     """
-    positions = projeter(donnees.postes, parametres.hauteur_schema)
-    decalage = DECALAGE_POSTE_SANS_COORDONNEES
-    for ligne in donnees.lignes:  # postes sans coordonnées : à côté d'un voisin situé
-        for poste, voisin in ((ligne.poste_a, ligne.poste_b), (ligne.poste_b, ligne.poste_a)):
-            if poste not in positions and voisin in positions:
-                x, y = positions[voisin]
-                positions[poste] = (x + decalage, y + decalage)
+    positions, fond = projeter(donnees.postes, parametres)
     milieu_x = statistics.median(x for x, _ in positions.values()) if positions else 0.0
     consommateurs = {c.poste_id for c in donnees.consommations}
     par_nom = {poste.nom: poste for poste in donnees.postes}
@@ -529,18 +596,21 @@ def construire_reseau(
 
     postes = []
     for poste in donnees.postes:
-        x, y = positions.get(poste.nom, (MARGE_SCHEMA, MARGE_SCHEMA))
         description: dict[str, object] = {
             "id": poste.nom,
             "nom": poste.nom,
             "type": type_poste(poste.nom),
             "tension_kv": parametres.tension_kv,
-            "x": x,
-            "y": y,
-            "etiquette": "gauche" if x < milieu_x else "droite",
         }
-        if poste.latitude is not None and poste.longitude is not None:
-            description |= {"latitude": poste.latitude, "longitude": poste.longitude}
+        if poste.nom in positions:
+            x, y = positions[poste.nom]
+            description |= {
+                "x": x,
+                "y": y,
+                "latitude": poste.latitude,
+                "longitude": poste.longitude,
+                "etiquette": "gauche" if x < milieu_x else "droite",
+            }
         if reprise := donnees.reprises.get(poste.nom):
             description["reprise_mw"] = reprise
         postes.append(description)
@@ -567,6 +637,7 @@ def construire_reseau(
         "types_postes": {cle: t.model_dump() for cle, t in modele.types_postes.items()},
         "niveaux_tension": niveaux,
         "ecart_lignes_paralleles": modele.ecart_lignes_paralleles,
+        "fond_carte": fond.model_dump(mode="json") if fond is not None else None,
         "postes": postes,
         "lignes": lignes,
         "transformateurs": [],

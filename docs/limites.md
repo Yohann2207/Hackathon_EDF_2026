@@ -16,8 +16,8 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
 - **Secours** : comparaison simple de la consommation de la semaine à une capacité de reprise
   saisonnière, sans tenir compte de l'heure (pointe), du découpage de la charge ni des manœuvres
   HTA.
-- **Sources du classeur EDF** : elles ne figurent pas dans les données et sont déduites par
-  hypothèse, à faire valider par EDF.
+- **Sources d’alimentation** : le classeur omet cette liste. L’analyse N-1 exige de la
+  renseigner à l’import.
 
 ## Temps
 
@@ -25,7 +25,8 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
   de l'automne est ambiguë.
 - **L'historique fait foi jusqu'à « maintenant », le prévisionnel ensuite.** Une indisponibilité
   en cours dans l'historique n'est donc pas prolongée dans le futur si le programme de travaux
-  ne la mentionne pas.
+  ne la mentionne pas. Pour le classeur EDF, les plages des feuilles horaires désignent la
+  source à chaque instant. Les dates sans couverture affichent des états inconnus.
 - Résolution : la seconde pour les états, l'heure pour la frise et les transits.
 
 ## Données et imports
@@ -42,8 +43,8 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
   il n'a **pas de tests automatisés** (composants ou parcours dans un navigateur). Son
   comportement dans un navigateur (zoom, frise, simulation, fenêtres de détail) est à
   vérifier à la main avant la démonstration.
-- Le fond de carte est une silhouette calculée autour des postes, pas un vrai contour
-  géographique. Intégrer le contour de la Corse issu de l'open data est une piste.
+- Le classeur fournit les coordonnées des postes et les extrémités des liaisons. La carte
+  trace les connexions sous forme schématique. Une liaison a une extrémité sans coordonnées.
 - Format écran d'ordinateur uniquement : pas de version mobile, pas de mode sombre, pas
   d'usage hors connexion.
 - Le rapport Word est limité à 8 sous-schémas de postes ; pas de version PowerPoint ni HTML.

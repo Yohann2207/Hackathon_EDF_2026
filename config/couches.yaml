@@ -37,5 +37,5 @@ couches:
 
   - id: fond
     libelle: Fond de carte
-    description: Silhouette du territoire desservi (à remplacer par un contour open data).
+    description: Contour de la Corse avec le classeur EDF, silhouette avec le jeu de démonstration.
     visible_par_defaut: true

@@ -8,18 +8,22 @@
   import { select } from 'd3-selection';
   import { zoom, type D3ZoomEvent } from 'd3-zoom';
   import {
+    anneauSvg,
     cadre,
     cheminSymbole,
+    estPositionne,
     etiquette,
+    etiquettesCarte,
     milieuOriente,
     pointsSvg,
     silhouette,
+    type PostePositionne,
   } from '../lib/geometrie';
   import type {
     ConfigPublique,
     EtatReseau,
     LigneTracee,
-    Poste,
+    Point,
     Reseau,
     TransitsReseau,
   } from '../lib/types';
@@ -49,7 +53,7 @@
     transits = null,
     lignesEnEvidence = new Set<string>(),
     selection = null,
-    titre = 'Schéma du réseau',
+    titre,
     svg = $bindable(),
     onselection,
   }: Props = $props();
@@ -58,11 +62,19 @@
   const COULEUR_RISQUE = '#fbb315';
   const COULEUR_SELECTION = '#1f5fae';
   const RAYON_POSTE = 9;
+  const TAILLE_NOM_GEOGRAPHIQUE = 18;
 
   let transformation = $state('');
 
-  const vue = $derived(cadre(reseau.postes));
-  const contour = $derived(silhouette(reseau.postes));
+  const postes = $derived(reseau.postes.filter(estPositionne));
+  const lignes = $derived(reseau.lignes.filter((ligne) => ligne.trace.length >= 2));
+  const fond = $derived(reseau.fond_carte);
+  const vue = $derived(
+    cadre([...postes.map(({ x, y }): Point => [x, y]), ...(fond?.polygones.flat(2) ?? [])]),
+  );
+  const polygones = $derived(fond?.polygones.map((p) => p.map(anneauSvg).join(' ')) ?? []);
+  const contour = $derived(fond ? '' : silhouette(postes));
+  const etiquettes = $derived(fond ? etiquettesCarte(postes, TAILLE_NOM_GEOGRAPHIQUE) : null);
   const etatParLigne = $derived(new Map((etat?.lignes ?? []).map((e) => [e.ligne_id, e])));
   const transitParLigne = $derived(
     new Map((transits?.transits ?? []).map((t) => [t.ligne_id, t.valeur_mw])),
@@ -96,13 +108,13 @@
   }
 
   function styleLigne(ligne: LigneTracee) {
-    const nomEtat = etatParLigne.get(ligne.id)?.etat ?? config.etat_par_defaut;
-    const definition = config.etats[nomEtat] ?? config.etats[config.etat_par_defaut];
+    const nomEtat = etatParLigne.get(ligne.id)?.etat;
+    const definition = nomEtat ? config.etats[nomEtat] : undefined;
     return {
-      couleur: definition.style.couleur,
-      pointilles: definition.style.pointilles ?? undefined,
+      couleur: definition?.style.couleur ?? '#697884',
+      pointilles: definition ? (definition.style.pointilles ?? undefined) : '3 6',
       epaisseur: config.niveaux_tension[String(ligne.tension_kv)]?.epaisseur ?? 3,
-      libelle: definition.libelle,
+      libelle: definition?.libelle ?? 'État non renseigné',
     };
   }
 
@@ -111,7 +123,7 @@
     return (gravite && config.gravites[gravite]?.couleur) || '#ffffff';
   }
 
-  function positionTransformateurs(poste: Poste) {
+  function positionTransformateurs(poste: PostePositionne) {
     const position = etiquette(poste);
     return { ...position, y: poste.etiquette === 'haut' ? position.y - 15 : position.y + 15 };
   }
@@ -158,14 +170,27 @@
 <svg
   bind:this={svg}
   class="schema"
+  style:background={fond && couches.fond ? '#edf5fa' : '#fbfbfc'}
   viewBox="{vue.x} {vue.y} {vue.largeur} {vue.hauteur}"
   role="img"
-  aria-label={titre}
+  aria-label={titre ?? (fond ? 'Carte du réseau HTB en Corse' : 'Schéma du réseau')}
   font-family="system-ui, -apple-system, 'Segoe UI', sans-serif"
 >
-  <rect x={vue.x} y={vue.y} width={vue.largeur} height={vue.hauteur} fill="#fbfbfc" />
+  <rect
+    x={vue.x}
+    y={vue.y}
+    width={vue.largeur}
+    height={vue.hauteur}
+    fill={fond && couches.fond ? '#edf5fa' : '#fbfbfc'}
+  />
   <g data-zoom transform={transformation}>
-    {#if couches.fond && contour}
+    {#if couches.fond && fond}
+      <g aria-hidden="true" pointer-events="none">
+        {#each polygones as d (d)}
+          <path {d} fill="#f3f5eb" fill-rule="evenodd" stroke="#90a5a9" stroke-width="1.5" />
+        {/each}
+      </g>
+    {:else if couches.fond && contour}
       <path
         d={contour}
         fill="#eef2ea"
@@ -176,7 +201,7 @@
     {/if}
 
     {#if couches.risques}
-      {#each reseau.lignes as ligne (ligne.id)}
+      {#each lignes as ligne (ligne.id)}
         {#if lignesCritiques.has(ligne.id)}
           <polyline
             points={pointsSvg(ligne.trace)}
@@ -192,7 +217,7 @@
     {/if}
 
     {#if couches.lignes}
-      {#each reseau.lignes as ligne (ligne.id)}
+      {#each lignes as ligne (ligne.id)}
         {@const style = styleLigne(ligne)}
         {@const points = pointsSvg(ligne.trace)}
         <g
@@ -241,7 +266,7 @@
     {/if}
 
     {#if couches.transits}
-      {#each reseau.lignes as ligne (ligne.id)}
+      {#each lignes as ligne (ligne.id)}
         {@const valeur = transitParLigne.get(ligne.id)}
         {#if valeur !== undefined && Math.abs(valeur) >= 0.05}
           {@const milieu = milieuOriente(ligne.trace)}
@@ -269,7 +294,7 @@
     {/if}
 
     {#if couches.postes}
-      {#each reseau.postes as poste (poste.id)}
+      {#each postes as poste (poste.id)}
         {@const type = config.types_postes[poste.type]}
         <g
           class="poste"
@@ -295,13 +320,13 @@
     {/if}
 
     {#if couches.noms}
-      {#each reseau.postes as poste (poste.id)}
-        {@const position = etiquette(poste)}
+      {#each postes as poste (poste.id)}
+        {@const position = etiquettes?.get(poste.id) ?? etiquette(poste)}
         <text
           x={position.x}
           y={position.y}
           text-anchor={position.ancre}
-          font-size="13"
+          font-size={fond ? TAILLE_NOM_GEOGRAPHIQUE : 13}
           font-weight="600"
           fill="#191919"
           stroke="#ffffff"
@@ -313,7 +338,7 @@
     {/if}
 
     {#if couches.transformateurs}
-      {#each reseau.postes as poste (poste.id)}
+      {#each postes as poste (poste.id)}
         {@const cumul = transformateursParPoste[poste.id]}
         {#if cumul}
           {@const position = positionTransformateurs(poste)}
@@ -332,6 +357,17 @@
       {/each}
     {/if}
   </g>
+  {#if fond && couches.fond}
+    <a href={fond.source} target="_blank" rel="noopener noreferrer">
+      <text
+        x={vue.x + vue.largeur - 12}
+        y={vue.y + vue.hauteur - 12}
+        text-anchor="end"
+        font-size="17"
+        fill="#355562">{fond.attribution}</text
+      >
+    </a>
+  {/if}
 </svg>
 
 <style>

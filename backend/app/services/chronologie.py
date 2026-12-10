@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from backend.app.db import depot
 from backend.app.models.config import Configuration
 from backend.app.models.domaine import Contrainte, FenetreContrainte, PeriodeEtat, Source
-from backend.app.services.etat import composer_etat_reseau, etat_a
+from backend.app.services.etat import composer_etat_reseau, etats_pour_configuration
 from backend.app.services.secours import contexte_secours
 
 #: Résolution temporelle de l'application (les dates sont stockées à la seconde).
@@ -55,10 +55,11 @@ def evenements_entre(
     consignation commencée la veille garde sa vraie date de début.
     """
     evenements = []
+    couverture = configuration.application.temps.couverture_reference
     for periode in depot.lire_periodes_chevauchant(connexion, debut, fin):
         if periode.etat == configuration.etats.etat_par_defaut:
             continue
-        visible = partie_visible(periode, maintenant)
+        visible = periode if couverture is not None else partie_visible(periode, maintenant)
         if visible is not None and _intersecte(visible, debut, fin):
             evenements.append(visible)
     return sorted(evenements, key=lambda p: (p.debut, p.ligne_id))
@@ -95,14 +96,13 @@ def fenetres_contraintes(
     ouvertes: dict[str, tuple[Contrainte, datetime]] = {}
     fenetres: list[FenetreContrainte] = []
 
-    for instant in instants_de_changement(periodes, debut, fin, maintenant):
-        lignes = etat_a(
-            instant,
-            lignes=configuration.reseau.lignes,
-            periodes=periodes,
-            etats=configuration.etats,
-            maintenant=maintenant,
+    instants = set(instants_de_changement(periodes, debut, fin, maintenant))
+    for plages in (configuration.application.temps.couverture_reference or {}).values():
+        instants.update(
+            borne for plage in plages for borne in (plage.debut, plage.fin) if debut < borne < fin
         )
+    for instant in sorted(instants):
+        lignes = etats_pour_configuration(periodes, configuration, instant, maintenant)
         situation = composer_etat_reseau(
             instant,
             maintenant,

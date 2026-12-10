@@ -47,6 +47,10 @@ export interface PlageDonnees {
   fin: string | null;
 }
 
+export type CouvertureReference = Partial<
+  Record<'historique' | 'previsionnel', { debut: string; fin: string }[]>
+>;
+
 export interface ConfigPublique {
   nom_application: string;
   nom_reseau: string;
@@ -60,6 +64,7 @@ export interface ConfigPublique {
   types_contraintes: Record<string, { libelle: string }>;
   periodes: PlageDonnees;
   transits: PlageDonnees;
+  couverture_reference: CouvertureReference | null;
 }
 
 // --- Topologie (GET /api/reseau) ------------------------------------------------------------
@@ -69,8 +74,8 @@ export interface Poste {
   nom: string;
   type: string;
   tension_kv: number;
-  x: number;
-  y: number;
+  x: number | null;
+  y: number | null;
   etiquette: PositionEtiquette;
   latitude: number | null;
   longitude: number | null;
@@ -102,6 +107,11 @@ export interface Reseau {
   postes: Poste[];
   lignes: LigneTracee[];
   transformateurs: Transformateur[];
+  fond_carte: {
+    attribution: string;
+    source: string;
+    polygones: Point[][][];
+  } | null;
 }
 
 // --- Situation du réseau (GET /api/etat, POST /api/simulation) ----------------------------
@@ -148,10 +158,11 @@ export interface RisqueN1 {
 export interface EtatReseau {
   instant: string;
   maintenant: string;
-  temporalite: 'historique' | 'previsionnel';
+  temporalite: 'historique' | 'previsionnel' | null;
   simulation: boolean;
   lignes: EtatLigne[];
   contraintes: Contrainte[];
+  analyse_n1_disponible: boolean;
   risques_n1: RisqueN1[];
   secours: BilanSecours[];
 }
@@ -167,6 +178,7 @@ export interface ChangementLigne {
 export interface DiffReseau {
   t1: string;
   t2: string;
+  donnees_disponibles: boolean;
   changements: ChangementLigne[];
   contraintes_apparues: Contrainte[];
   contraintes_disparues: Contrainte[];

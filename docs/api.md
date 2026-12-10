@@ -11,7 +11,7 @@ omis, la situation calculée est celle de **maintenant**.
 |---|---|
 | `GET /api/sante` | contrôle de vie : statut, version, maintenant |
 | `GET /api/config` | paramètres d'affichage : états, couches, types de postes, gravités, plages de données |
-| `GET /api/reseau` | topologie : postes, lignes avec leur tracé calculé, transformateurs |
+| `GET /api/reseau` | topologie, tracés schématiques et fond de carte éventuel |
 | `GET /api/etat?t=` | situation à `t` : état des lignes, contraintes, risques N-1, secours |
 | `GET /api/diff?t1=&t2=` | différences entre deux instants |
 | `POST /api/simulation` | situation à `t` après des mises hors service ou remises en service virtuelles |
@@ -23,6 +23,14 @@ omis, la situation calculée est celle de **maintenant**.
 | `GET /api/export/docx?jour=&heure=` | rapport Word d'une journée |
 | `POST /api/import/{historique,travaux,transits,consommations}` | import d'un fichier (multipart, champ `fichier`) |
 | `GET /api/imports` | journal des derniers imports |
+
+Avec le classeur EDF, `/api/config` expose les plages horaires sous `couverture_reference`.
+`/api/reseau` renvoie un `fond_carte` dans le même repère que les postes. Les coordonnées
+absentes sont représentées par `null` et les liaisons qui en dépendent ont un tracé vide.
+
+Pour une date hors couverture, `/api/etat` renvoie une `temporalite` nulle et aucune information
+d’état. `/api/diff` indique `donnees_disponibles: false` si l’une des deux dates est hors
+couverture. Le champ `analyse_n1_disponible` indique si la situation permet un calcul N-1.
 
 ## Exemples
 

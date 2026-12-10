@@ -121,6 +121,8 @@
         {#if etatLigne.annotation}
           <p>{etatLigne.reference ? `[${etatLigne.reference}] ` : ''}{etatLigne.annotation}</p>
         {/if}
+      {:else if app.etat?.temporalite === null}
+        <p class="discret">État non renseigné pour cette date.</p>
       {/if}
       {#if transit}
         <p>
@@ -140,16 +142,18 @@
       {/if}
       <h4>Contraintes liées</h4>
       <ListeContraintes {contraintes} {config} vide="Aucune contrainte liée à cette ligne." />
-      <div class="actions">
-        <button onclick={() => simuler(ligne.id)}>
-          {app.simulation.horsService.includes(ligne.id) ||
-          app.simulation.enService.includes(ligne.id)
-            ? 'Annuler la simulation'
-            : etatLigne?.en_service === false
-              ? 'Simuler sa remise en service'
-              : 'Simuler sa mise hors service'}
-        </button>
-      </div>
+      {#if etatLigne}
+        <div class="actions">
+          <button onclick={() => simuler(ligne.id)}>
+            {app.simulation.horsService.includes(ligne.id) ||
+            app.simulation.enService.includes(ligne.id)
+              ? 'Annuler la simulation'
+              : etatLigne.en_service === false
+                ? 'Simuler sa remise en service'
+                : 'Simuler sa mise hors service'}
+          </button>
+        </div>
+      {/if}
     {:else if poste}
       <h3>{poste.nom}</h3>
       <p class="discret">
@@ -170,9 +174,11 @@
       {/if}
       <h4>Contraintes liées</h4>
       <ListeContraintes {contraintes} {config} vide="Aucune contrainte liée à ce poste." />
-      <div class="actions">
-        <button onclick={() => (app.posteDetaille = poste.id)}>Voir le sous-schéma</button>
-      </div>
+      {#if app.etat?.temporalite}
+        <div class="actions">
+          <button onclick={() => (app.posteDetaille = poste.id)}>Voir le sous-schéma</button>
+        </div>
+      {/if}
     {/if}
   </div>
 {/if}

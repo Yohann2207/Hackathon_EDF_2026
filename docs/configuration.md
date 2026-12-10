@@ -58,6 +58,11 @@ resynchronisée au démarrage. Les coordonnées `x`, `y` sont celles du schéma 
 `etiquette` place le nom (`droite`, `gauche`, `haut`, `bas`) ; `via` ajoute des coudes au tracé ;
 `reprise_mw` (par saison) alimente l'analyse du secours.
 
+**Changer le fond de carte EDF** (`imports.yaml`, `reference_edf.fond_geographique`). Le
+fichier GeoJSON est une `Feature` de type `Polygon` ou `MultiPolygon` en WGS84. Ses propriétés
+`attribution` et `source` alimentent le crédit de la carte. Relancer l’import du classeur
+projette le nouveau contour avec les postes et enregistre le résultat sous `reseau.fond_carte`.
+
 **Désactiver une analyse** (`contraintes.yaml`) : `actif: false` sous `poste_en_antenne`,
 `poste_hors_tension`, `contraintes_textuelles` ou `secours`.
 

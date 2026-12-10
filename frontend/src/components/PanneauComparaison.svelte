@@ -48,7 +48,9 @@
     </div>
   </section>
 
-  {#if diff}
+  {#if diff?.donnees_disponibles === false}
+    <p class="discret">La comparaison exige deux dates couvertes par le classeur.</p>
+  {:else if diff}
     <section>
       <h2>Lignes modifiées ({diff.changements.length})</h2>
       <p class="discret">

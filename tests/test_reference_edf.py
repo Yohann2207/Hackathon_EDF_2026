@@ -19,6 +19,8 @@ from backend.app.imports.reference_edf import construire_reseau, deviner_sources
 from backend.app.imports.xlsx import Classeur, date_excel
 from backend.app.models.config import ConfigReseau, Configuration
 from backend.app.models.domaine import Source
+from backend.app.services.etat import etat_reseau_a
+from backend.app.services.geometrie import tracer_lignes
 from scripts.importer_reference_edf import main as importer_reference
 from tests.outils_xlsx import creer_classeur, serie_excel
 
@@ -127,7 +129,7 @@ def test_lecture_complete_du_classeur(configuration: Configuration) -> None:
     assert (prevue.ligne_id, prevue.debut, prevue.fin, prevue.reference) == (
         "B-C_A",
         DEBUT_2027 + 8 * H,
-        DEBUT_2027 + 10 * H,
+        DEBUT_2027 + 11 * H,
         "EVT-001",
     )
     assert len(donnees.transits) == 7  # une case vide ignorée
@@ -179,6 +181,10 @@ def test_la_topologie_generee_est_une_configuration_valide(configuration: Config
     assert reseau.postes_par_id["B"].reprise_mw == {"hiver": 10, "ete": 8}
     a, c = reseau.postes_par_id["A"], reseau.postes_par_id["C"]
     assert a.y < c.y and a.x > c.x  # A est au nord-est de C
+    assert reseau.fond_carte is not None
+    assert reseau.fond_carte.polygones
+    assert reseau.postes_par_id["X"].x is None
+    assert tracer_lignes(reseau)["C-X"] == []
     # 0,40° de latitude (44,5 km) et 0,30° de longitude à 42,5° N (24,6 km) : 50,8 km.
     assert reseau.lignes_par_id["A-B"].longueur_km == pytest.approx(50.8, abs=0.1)
 
@@ -198,3 +204,17 @@ def test_le_script_produit_une_configuration_et_une_base(
         assert depot.compter_periodes(connexion) == {"historique": 1, "previsionnel": 1}
         assert len(depot.lire_contraintes_texte(connexion)["A-B"]) == 2
         assert depot.lire_consommations_semaine(connexion, 2) == {"B": 13, "C": 3.5}
+
+        maintenant = datetime(2028, 1, 1)
+        manque = etat_reseau_a(connexion, generee, datetime(2026, 12, 10), maintenant)
+        assert manque.temporalite is None and not manque.lignes and not manque.contraintes
+
+        historique = etat_reseau_a(connexion, generee, DEBUT_2025, maintenant)
+        assert historique.temporalite == Source.HISTORIQUE
+        assert historique.lignes[0].source == Source.HISTORIQUE  # disponible selon le classeur
+
+        previsionnel = etat_reseau_a(connexion, generee, DEBUT_2027 + 8 * H, maintenant)
+        assert previsionnel.temporalite == Source.PREVISIONNEL
+        assert not previsionnel.lignes[1].en_service
+        fin_annoncee = etat_reseau_a(connexion, generee, DEBUT_2027 + 10 * H, maintenant)
+        assert not fin_annoncee.lignes[1].en_service  # dernier créneau coché dans Excel

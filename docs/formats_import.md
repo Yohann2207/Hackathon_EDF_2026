@@ -37,11 +37,11 @@ sont dans la section `reference_edf` de `imports.yaml`.
 
 | Feuille | Format | Conversion |
 |---|---|---|
-| `postes` | `name`, `Latitude`, `Longitude` | postes, coordonnées projetées sur le schéma |
+| `postes` | `name`, `Latitude`, `Longitude` | postes projetés dans le même repère que le contour IGN |
 | `lignes` | `name` = `PosteA-PosteB`, suffixe `_A`/`_B` pour un second circuit | lignes |
-| `lignes_dispo_histo` | horaire, format large (1 colonne par ligne), 1 = disponible | périodes historiques indisponibles |
-| `evenements_prev` | `name`, `outage_begin`, `outage_end`, `duration_h` | périodes prévisionnelles `[début, fin[` |
-| `lignes_dispo_prev` | horaire, format large | **contrôle** de cohérence avec les événements |
+| `lignes_dispo_histo` | horaire, format large (1 colonne par ligne), 1 = disponible | périodes historiques indisponibles et plages couvertes |
+| `evenements_prev` | `name`, `outage_begin`, `outage_end`, `duration_h` | références et fins annoncées des événements |
+| `lignes_dispo_prev` | horaire, format large | périodes prévisionnelles indisponibles et plages couvertes |
 | `lignes_puissance_histo` | horaire, format large, MW | transits |
 | `contraintes_texte` | `line`, `constraint number`, `texte` | textes affichés quand la ligne est hors service |
 | `contrainte_postes_antenne` | matrice : reprises hiver / été (lignes 2-3), postes (ligne 4), semaines (dès la ligne 5) | consommations hebdomadaires et `reprise_mw` des postes |
@@ -50,15 +50,16 @@ Conventions constatées dans le classeur :
 
 - Un événement « 08:00 → 17:00 » rend indisponibles les créneaux horaires de 08:00 à 17:00
   **inclus** dans la table horaire. `duration_h` compte ces créneaux, d'où 106 h pour un
-  chantier du lundi 08:00 au vendredi 17:00.
+  chantier du lundi 08:00 au vendredi 17:00. La carte suit les créneaux du classeur
+  et l’annotation conserve l’heure de fin annoncée de l’événement quand ils concordent.
 - Le contrôle de cohérence compare les deux représentations dans les deux sens. Sur le
   classeur fourni, il ne relève **aucune** incohérence.
-- Un poste cité par une ligne est absent de la feuille `postes`, et son nom n'est pas
-  anonymisé. Il est ajouté sans coordonnées et placé à côté de son voisin ; l'option
-  `--renommer NOM=PosteXX` le remplace partout.
-- Le classeur n'indique ni les **postes sources** ni les tensions. Les tensions valent 90 kV
-  (`tension_kv`). Les sources se déclarent avec `--sources`. Par défaut, les postes absents de
-  la matrice des consommations sont considérés comme sources : c'est une hypothèse à valider.
+- Un poste de la topologie est absent de la feuille `postes`. Il reste dans le référentiel
+  sans position. Les liaisons raccordées à ce poste n’ont pas de tracé sur la carte.
+  L’option `--renommer ANCIEN=NOUVEAU` remplace un identifiant partout dans l’import.
+- La tension de référence est réglable via `tension_kv` (90 kV par défaut).
+  L’analyse N-1 utilise les sources déclarées avec `--sources`. La valeur explicite
+  `auto` utilise les postes absents de la matrice des consommations comme hypothèse.
 
 ⚠ Ce classeur contient des éléments réels (coordonnées GPS, nom de poste) : tout ce qui en est
 tiré est écrit dans `prive/`, que git ignore.

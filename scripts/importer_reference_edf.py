@@ -12,8 +12,8 @@ jamais dans config/ ni dans data/.
 3. création de la base <sortie>/htb.sqlite et import de toutes les données.
 
 Les postes sources (production, interconnexion) ne figurent pas dans le classeur.
-Par défaut (--sources auto), les postes absents de la matrice des consommations
-sont considérés comme sources : hypothèse à confirmer avec EDF.
+Les fournir avec --sources pour activer l'analyse N-1. L'option --sources auto
+utilise les postes absents de la matrice des consommations comme hypothèse.
 
 Usage (depuis la racine du dépôt) :
     python scripts/importer_reference_edf.py reseau_et_contraintes_reference.xlsx
@@ -55,14 +55,11 @@ from backend.app.imports.reference_edf import (
     deviner_sources,
     lire_reference,
 )
-from scripts._commun import (
-    afficher_erreur_import,
-    charger_configuration_ou_quitter,
-    configurer_console,
-)
+from backend.app.models.config import CouvertureReference
+from scripts._commun import afficher_erreur_import, configurer_console
 
 DOSSIER_SORTIE_DEFAUT = RACINE_DEPOT / "prive" / "reference_edf"
-NOM_RESEAU = "Réseau de référence EDF (identifiants anonymisés)"
+NOM_RESEAU = "Classeur de référence EDF"
 ENTETE_FICHIER_GENERE = (
     "# Fichier généré par scripts/importer_reference_edf.py à partir du classeur EDF.\n"
     "# Données issues d'EDF : NE PAS VERSIONNER (dossier prive/ ignoré par git).\n\n"
@@ -85,16 +82,35 @@ def chemin_pour_configuration(chemin: Path) -> str:
 
 
 def ecrire_configuration(
-    source: Path, destination: Path, reseau: dict[str, Any], chemin_base: Path
+    source: Path,
+    destination: Path,
+    reseau: dict[str, Any],
+    chemin_base: Path,
+    couverture: CouvertureReference,
+    etat_indisponible: str,
 ) -> None:
     """Configuration complète du réseau de référence, à partir de celle du dépôt."""
     destination.mkdir(parents=True, exist_ok=True)
-    for fichier in ("etats.yaml", "couches.yaml", "imports.yaml"):
+    for fichier in ("couches.yaml", "imports.yaml"):
         shutil.copyfile(source / fichier, destination / fichier)
 
+    etats = lire_yaml(source / "etats.yaml")
+    etats["etats"][etats["etat_par_defaut"]].update(
+        libelle="Disponible", description="Ligne déclarée disponible dans le classeur de référence."
+    )
+    etats["etats"][etat_indisponible].update(
+        libelle="Indisponible",
+        description="Ligne déclarée indisponible dans le classeur de référence.",
+    )
+    ecrire_yaml(destination / "etats.yaml", etats)
+
     application = lire_yaml(source / "application.yaml")
-    application["nom"] = f"{NOM_RESEAU} — visualisation"
+    application["nom"] = "Réseau HTB Corse"
     application["base_de_donnees"] = {"chemin": chemin_pour_configuration(chemin_base)}
+    application.setdefault("temps", {})["couverture_reference"] = {
+        cle: [plage.model_dump(mode="json") for plage in plages]
+        for cle, plages in couverture.items()
+    }
     ecrire_yaml(destination / "application.yaml", application)
 
     contraintes = lire_yaml(source / "contraintes.yaml")
@@ -144,8 +160,8 @@ def main(arguments: list[str] | None = None) -> int:
     analyseur.add_argument("--sortie", type=Path, default=DOSSIER_SORTIE_DEFAUT)
     analyseur.add_argument(
         "--sources",
-        default="auto",
-        help="postes sources séparés par des virgules, ou « auto » (hypothèse par défaut)",
+        default="aucune",
+        help="postes sources séparés par des virgules, « auto » (hypothèse) ou « aucune » (défaut)",
     )
     analyseur.add_argument(
         "--renommer",
@@ -159,7 +175,12 @@ def main(arguments: list[str] | None = None) -> int:
         print(f"Fichier introuvable : {options.fichier}", file=sys.stderr)
         return 1
 
-    modele = charger_configuration_ou_quitter()
+    source_configuration = dossier_configuration()
+    try:
+        modele = charger_configuration(source_configuration)
+    except ErreurConfiguration as erreur:
+        print(erreur, file=sys.stderr)
+        return 2
     print(f"Lecture de {options.fichier.name}…")
     try:
         donnees = lire_reference(
@@ -176,6 +197,8 @@ def main(arguments: list[str] | None = None) -> int:
         print(
             "Sources supposées (absentes de la matrice des consommations) : " + ", ".join(sources)
         )
+    elif options.sources == "aucune":
+        sources = []
     else:
         sources = [s.strip() for s in options.sources.split(",") if s.strip()]
         if inconnues := set(sources) - {p.nom for p in donnees.postes}:
@@ -184,10 +207,21 @@ def main(arguments: list[str] | None = None) -> int:
 
     chemin_base = options.sortie / "htb.sqlite"
     dossier_config = options.sortie / "config"
-    reseau = construire_reseau(
-        donnees, modele.imports.reference_edf, modele.reseau, nom=NOM_RESEAU, sources=sources
+    try:
+        reseau = construire_reseau(
+            donnees, modele.imports.reference_edf, modele.reseau, nom=NOM_RESEAU, sources=sources
+        )
+    except ErreurImport as erreur:
+        afficher_erreur_import(options.fichier, erreur)
+        return 1
+    ecrire_configuration(
+        source_configuration,
+        dossier_config,
+        reseau,
+        chemin_base,
+        donnees.couverture,
+        modele.imports.reference_edf.etat_indisponible,
     )
-    ecrire_configuration(dossier_configuration(), dossier_config, reseau, chemin_base)
     try:
         configuration = charger_configuration(dossier_config)
     except ErreurConfiguration as erreur:

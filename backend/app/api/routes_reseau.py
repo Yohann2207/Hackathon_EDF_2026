@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Path
+from fastapi import APIRouter, HTTPException, Path
 
+from backend.app.api.codes_http import DONNEES_INVALIDES
 from backend.app.api.dependances import (
     ConfigurationDep,
     ConnexionDep,
@@ -35,6 +36,7 @@ def reseau(configuration: ConfigurationDep) -> Reseau:
             for ligne in config_reseau.lignes
         ],
         transformateurs=config_reseau.transformateurs,
+        fond_carte=config_reseau.fond_carte,
     )
 
 
@@ -50,4 +52,6 @@ def schema_poste(
     avec une disposition prête à dessiner, et les contraintes qui le concernent."""
     instant = normaliser(t, configuration, maintenant)
     etat = etat_reseau_a(connexion, configuration, instant, maintenant)
+    if etat.temporalite is None:
+        raise HTTPException(DONNEES_INVALIDES, "Aucune donnée d'état à cet instant.")
     return construire_schema_poste(poste_id, configuration, etat)

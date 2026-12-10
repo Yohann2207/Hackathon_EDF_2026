@@ -37,20 +37,27 @@
   }
 </script>
 
-{#if config && etat}
+{#if etat?.temporalite === null}
+  <section>
+    <h2>État du réseau</h2>
+    <p class="discret">Le classeur ne contient aucun état horaire pour cette date.</p>
+  </section>
+{:else if config && etat}
   <section>
     <h2>Contraintes actives ({etat.contraintes.length})</h2>
     <ListeContraintes
       contraintes={etat.contraintes}
       {config}
-      vide="Aucune contrainte : réseau en situation normale."
+      vide="Aucune contrainte active dans les données disponibles."
       onchoisir={choisirContrainte}
     />
   </section>
 
   <section>
-    <h2>Risques N-1 ({etat.risques_n1.length})</h2>
-    {#if etat.risques_n1.length === 0}
+    <h2>Risques N-1{etat.analyse_n1_disponible ? ` (${etat.risques_n1.length})` : ''}</h2>
+    {#if !etat.analyse_n1_disponible}
+      <p class="discret">L’analyse requiert la liste des sources d’alimentation du réseau.</p>
+    {:else if etat.risques_n1.length === 0}
       <p class="discret">Aucune ligne dont la perte couperait un poste.</p>
     {:else}
       <p class="discret">Lignes dont la perte couperait l'alimentation de postes :</p>

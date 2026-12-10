@@ -15,6 +15,9 @@
   } from '../lib/temps';
 
   const config = $derived(app.config);
+  const couverture = $derived(config?.couverture_reference);
+  const historique = $derived(couverture?.historique?.at(-1));
+  const previsionnel = $derived(couverture?.previsionnel?.[0]);
 
   /** Bornes de la frise : données disponibles, « maintenant » et instant affiché, plus un jour de marge. */
   const bornes = $derived.by(() => {
@@ -24,6 +27,9 @@
       config.periodes.fin,
       config.transits.debut,
       config.transits.fin,
+      ...Object.values(couverture ?? {}).flatMap((plages) =>
+        plages.flatMap(({ debut, fin }) => [debut, fin]),
+      ),
       config.maintenant,
       app.instant,
     ]
@@ -52,6 +58,18 @@
         debut: e.debut.slice(0, 16),
       };
     });
+  });
+  const plagesSource = $derived.by(() => {
+    if (!bornes || !couverture) return [];
+    const { debut } = bornes;
+    return Object.entries(couverture).flatMap(([source, plages]) =>
+      plages.map((plage) => ({
+        cle: `${source}-${plage.debut}`,
+        gauche: (ecartHeures(debut, plage.debut) / totalHeures) * 100,
+        largeur: (ecartHeures(plage.debut, plage.fin) / totalHeures) * 100,
+        couleur: source === 'historique' ? 'var(--historique)' : 'var(--previsionnel)',
+      })),
+    );
   });
 
   function surCurseur(evenement: Event) {
@@ -91,10 +109,24 @@
       <button onclick={() => deplacer(1)} title="Avancer d'une heure">+1 h</button>
       <button onclick={() => deplacer(24)} title="Avancer d'un jour">+1 j</button>
       <button onclick={() => changementVoisin(1)} title="Changement suivant">⏭</button>
+      {#if historique}
+        <button onclick={() => (app.instant = decaler(historique.fin, -1))}>
+          Historique {decaler(historique.fin, -1).slice(0, 4)}
+        </button>
+      {/if}
+      {#if previsionnel}
+        <button onclick={() => (app.instant = previsionnel.debut.slice(0, 16))}>
+          Prévisions {previsionnel.debut.slice(0, 4)}
+        </button>
+      {/if}
       <span class="instant">{formaterDateHeure(app.instant)}</span>
       {#if app.etat}
-        <span class="pastille {app.etat.temporalite}">
-          {app.etat.temporalite === 'historique' ? 'Historique' : 'Prévisionnel'}
+        <span class="pastille {app.etat.temporalite ?? 'non-couverte'}">
+          {app.etat.temporalite === null
+            ? 'Date non couverte'
+            : app.etat.temporalite === 'historique'
+              ? 'Historique'
+              : 'Prévisionnel'}
         </span>
       {/if}
     </div>
@@ -102,8 +134,18 @@
     <div class="piste">
       <div
         class="fond"
-        style="background: linear-gradient(to right, var(--historique) {pourcentMaintenant}%, var(--previsionnel) {pourcentMaintenant}%)"
+        style:background={couverture
+          ? 'var(--plan)'
+          : `linear-gradient(to right, var(--historique) ${pourcentMaintenant}%, var(--previsionnel) ${pourcentMaintenant}%)`}
       ></div>
+      {#each plagesSource as plage (plage.cle)}
+        <div
+          class="plage-source"
+          style:left="{plage.gauche}%"
+          style:width="{plage.largeur}%"
+          style:background={plage.couleur}
+        ></div>
+      {/each}
       {#each reperes as repere (repere.cle)}
         <button
           class="repere"
@@ -158,14 +200,22 @@
     background: var(--previsionnel);
     color: var(--comparaison);
   }
+  .pastille.non-couverte {
+    background: var(--plan);
+    color: var(--encre-secondaire);
+  }
   .piste {
     position: relative;
     height: 30px;
   }
-  .fond {
+  .fond,
+  .plage-source {
     position: absolute;
-    inset: 9px 0;
+    inset-block: 9px;
     border-radius: 6px;
+  }
+  .fond {
+    inset-inline: 0;
   }
   .repere {
     position: absolute;
