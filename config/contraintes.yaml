@@ -24,7 +24,10 @@ types:
   surveillance:   { libelle: Surveillance renforcée }
   manoeuvre:      { libelle: Manœuvre à prévoir }
 
-# Règles topologiques. Variables utilisables dans le message : {id}, {nom}.
+# Règles topologiques. Variables utilisables dans le message :
+#   {id}, {nom} : identifiant et nom du poste ;
+#   {lignes}    : hors tension → lignes du poste hors service ;
+#                 en antenne   → lignes dont la perte couperait le poste.
 regles_topologiques:
   poste_hors_tension:
     actif: true
@@ -35,7 +38,7 @@ regles_topologiques:
     actif: true
     type: antenne
     gravite: attention
-    message: "{nom} ({id}) est alimenté en antenne : la perte d'une ligne de plus le mettrait hors tension (N-1 non garanti)."
+    message: "{nom} ({id}) est alimenté en antenne : la perte de {lignes} le mettrait hors tension (N-1 non garanti)."
 
 # Règles métier. Une règle se déclenche quand TOUTES les lignes de « si.lignes »
 # sont dans l'un des états de « si.etats ». Chaque impact cible des lignes et/ou des postes.

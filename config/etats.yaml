@@ -12,6 +12,9 @@
 
 etat_par_defaut: sous_tension
 
+# État appliqué à une ligne mise hors service par une simulation (doit être hors service).
+etat_hors_service_simule: consignee
+
 etats:
   sous_tension:
     libelle: Sous tension

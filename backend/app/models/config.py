@@ -294,12 +294,21 @@ class ConfigEtats(ModeleConfig):
     """Contenu de ``etats.yaml`` : états des lignes et leur représentation."""
 
     etat_par_defaut: str
+    etat_hors_service_simule: str
     etats: dict[str, DefinitionEtat] = Field(min_length=1)
 
     @model_validator(mode="after")
-    def _verifier_defaut(self) -> ConfigEtats:
+    def _verifier_etats_cites(self) -> ConfigEtats:
+        erreurs: list[str] = []
         if self.etat_par_defaut not in self.etats:
-            raise ValueError(f"etat_par_defaut inconnu : {self.etat_par_defaut!r}")
+            erreurs.append(f"etat_par_defaut inconnu : {self.etat_par_defaut!r}")
+        simule = self.etats.get(self.etat_hors_service_simule)
+        if simule is None:
+            erreurs.append(f"etat_hors_service_simule inconnu : {self.etat_hors_service_simule!r}")
+        elif simule.en_service:
+            erreurs.append("etat_hors_service_simule doit désigner un état hors service")
+        if erreurs:
+            raise ValueError("\n".join(erreurs))
         return self
 
     def definition(self, etat: str) -> DefinitionEtat:
@@ -347,7 +356,7 @@ class ConfigCouches(ModeleConfig):
 # =============================================================================
 
 #: Variables utilisables dans le message d'une règle topologique.
-VARIABLES_MESSAGE_TOPOLOGIE = frozenset({"id", "nom"})
+VARIABLES_MESSAGE_TOPOLOGIE = frozenset({"id", "nom", "lignes"})
 
 
 class Gravite(ModeleConfig):
@@ -378,7 +387,8 @@ class RegleTopologique(ModeleConfig):
         variables = {champ for _, champ, _, _ in string.Formatter().parse(message) if champ}
         if inconnues := variables - VARIABLES_MESSAGE_TOPOLOGIE:
             raise ValueError(
-                f"variables inconnues dans le message : {sorted(inconnues)} (autorisées : id, nom)"
+                f"variables inconnues dans le message : {sorted(inconnues)} "
+                "(autorisées : id, nom, lignes)"
             )
         return message
 

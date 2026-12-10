@@ -1,0 +1,84 @@
+"""Modèles propres à l'API : corps de requêtes et réponses qui ne sont pas des objets métier."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from backend.app.models.config import (
+    Couche,
+    DefinitionEtat,
+    Gravite,
+    NiveauTension,
+    TypeContrainte,
+    TypePoste,
+)
+from backend.app.models.domaine import ModeleDomaine
+
+#: Nombre maximal de lignes citées dans une simulation (garde-fou).
+MAX_LIGNES_SIMULEES = 200
+
+
+class Sante(ModeleDomaine):
+    """Réponse de ``GET /api/sante``."""
+
+    statut: Literal["ok"]
+    version: str
+    maintenant: datetime
+
+
+class PlageDonnees(ModeleDomaine):
+    """Première et dernière date disponibles pour un type de données."""
+
+    debut: datetime | None
+    fin: datetime | None
+
+
+class ConfigPublique(ModeleDomaine):
+    """Paramètres d'affichage transmis au front, issus des fichiers YAML.
+
+    Le front n'a aucune couleur, aucun libellé ni aucune couche codés en dur :
+    tout vient de cette réponse.
+    """
+
+    nom_application: str
+    nom_reseau: str
+    maintenant: datetime
+    etat_par_defaut: str
+    etats: dict[str, DefinitionEtat]
+    couches: list[Couche]
+    types_postes: dict[str, TypePoste]
+    niveaux_tension: dict[int, NiveauTension]
+    gravites: dict[str, Gravite]
+    types_contraintes: dict[str, TypeContrainte]
+    periodes: PlageDonnees
+    transits: PlageDonnees
+
+
+class RequeteSimulation(BaseModel):
+    """Corps de ``POST /api/simulation``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    instant: datetime | None = Field(
+        default=None, description="Situation de départ (par défaut : maintenant)."
+    )
+    lignes_hors_service: list[str] = Field(
+        default_factory=list,
+        max_length=MAX_LIGNES_SIMULEES,
+        description="Lignes à mettre virtuellement hors service.",
+    )
+    lignes_en_service: list[str] = Field(
+        default_factory=list,
+        max_length=MAX_LIGNES_SIMULEES,
+        description="Lignes à remettre virtuellement en service (ex. : chantier annulé).",
+    )
+
+
+class ErreurDetaillee(ModeleDomaine):
+    """Réponse d'erreur avec détails (ex. : import refusé)."""
+
+    detail: str
+    erreurs: list[str] = Field(default_factory=list)

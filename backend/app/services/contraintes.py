@@ -4,9 +4,8 @@ Deux mécanismes, tous deux paramétrés dans ``config/contraintes.yaml`` :
 
 * les **règles métier** : « si ces lignes sont dans tel état, alors ces impacts
   apparaissent » (limitations de transit, reports de charge…) ;
-* l'**analyse de topologie**, générique : postes hors tension (plus reliés à
-  aucune source) et postes en antenne (secours N-1 perdu par rapport à la
-  situation où toutes les lignes sont en service).
+* les **règles topologiques**, génériques, issues de l'analyse N-1 : postes hors
+  tension et postes en antenne (voir :mod:`analyse_n1`).
 """
 
 from __future__ import annotations
@@ -21,17 +20,24 @@ from backend.app.models.config import (
     RegleTopologique,
 )
 from backend.app.models.domaine import Contrainte, EtatLigne
-from backend.app.services.topologie import Arete, postes_alimentes, postes_securises
+from backend.app.services.analyse_n1 import AnalyseN1, analyser_n1
 
 
 def evaluer_contraintes(
-    etats_lignes: Sequence[EtatLigne], configuration: Configuration
+    etats_lignes: Sequence[EtatLigne],
+    configuration: Configuration,
+    analyse: AnalyseN1 | None = None,
 ) -> list[Contrainte]:
-    """Contraintes actives, triées de la plus grave à la moins grave."""
+    """Contraintes actives, triées de la plus grave à la moins grave.
+
+    Args:
+        analyse: analyse N-1 déjà calculée pour ces états (recalculée si absente).
+    """
     etat_par_ligne = {etat.ligne_id: etat for etat in etats_lignes}
+    analyse = analyse or analyser_n1(etat_par_ligne, configuration.reseau)
     contraintes = [
         *appliquer_regles(etat_par_ligne, configuration.contraintes),
-        *analyser_topologie(etat_par_ligne, configuration),
+        *contraintes_topologiques(analyse, etat_par_ligne, configuration),
     ]
     rang = configuration.contraintes.rang
     return sorted(contraintes, key=lambda c: (-rang(c.gravite), c.id))
@@ -77,46 +83,45 @@ def appliquer_regles(
 
 
 # =============================================================================
-# Analyse de topologie
+# Règles topologiques
 # =============================================================================
 
 
-def analyser_topologie(
-    etat_par_ligne: Mapping[str, EtatLigne], configuration: Configuration
+def contraintes_topologiques(
+    analyse: AnalyseN1, etat_par_ligne: Mapping[str, EtatLigne], configuration: Configuration
 ) -> list[Contrainte]:
-    """Postes hors tension et postes en antenne, d'après les lignes en service."""
+    """Postes hors tension (avec leurs lignes hors service) et postes en antenne
+    (avec les lignes dont la perte les couperait)."""
     reseau = configuration.reseau
     regles = configuration.contraintes.regles_topologiques
-    postes = [poste.id for poste in reseau.postes]
-    sources = reseau.ids_sources
-
-    toutes_lignes = [Arete(ligne.id, ligne.poste_a, ligne.poste_b) for ligne in reseau.lignes]
-    lignes_en_service = [
-        arete
-        for arete in toutes_lignes
-        if arete.id not in etat_par_ligne or etat_par_ligne[arete.id].en_service
-    ]
-
-    hors_tension = set(postes) - postes_alimentes(postes, lignes_en_service, sources)
-    securises_en_temps_normal = postes_securises(postes, toutes_lignes, sources)
-    securises_maintenant = postes_securises(postes, lignes_en_service, sources)
-    en_antenne = securises_en_temps_normal - securises_maintenant - hors_tension
-
     contraintes: list[Contrainte] = []
     for poste in reseau.postes:
-        if poste.id in hors_tension and regles.poste_hors_tension.actif:
-            contraintes.append(_contrainte_topologique("HT", poste, regles.poste_hors_tension))
-        elif poste.id in en_antenne and regles.poste_en_antenne.actif:
-            contraintes.append(_contrainte_topologique("ANT", poste, regles.poste_en_antenne))
+        if poste.id in analyse.hors_tension and regles.poste_hors_tension.actif:
+            lignes_coupees = [
+                ligne.id
+                for ligne in reseau.lignes_du_poste(poste.id)
+                if ligne.id in etat_par_ligne and not etat_par_ligne[ligne.id].en_service
+            ]
+            contraintes.append(
+                _contrainte_topologique("HT", poste, regles.poste_hors_tension, lignes_coupees)
+            )
+        elif poste.id in analyse.en_antenne and regles.poste_en_antenne.actif:
+            critiques = analyse.lignes_critiques_du_poste(poste.id)
+            contraintes.append(
+                _contrainte_topologique("ANT", poste, regles.poste_en_antenne, critiques)
+            )
     return contraintes
 
 
-def _contrainte_topologique(prefixe: str, poste: Poste, regle: RegleTopologique) -> Contrainte:
+def _contrainte_topologique(
+    prefixe: str, poste: Poste, regle: RegleTopologique, lignes: list[str]
+) -> Contrainte:
     return Contrainte(
         id=f"TOPO-{prefixe}-{poste.id}",
         type=regle.type,
         gravite=regle.gravite,
-        message=regle.message.format(id=poste.id, nom=poste.nom),
+        message=regle.message.format(id=poste.id, nom=poste.nom, lignes=", ".join(lignes) or "—"),
         origine="topologie",
+        lignes=lignes,
         postes=[poste.id],
     )

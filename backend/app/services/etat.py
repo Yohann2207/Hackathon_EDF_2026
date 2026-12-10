@@ -23,6 +23,7 @@ from datetime import datetime
 from backend.app.db import depot
 from backend.app.models.config import Configuration, ConfigEtats, Ligne
 from backend.app.models.domaine import EtatLigne, EtatReseau, PeriodeEtat, Source, SourcePeriode
+from backend.app.services.analyse_n1 import analyser_n1, risques_n1
 from backend.app.services.contraintes import evaluer_contraintes
 
 
@@ -79,24 +80,49 @@ def _etat_ligne(ligne_id: str, periode: PeriodeEtat | None, etats: ConfigEtats) 
     )
 
 
-def etat_reseau_a(
+def composer_etat_reseau(
+    instant: datetime,
+    maintenant: datetime,
+    lignes: list[EtatLigne],
+    configuration: Configuration,
+    *,
+    simulation: bool = False,
+) -> EtatReseau:
+    """Assemble la situation du réseau : états fournis, contraintes et risques N-1."""
+    analyse = analyser_n1({etat.ligne_id: etat for etat in lignes}, configuration.reseau)
+    return EtatReseau(
+        instant=instant,
+        maintenant=maintenant,
+        temporalite=source_pour(instant, maintenant),
+        simulation=simulation,
+        lignes=lignes,
+        contraintes=evaluer_contraintes(lignes, configuration, analyse),
+        risques_n1=risques_n1(analyse, configuration.reseau),
+    )
+
+
+def etats_lus_en_base(
     connexion: sqlite3.Connection,
     configuration: Configuration,
     instant: datetime,
     maintenant: datetime,
-) -> EtatReseau:
-    """Situation complète du réseau à un instant : états des lignes et contraintes actives."""
-    lignes = etat_a(
+) -> list[EtatLigne]:
+    """État de chaque ligne à l'instant, d'après les périodes enregistrées en base."""
+    return etat_a(
         instant,
         lignes=configuration.reseau.lignes,
         periodes=depot.lire_periodes_contenant(connexion, instant),
         etats=configuration.etats,
         maintenant=maintenant,
     )
-    return EtatReseau(
-        instant=instant,
-        maintenant=maintenant,
-        temporalite=source_pour(instant, maintenant),
-        lignes=lignes,
-        contraintes=evaluer_contraintes(lignes, configuration),
-    )
+
+
+def etat_reseau_a(
+    connexion: sqlite3.Connection,
+    configuration: Configuration,
+    instant: datetime,
+    maintenant: datetime,
+) -> EtatReseau:
+    """Situation complète du réseau à un instant : lignes, contraintes et risques N-1."""
+    lignes = etats_lus_en_base(connexion, configuration, instant, maintenant)
+    return composer_etat_reseau(instant, maintenant, lignes, configuration)

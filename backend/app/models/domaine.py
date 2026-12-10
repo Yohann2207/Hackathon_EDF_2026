@@ -30,6 +30,8 @@ class Source(StrEnum):
     """Programme prévisionnel des travaux (fichier d'export importé)."""
     DEFAUT = "defaut"
     """Aucune période connue : état par défaut de la configuration."""
+    SIMULATION = "simulation"
+    """État imposé par une simulation (consignation ou remise en service virtuelle)."""
 
 
 SourcePeriode = Literal[Source.HISTORIQUE, Source.PREVISIONNEL]
@@ -100,16 +102,28 @@ class Contrainte(ModeleDomaine):
     valeur_mw: float | None = None
 
 
+class RisqueN1(ModeleDomaine):
+    """Ligne en service dont la perte couperait l'alimentation d'un ou plusieurs postes."""
+
+    ligne_id: str
+    postes_coupes: list[str]
+
+
 class EtatReseau(ModeleDomaine):
-    """Situation complète du réseau à un instant : état des lignes et contraintes."""
+    """Situation complète du réseau à un instant : lignes, contraintes et risques N-1."""
 
     instant: datetime
     maintenant: datetime
     temporalite: SourcePeriode = Field(
         description="historique si instant <= maintenant, sinon previsionnel."
     )
+    simulation: bool = Field(default=False, description="True si des états ont été simulés.")
     lignes: list[EtatLigne]
     contraintes: list[Contrainte]
+    risques_n1: list[RisqueN1] = Field(
+        default_factory=list,
+        description="Lignes critiques : leur perte couperait des postes encore alimentés.",
+    )
 
 
 class ChangementLigne(ModeleDomaine):

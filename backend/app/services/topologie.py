@@ -106,19 +106,46 @@ def postes_alimentes(
     return postes_atteignables(construire_adjacence(postes, aretes), sources)
 
 
-def postes_securises(
+def _graphe_augmente(
     postes: Collection[str], aretes: Iterable[Arete], sources: Iterable[str]
-) -> set[str]:
-    """Postes qui restent alimentés après la perte de n'importe quelle ligne (N-1)."""
-    sources = list(sources)
+) -> tuple[list[str], list[Arete]]:
+    """Ajoute la source virtuelle, reliée à chaque source par deux arêtes."""
     aretes_virtuelles = [
         Arete(f"{_SOURCE_VIRTUELLE}{source}#{numero}", _SOURCE_VIRTUELLE, source)
         for source in sources
         for numero in (1, 2)
     ]
-    toutes_aretes = [*aretes, *aretes_virtuelles]
-    sommets = [*postes, _SOURCE_VIRTUELLE]
+    return [*postes, _SOURCE_VIRTUELLE], [*aretes, *aretes_virtuelles]
 
+
+def postes_securises(
+    postes: Collection[str], aretes: Iterable[Arete], sources: Iterable[str]
+) -> set[str]:
+    """Postes qui restent alimentés après la perte de n'importe quelle ligne (N-1)."""
+    sommets, toutes_aretes = _graphe_augmente(postes, aretes, sources)
     ponts = trouver_ponts(construire_adjacence(sommets, toutes_aretes))
     sans_ponts = construire_adjacence(sommets, (a for a in toutes_aretes if a.id not in ponts))
     return postes_atteignables(sans_ponts, [_SOURCE_VIRTUELLE]) - {_SOURCE_VIRTUELLE}
+
+
+def lignes_critiques(
+    postes: Collection[str], aretes: Iterable[Arete], sources: Iterable[str]
+) -> dict[str, set[str]]:
+    """Lignes dont la perte couperait des postes encore alimentés, avec ces postes.
+
+    Seuls les ponts du graphe augmenté peuvent couper des postes de toutes les
+    sources : on ne recalcule l'alimentation que pour ces lignes candidates.
+    """
+    aretes, sources = list(aretes), list(sources)
+    sommets, toutes_aretes = _graphe_augmente(postes, aretes, sources)
+    candidates = trouver_ponts(construire_adjacence(sommets, toutes_aretes))
+
+    alimentes = postes_alimentes(postes, aretes, sources)
+    critiques: dict[str, set[str]] = {}
+    for arete in aretes:
+        if arete.id not in candidates:
+            continue
+        restants = postes_alimentes(postes, [a for a in aretes if a.id != arete.id], sources)
+        if coupes := alimentes - restants:
+            critiques[arete.id] = coupes
+    return critiques
