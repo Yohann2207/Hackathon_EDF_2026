@@ -1,0 +1,272 @@
+"""Objets métier échangés entre la base, les services et l'API.
+
+Ces modèles servent aussi de schémas de réponse à l'API : leur documentation
+apparaît dans l'OpenAPI générée par FastAPI (page /docs).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from backend.app.models.config import Ligne, Poste, Transformateur
+
+
+class ModeleDomaine(BaseModel):
+    """Base des objets métier : immuables."""
+
+    model_config = ConfigDict(frozen=True)
+
+
+class Source(StrEnum):
+    """Provenance d'une information d'état."""
+
+    HISTORIQUE = "historique"
+    """Base historique : ce qui s'est réellement passé."""
+    PREVISIONNEL = "previsionnel"
+    """Programme prévisionnel des travaux (fichier d'export importé)."""
+    DEFAUT = "defaut"
+    """Aucune période connue : état par défaut de la configuration."""
+
+
+SourcePeriode = Literal[Source.HISTORIQUE, Source.PREVISIONNEL]
+
+
+# =============================================================================
+# États des lignes
+# =============================================================================
+
+
+class PeriodeEtat(ModeleDomaine):
+    """Période pendant laquelle une ligne est dans un état donné (table ``etats_lignes``).
+
+    L'intervalle est fermé au début et ouvert à la fin : ``[debut, fin[``.
+    """
+
+    ligne_id: str
+    debut: datetime
+    fin: datetime | None = Field(
+        default=None, description="None : période en cours, fin inconnue."
+    )
+    etat: str
+    annotation: str | None = None
+    reference: str | None = Field(default=None, description="Référence du chantier, si connue.")
+    source: SourcePeriode
+
+    @model_validator(mode="after")
+    def _verifier_bornes(self) -> PeriodeEtat:
+        if self.fin is not None and self.fin <= self.debut:
+            raise ValueError("la fin de la période doit être postérieure à son début")
+        return self
+
+    def contient(self, instant: datetime) -> bool:
+        """Indique si l'instant appartient à la période."""
+        return self.debut <= instant and (self.fin is None or instant < self.fin)
+
+
+class EtatLigne(ModeleDomaine):
+    """État d'une ligne à un instant donné, avec sa provenance."""
+
+    ligne_id: str
+    etat: str
+    en_service: bool
+    source: Source
+    annotation: str | None = None
+    reference: str | None = None
+    debut: datetime | None = Field(default=None, description="Début de la période retenue.")
+    fin: datetime | None = Field(default=None, description="Fin de la période retenue.")
+
+
+# =============================================================================
+# Contraintes
+# =============================================================================
+
+
+class Contrainte(ModeleDomaine):
+    """Contrainte (impact) active sur le réseau, affichée dans les popups."""
+
+    id: str = Field(description="Identifiant stable, utilisé pour comparer deux situations.")
+    type: str
+    gravite: str
+    message: str
+    origine: Literal["regle", "topologie"]
+    regle_id: str | None = None
+    lignes_declenchantes: list[str] = Field(default_factory=list)
+    lignes: list[str] = Field(default_factory=list, description="Lignes concernées.")
+    postes: list[str] = Field(default_factory=list, description="Postes concernés.")
+    valeur_mw: float | None = None
+
+
+class EtatReseau(ModeleDomaine):
+    """Situation complète du réseau à un instant : état des lignes et contraintes."""
+
+    instant: datetime
+    maintenant: datetime
+    temporalite: SourcePeriode = Field(
+        description="historique si instant <= maintenant, sinon previsionnel."
+    )
+    lignes: list[EtatLigne]
+    contraintes: list[Contrainte]
+
+
+class ChangementLigne(ModeleDomaine):
+    """Ligne dont l'état ou l'annotation diffère entre deux instants."""
+
+    ligne_id: str
+    avant: EtatLigne
+    apres: EtatLigne
+    etat_modifie: bool
+    annotation_modifiee: bool
+
+
+class DiffReseau(ModeleDomaine):
+    """Différences entre deux situations du réseau."""
+
+    t1: datetime
+    t2: datetime
+    changements: list[ChangementLigne]
+    contraintes_apparues: list[Contrainte]
+    contraintes_disparues: list[Contrainte]
+    nb_contraintes_maintenues: int
+
+
+class FenetreContrainte(ModeleDomaine):
+    """Contrainte et intervalle pendant lequel elle est active."""
+
+    contrainte: Contrainte
+    debut: datetime
+    fin: datetime
+
+
+# =============================================================================
+# Transits
+# =============================================================================
+
+
+class Transit(ModeleDomaine):
+    """Mesure de puissance transitée sur une ligne (MW, positive de poste_a vers poste_b)."""
+
+    ligne_id: str
+    horodatage: datetime
+    valeur_mw: float
+
+
+class TransitsReseau(ModeleDomaine):
+    """Transits valables à un instant (dernière mesure récente de chaque ligne)."""
+
+    instant: datetime
+    transits: list[Transit]
+
+
+# =============================================================================
+# Topologie publiée par l'API
+# =============================================================================
+
+
+class LigneTracee(Ligne):
+    """Ligne de la configuration enrichie de son tracé calculé sur le schéma."""
+
+    trace: list[tuple[float, float]] = Field(
+        description="Points du tracé (extrémités, coudes et décalage des lignes parallèles)."
+    )
+
+
+class Reseau(ModeleDomaine):
+    """Topologie du réseau telle que dessinée par le front."""
+
+    nom: str
+    postes: list[Poste]
+    lignes: list[LigneTracee]
+    transformateurs: list[Transformateur]
+
+
+# =============================================================================
+# Sous-schéma d'un poste
+# =============================================================================
+
+
+class BarreSchema(ModeleDomaine):
+    """Jeu de barres d'un niveau de tension, dessiné horizontalement."""
+
+    tension_kv: int
+    y: float
+    x_debut: float
+    x_fin: float
+
+
+class DepartSchema(ModeleDomaine):
+    """Départ de ligne raccordé à un jeu de barres."""
+
+    ligne_id: str
+    nom: str
+    vers_poste_id: str
+    vers_poste_nom: str
+    tension_kv: int
+    etat: str
+    en_service: bool
+    x: float
+    y_barre: float
+    y_extremite: float
+
+
+class TransformateurSchema(ModeleDomaine):
+    """Transformateur reliant deux jeux de barres."""
+
+    id: str
+    nom: str
+    puissance_mva: float
+    primaire_kv: int
+    secondaire_kv: int
+    x: float
+    y_primaire: float
+    y_secondaire: float
+
+
+class SchemaPoste(ModeleDomaine):
+    """Sous-schéma unifilaire simplifié d'un poste, avec une disposition calculée.
+
+    Les coordonnées sont exprimées dans un repère SVG (y vers le bas) de taille
+    ``largeur`` x ``hauteur`` : le front et les exports n'ont plus qu'à dessiner.
+    """
+
+    poste: Poste
+    type_libelle: str
+    instant: datetime
+    largeur: float
+    hauteur: float
+    barres: list[BarreSchema]
+    departs: list[DepartSchema]
+    transformateurs: list[TransformateurSchema]
+    contraintes: list[Contrainte]
+
+
+# =============================================================================
+# Imports
+# =============================================================================
+
+
+class RapportImport(ModeleDomaine):
+    """Compte rendu d'un import de fichier."""
+
+    type_import: str
+    fichier: str
+    format: str
+    nb_lignes_lues: int
+    nb_enregistrements: int
+    remplacement: bool = Field(
+        description="True si les données précédentes de cette source ont été remplacées."
+    )
+    avertissements: list[str] = Field(default_factory=list)
+
+
+class EntreeJournalImport(ModeleDomaine):
+    """Ligne du journal des imports."""
+
+    type_import: str
+    fichier: str
+    format: str
+    nb_enregistrements: int
+    importe_le: datetime
