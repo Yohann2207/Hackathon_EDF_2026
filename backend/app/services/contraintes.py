@@ -1,11 +1,13 @@
 """Calcul des contraintes actives à partir de l'état des lignes.
 
-Deux mécanismes, tous deux paramétrés dans ``config/contraintes.yaml`` :
+Trois mécanismes, paramétrés dans ``config/contraintes.yaml`` :
 
 * les **règles métier** : « si ces lignes sont dans tel état, alors ces impacts
   apparaissent » (limitations de transit, reports de charge…) ;
 * les **règles topologiques**, génériques, issues de l'analyse N-1 : postes hors
-  tension et postes en antenne (voir :mod:`analyse_n1`).
+  tension et postes en antenne (voir :mod:`analyse_n1`) ;
+* les **contraintes textuelles importées** : textes associés à une ligne, affichés
+  tant qu'elle est hors service.
 """
 
 from __future__ import annotations
@@ -15,29 +17,37 @@ from collections.abc import Mapping, Sequence
 from backend.app.models.config import (
     Configuration,
     ConfigContraintes,
+    ParametresContraintesTextuelles,
     Poste,
     Regle,
     RegleTopologique,
 )
-from backend.app.models.domaine import Contrainte, EtatLigne
+from backend.app.models.domaine import Contrainte, ContrainteTexte, EtatLigne
 from backend.app.services.analyse_n1 import AnalyseN1, analyser_n1
+
+#: Textes de contraintes importés, regroupés par ligne.
+TextesParLigne = Mapping[str, Sequence[ContrainteTexte]]
 
 
 def evaluer_contraintes(
     etats_lignes: Sequence[EtatLigne],
     configuration: Configuration,
     analyse: AnalyseN1 | None = None,
+    textes: TextesParLigne | None = None,
 ) -> list[Contrainte]:
     """Contraintes actives, triées de la plus grave à la moins grave.
 
     Args:
         analyse: analyse N-1 déjà calculée pour ces états (recalculée si absente).
+        textes: contraintes textuelles importées, par ligne.
     """
     etat_par_ligne = {etat.ligne_id: etat for etat in etats_lignes}
     analyse = analyse or analyser_n1(etat_par_ligne, configuration.reseau)
+    parametres_textes = configuration.contraintes.contraintes_textuelles
     contraintes = [
         *appliquer_regles(etat_par_ligne, configuration.contraintes),
         *contraintes_topologiques(analyse, etat_par_ligne, configuration),
+        *contraintes_textuelles(etat_par_ligne, textes or {}, parametres_textes),
     ]
     rang = configuration.contraintes.rang
     return sorted(contraintes, key=lambda c: (-rang(c.gravite), c.id))
@@ -111,6 +121,30 @@ def contraintes_topologiques(
                 _contrainte_topologique("ANT", poste, regles.poste_en_antenne, critiques)
             )
     return contraintes
+
+
+def contraintes_textuelles(
+    etat_par_ligne: Mapping[str, EtatLigne],
+    textes: TextesParLigne,
+    parametres: ParametresContraintesTextuelles | None,
+) -> list[Contrainte]:
+    """Textes importés des lignes actuellement hors service."""
+    if parametres is None or not parametres.actif:
+        return []
+    return [
+        Contrainte(
+            id=f"TXT-{texte.ligne_id}-{texte.numero}",
+            type=parametres.type,
+            gravite=parametres.gravite,
+            message=texte.texte,
+            origine="texte",
+            lignes_declenchantes=[texte.ligne_id],
+            lignes=[texte.ligne_id],
+        )
+        for ligne_id, liste in textes.items()
+        if ligne_id in etat_par_ligne and not etat_par_ligne[ligne_id].en_service
+        for texte in liste
+    ]
 
 
 def _contrainte_topologique(

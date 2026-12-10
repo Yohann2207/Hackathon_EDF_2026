@@ -67,3 +67,42 @@ par_defaut:
   historique: historique_csv
   travaux: travaux_csv
   transits: transits_csv
+
+# -----------------------------------------------------------------------------
+# Classeur de référence fourni par EDF (reseau_et_contraintes_reference.xlsx),
+# importé par scripts/importer_reference_edf.py — voir docs/formats_import.md.
+# -----------------------------------------------------------------------------
+reference_edf:
+  feuilles:
+    postes: postes
+    lignes: lignes
+    disponibilite_historique: lignes_dispo_histo
+    disponibilite_prevue: lignes_dispo_prev
+    evenements_prevus: evenements_prev
+    transits: lignes_puissance_histo
+    contraintes_texte: contraintes_texte
+    consommations: contrainte_postes_antenne
+  colonnes:
+    nom: name
+    latitude: Latitude
+    longitude: Longitude
+    debut_evenement: outage_begin
+    fin_evenement: outage_end
+    duree_evenement: duration_h
+    ligne_contrainte: line
+    numero_contrainte: constraint number
+    texte_contrainte: texte
+  # La matrice des consommations n'a pas d'en-tête classique : repères en numéros de ligne Excel.
+  matrice_consommations:
+    ligne_reprise_hiver: 2
+    ligne_reprise_ete: 3
+    ligne_postes: 4
+    premiere_ligne_semaines: 5
+  # Nom de ligne « PosteA-PosteB », suffixé pour distinguer deux circuits (ex. _A, _B).
+  separateur_postes: "-"
+  suffixes_circuits: ["_A", "_B"]
+  # Tension des lignes (absente du classeur) et état donné aux heures d'indisponibilité.
+  tension_kv: 90
+  etat_indisponible: consignee
+  # Hauteur du schéma (unités SVG) sur laquelle sont projetées les coordonnées GPS.
+  hauteur_schema: 1300

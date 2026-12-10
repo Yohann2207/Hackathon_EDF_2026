@@ -41,3 +41,6 @@ Thumbs.db
 # --- Documents du défi fournis par EDF (non versionnés : données potentiellement non anonymisées) ---
 /*.zip
 /*.docx
+
+# --- Espace privé : configuration et base générées depuis les données EDF (jamais versionnées) ---
+/prive/

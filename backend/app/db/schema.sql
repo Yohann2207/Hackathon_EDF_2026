@@ -63,6 +63,22 @@ CREATE TABLE IF NOT EXISTS transits (
 
 CREATE INDEX IF NOT EXISTS idx_transits_horodatage ON transits (horodatage);
 
+-- Textes de contraintes associés à une ligne (affichés quand elle est hors service).
+CREATE TABLE IF NOT EXISTS contraintes_lignes (
+    ligne_id    TEXT NOT NULL REFERENCES lignes (id),
+    numero      INTEGER NOT NULL,
+    texte       TEXT NOT NULL,
+    PRIMARY KEY (ligne_id, numero)
+);
+
+-- Consommation de référence de chaque poste par semaine de l'année (analyse du secours).
+CREATE TABLE IF NOT EXISTS consommations_postes (
+    poste_id    TEXT NOT NULL REFERENCES postes (id),
+    semaine     INTEGER NOT NULL CHECK (semaine BETWEEN 1 AND 53),
+    valeur_mw   REAL NOT NULL,
+    PRIMARY KEY (poste_id, semaine)
+);
+
 -- Journal des imports, pour la traçabilité.
 CREATE TABLE IF NOT EXISTS journal_imports (
     id                  INTEGER PRIMARY KEY AUTOINCREMENT,

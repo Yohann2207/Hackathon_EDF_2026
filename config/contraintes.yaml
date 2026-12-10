@@ -23,6 +23,7 @@ types:
   interconnexion: { libelle: Interconnexion indisponible }
   surveillance:   { libelle: Surveillance renforcée }
   manoeuvre:      { libelle: Manœuvre à prévoir }
+  consigne:       { libelle: Consigne d'exploitation }
 
 # Règles topologiques. Variables utilisables dans le message :
 #   {id}, {nom} : identifiant et nom du poste ;
@@ -39,6 +40,13 @@ regles_topologiques:
     type: antenne
     gravite: attention
     message: "{nom} ({id}) est alimenté en antenne : la perte de {lignes} le mettrait hors tension (N-1 non garanti)."
+
+# Contraintes textuelles importées (une ou plusieurs par ligne, par exemple la feuille
+# contraintes_texte du classeur EDF) : affichées tant que leur ligne est hors service.
+contraintes_textuelles:
+  actif: true
+  type: consigne
+  gravite: info
 
 # Règles métier. Une règle se déclenche quand TOUTES les lignes de « si.lignes »
 # sont dans l'un des états de « si.etats ». Chaque impact cible des lignes et/ou des postes.

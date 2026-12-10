@@ -14,7 +14,14 @@ import sqlite3
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 
-from backend.app.models.domaine import EntreeJournalImport, PeriodeEtat, Source, Transit
+from backend.app.models.domaine import (
+    ConsommationPoste,
+    ContrainteTexte,
+    EntreeJournalImport,
+    PeriodeEtat,
+    Source,
+    Transit,
+)
 
 
 def date_vers_texte(instant: datetime) -> str:
@@ -191,6 +198,60 @@ def lire_bornes_transits(connexion: sqlite3.Connection) -> tuple[datetime | None
         "SELECT MIN(horodatage) AS debut, MAX(horodatage) AS fin FROM transits"
     ).fetchone()
     return texte_vers_date(ligne["debut"]), texte_vers_date(ligne["fin"])
+
+
+# =============================================================================
+# Contraintes textuelles et consommations
+# =============================================================================
+
+
+def enregistrer_contraintes_texte(
+    connexion: sqlite3.Connection, contraintes: Iterable[ContrainteTexte]
+) -> int:
+    """Ajoute ou remplace des textes de contraintes (clé : ligne, numéro)."""
+    valeurs = [c.model_dump() for c in contraintes]
+    connexion.executemany(
+        """
+        INSERT INTO contraintes_lignes (ligne_id, numero, texte) VALUES (:ligne_id, :numero, :texte)
+        ON CONFLICT (ligne_id, numero) DO UPDATE SET texte = excluded.texte
+        """,
+        valeurs,
+    )
+    return len(valeurs)
+
+
+def lire_contraintes_texte(connexion: sqlite3.Connection) -> dict[str, list[ContrainteTexte]]:
+    """Textes de contraintes regroupés par ligne, dans l'ordre de leur numéro."""
+    textes: dict[str, list[ContrainteTexte]] = {}
+    for ligne in connexion.execute(
+        "SELECT ligne_id, numero, texte FROM contraintes_lignes ORDER BY ligne_id, numero"
+    ):
+        textes.setdefault(ligne["ligne_id"], []).append(ContrainteTexte(**dict(ligne)))
+    return textes
+
+
+def enregistrer_consommations(
+    connexion: sqlite3.Connection, consommations: Iterable[ConsommationPoste]
+) -> int:
+    """Ajoute ou remplace des consommations hebdomadaires (clé : poste, semaine)."""
+    valeurs = [c.model_dump() for c in consommations]
+    connexion.executemany(
+        """
+        INSERT INTO consommations_postes (poste_id, semaine, valeur_mw)
+        VALUES (:poste_id, :semaine, :valeur_mw)
+        ON CONFLICT (poste_id, semaine) DO UPDATE SET valeur_mw = excluded.valeur_mw
+        """,
+        valeurs,
+    )
+    return len(valeurs)
+
+
+def lire_consommations_semaine(connexion: sqlite3.Connection, semaine: int) -> dict[str, float]:
+    """Consommation de référence de chaque poste pour une semaine (1 à 53)."""
+    lignes = connexion.execute(
+        "SELECT poste_id, valeur_mw FROM consommations_postes WHERE semaine = ?", (semaine,)
+    )
+    return {ligne["poste_id"]: ligne["valeur_mw"] for ligne in lignes}
 
 
 # =============================================================================

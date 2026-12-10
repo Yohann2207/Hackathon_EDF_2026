@@ -91,6 +91,7 @@ def fenetres_contraintes(
 ) -> list[FenetreContrainte]:
     """Contraintes actives pendant ``[debut, fin[``, avec leurs intervalles d'activité."""
     periodes = depot.lire_periodes_chevauchant(connexion, debut, fin)
+    textes = depot.lire_contraintes_texte(connexion)
     ouvertes: dict[str, tuple[Contrainte, datetime]] = {}
     fenetres: list[FenetreContrainte] = []
 
@@ -102,7 +103,8 @@ def fenetres_contraintes(
             etats=configuration.etats,
             maintenant=maintenant,
         )
-        actives = {c.id: c for c in evaluer_contraintes(lignes, configuration)}
+        contraintes = evaluer_contraintes(lignes, configuration, textes=textes)
+        actives = {c.id: c for c in contraintes}
         for identifiant in [i for i in ouvertes if i not in actives]:
             contrainte, depuis = ouvertes.pop(identifiant)
             fenetres.append(FenetreContrainte(contrainte=contrainte, debut=depuis, fin=instant))

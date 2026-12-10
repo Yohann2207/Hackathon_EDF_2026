@@ -94,12 +94,28 @@ class Contrainte(ModeleDomaine):
     type: str
     gravite: str
     message: str
-    origine: Literal["regle", "topologie"]
+    origine: Literal["regle", "topologie", "texte"]
     regle_id: str | None = None
     lignes_declenchantes: list[str] = Field(default_factory=list)
     lignes: list[str] = Field(default_factory=list, description="Lignes concernées.")
     postes: list[str] = Field(default_factory=list, description="Postes concernés.")
     valeur_mw: float | None = None
+
+
+class ContrainteTexte(ModeleDomaine):
+    """Texte de contrainte importé, associé à une ligne (affiché quand elle est hors service)."""
+
+    ligne_id: str
+    numero: int
+    texte: str
+
+
+class ConsommationPoste(ModeleDomaine):
+    """Consommation de référence d'un poste pour une semaine de l'année (MW)."""
+
+    poste_id: str
+    semaine: int = Field(ge=1, le=53)
+    valeur_mw: float
 
 
 class RisqueN1(ModeleDomaine):

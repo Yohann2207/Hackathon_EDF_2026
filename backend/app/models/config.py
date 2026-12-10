@@ -148,6 +148,7 @@ class ConfigApplication(ModeleConfig):
 
 Symbole = Literal["cercle", "carre", "losange", "triangle"]
 PositionEtiquette = Literal["droite", "gauche", "haut", "bas"]
+Saison = Literal["hiver", "ete"]
 
 
 class TypePoste(ModeleConfig):
@@ -175,6 +176,12 @@ class Poste(ModeleConfig):
     x: float
     y: float
     etiquette: PositionEtiquette = "droite"
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    reprise_mw: dict[Saison, float] = Field(
+        default_factory=dict,
+        description="Puissance que le secours peut reprendre si le poste perd son alimentation.",
+    )
 
 
 class Ligne(ModeleConfig):
@@ -400,6 +407,14 @@ class ReglesTopologiques(ModeleConfig):
     poste_en_antenne: RegleTopologique
 
 
+class ParametresContraintesTextuelles(ModeleConfig):
+    """Affichage des contraintes textuelles importées (textes associés à une ligne)."""
+
+    actif: bool = True
+    type: str
+    gravite: str
+
+
 class Condition(ModeleConfig):
     """Déclencheur : toutes les lignes citées sont dans l'un des états cités."""
 
@@ -433,6 +448,7 @@ class ConfigContraintes(ModeleConfig):
     gravites: dict[str, Gravite] = Field(min_length=1)
     types: dict[str, TypeContrainte] = Field(min_length=1)
     regles_topologiques: ReglesTopologiques
+    contraintes_textuelles: ParametresContraintesTextuelles | None = None
     regles: list[Regle] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -442,10 +458,13 @@ class ConfigContraintes(ModeleConfig):
             erreurs.append(f"règles en double : {', '.join(doublons)}")
 
         topologiques = self.regles_topologiques
+        references: list[tuple[str, RegleTopologique | ParametresContraintesTextuelles | Impact]]
         references = [
             ("regles_topologiques.poste_hors_tension", topologiques.poste_hors_tension),
             ("regles_topologiques.poste_en_antenne", topologiques.poste_en_antenne),
         ]
+        if self.contraintes_textuelles is not None:
+            references.append(("contraintes_textuelles", self.contraintes_textuelles))
         references += [(f"règle {r.id}", impact) for r in self.regles for impact in r.alors]
         for emplacement, element in references:
             if element.type not in self.types:
@@ -521,11 +540,61 @@ class FormatFichier(ModeleConfig):
         return self
 
 
+class FeuillesReferenceEdf(ModeleConfig):
+    """Noms des feuilles du classeur de référence EDF."""
+
+    postes: str = "postes"
+    lignes: str = "lignes"
+    disponibilite_historique: str = "lignes_dispo_histo"
+    disponibilite_prevue: str = "lignes_dispo_prev"
+    evenements_prevus: str = "evenements_prev"
+    transits: str = "lignes_puissance_histo"
+    contraintes_texte: str = "contraintes_texte"
+    consommations: str = "contrainte_postes_antenne"
+
+
+class ColonnesReferenceEdf(ModeleConfig):
+    """Noms des colonnes du classeur de référence EDF."""
+
+    nom: str = "name"
+    latitude: str = "Latitude"
+    longitude: str = "Longitude"
+    debut_evenement: str = "outage_begin"
+    fin_evenement: str = "outage_end"
+    duree_evenement: str = "duration_h"
+    ligne_contrainte: str = "line"
+    numero_contrainte: str = "constraint number"
+    texte_contrainte: str = "texte"
+
+
+class MatriceConsommations(ModeleConfig):
+    """Repères (numéros de ligne Excel, à partir de 1) de la matrice des consommations."""
+
+    ligne_reprise_hiver: int = Field(default=2, ge=1)
+    ligne_reprise_ete: int = Field(default=3, ge=1)
+    ligne_postes: int = Field(default=4, ge=1)
+    premiere_ligne_semaines: int = Field(default=5, ge=1)
+
+
+class ConfigReferenceEdf(ModeleConfig):
+    """Import du classeur de référence EDF (scripts/importer_reference_edf.py)."""
+
+    feuilles: FeuillesReferenceEdf = Field(default_factory=FeuillesReferenceEdf)
+    colonnes: ColonnesReferenceEdf = Field(default_factory=ColonnesReferenceEdf)
+    matrice_consommations: MatriceConsommations = Field(default_factory=MatriceConsommations)
+    separateur_postes: str = Field(default="-", min_length=1)
+    suffixes_circuits: list[str] = Field(default_factory=lambda: ["_A", "_B"])
+    tension_kv: int = Field(default=90, gt=0)
+    etat_indisponible: str = "consignee"
+    hauteur_schema: float = Field(default=1300.0, gt=0)
+
+
 class ConfigImports(ModeleConfig):
     """Contenu de ``imports.yaml`` : formats de fichiers et format par défaut de chaque import."""
 
     formats: dict[str, FormatFichier] = Field(min_length=1)
     par_defaut: dict[TypeImport, str]
+    reference_edf: ConfigReferenceEdf = Field(default_factory=ConfigReferenceEdf)
 
     @model_validator(mode="after")
     def _verifier_formats_par_defaut(self) -> ConfigImports:
@@ -584,6 +653,12 @@ class Configuration(ModeleConfig):
             for valeur, etat in format_fichier.valeurs_etat.items():
                 if etat not in etats:
                     erreurs.append(f"imports.yaml, {nom} : {valeur!r} → état inconnu {etat!r}")
+        indisponible = self.imports.reference_edf.etat_indisponible
+        if indisponible not in etats or etats[indisponible].en_service:
+            erreurs.append(
+                f"imports.yaml, reference_edf.etat_indisponible : {indisponible!r} "
+                "doit être un état hors service"
+            )
         if erreurs:
             raise ValueError("\n".join(erreurs))
         return self

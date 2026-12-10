@@ -24,7 +24,7 @@ from backend.app.db import depot
 from backend.app.models.config import Configuration, ConfigEtats, Ligne
 from backend.app.models.domaine import EtatLigne, EtatReseau, PeriodeEtat, Source, SourcePeriode
 from backend.app.services.analyse_n1 import analyser_n1, risques_n1
-from backend.app.services.contraintes import evaluer_contraintes
+from backend.app.services.contraintes import TextesParLigne, evaluer_contraintes
 
 
 def source_pour(instant: datetime, maintenant: datetime) -> SourcePeriode:
@@ -86,6 +86,7 @@ def composer_etat_reseau(
     lignes: list[EtatLigne],
     configuration: Configuration,
     *,
+    textes: TextesParLigne | None = None,
     simulation: bool = False,
 ) -> EtatReseau:
     """Assemble la situation du réseau : états fournis, contraintes et risques N-1."""
@@ -96,7 +97,7 @@ def composer_etat_reseau(
         temporalite=source_pour(instant, maintenant),
         simulation=simulation,
         lignes=lignes,
-        contraintes=evaluer_contraintes(lignes, configuration, analyse),
+        contraintes=evaluer_contraintes(lignes, configuration, analyse, textes),
         risques_n1=risques_n1(analyse, configuration.reseau),
     )
 
@@ -125,4 +126,5 @@ def etat_reseau_a(
 ) -> EtatReseau:
     """Situation complète du réseau à un instant : lignes, contraintes et risques N-1."""
     lignes = etats_lus_en_base(connexion, configuration, instant, maintenant)
-    return composer_etat_reseau(instant, maintenant, lignes, configuration)
+    textes = depot.lire_contraintes_texte(connexion)
+    return composer_etat_reseau(instant, maintenant, lignes, configuration, textes=textes)

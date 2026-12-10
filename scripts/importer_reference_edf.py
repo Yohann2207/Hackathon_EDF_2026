@@ -1,0 +1,218 @@
+"""Importe le classeur de référence fourni par EDF dans un espace PRIVÉ, non versionné.
+
+Le classeur contient des éléments réels (coordonnées GPS des postes, un nom de
+poste en clair) : tout ce qui en est tiré est écrit dans prive/ (ignoré par git),
+jamais dans config/ ni dans data/.
+
+Étapes :
+1. lecture et contrôle du classeur (les incohérences sont affichées) ;
+2. génération d'une configuration complète dans <sortie>/config/ : reseau.yaml
+   construit à partir du classeur, autres fichiers repris de config/ (les règles
+   métier de contraintes.yaml, propres au réseau fictif, sont retirées) ;
+3. création de la base <sortie>/htb.sqlite et import de toutes les données.
+
+Les postes sources (production, interconnexion) ne figurent pas dans le classeur.
+Par défaut (--sources auto), les postes absents de la matrice des consommations
+sont considérés comme sources : hypothèse à confirmer avec EDF.
+
+Usage (depuis la racine du dépôt) :
+    python scripts/importer_reference_edf.py reseau_et_contraintes_reference.xlsx
+    python scripts/importer_reference_edf.py classeur.xlsx --sources Poste21,Poste45
+    python scripts/importer_reference_edf.py classeur.xlsx --renommer NOM_REEL=Poste99
+
+Puis, pour visualiser ce réseau :
+    bash       : HTB_CONFIG_DIR=prive/reference_edf/config uvicorn backend.app.main:app
+    PowerShell : $env:HTB_CONFIG_DIR="prive/reference_edf/config"; uvicorn backend.app.main:app
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # racine du dépôt
+
+import argparse
+import shutil
+from datetime import datetime
+from typing import Any
+
+import yaml
+
+from backend.app.chemins import RACINE_DEPOT
+from backend.app.config_loader import (
+    ErreurConfiguration,
+    charger_configuration,
+    dossier_configuration,
+    lire_yaml,
+)
+from backend.app.db import depot
+from backend.app.db.connexion import connexion_base, initialiser_base
+from backend.app.imports import ErreurImport
+from backend.app.imports.reference_edf import (
+    DonneesReference,
+    construire_reseau,
+    deviner_sources,
+    lire_reference,
+)
+from scripts._commun import (
+    afficher_erreur_import,
+    charger_configuration_ou_quitter,
+    configurer_console,
+)
+
+DOSSIER_SORTIE_DEFAUT = RACINE_DEPOT / "prive" / "reference_edf"
+NOM_RESEAU = "Réseau de référence EDF (identifiants anonymisés)"
+ENTETE_FICHIER_GENERE = (
+    "# Fichier généré par scripts/importer_reference_edf.py à partir du classeur EDF.\n"
+    "# Données issues d'EDF : NE PAS VERSIONNER (dossier prive/ ignoré par git).\n\n"
+)
+MAX_AVERTISSEMENTS_AFFICHES = 25
+
+
+def ecrire_yaml(chemin: Path, contenu: dict[str, Any]) -> None:
+    """Écrit un fichier YAML lisible (ordre des clés conservé, accents non échappés)."""
+    texte = yaml.safe_dump(contenu, allow_unicode=True, sort_keys=False, width=100)
+    chemin.write_text(ENTETE_FICHIER_GENERE + texte, encoding="utf-8")
+
+
+def chemin_pour_configuration(chemin: Path) -> str:
+    """Chemin relatif à la racine du dépôt s'il s'y trouve (configuration portable)."""
+    try:
+        return chemin.resolve().relative_to(RACINE_DEPOT).as_posix()
+    except ValueError:
+        return str(chemin.resolve())
+
+
+def ecrire_configuration(
+    source: Path, destination: Path, reseau: dict[str, Any], chemin_base: Path
+) -> None:
+    """Configuration complète du réseau de référence, à partir de celle du dépôt."""
+    destination.mkdir(parents=True, exist_ok=True)
+    for fichier in ("etats.yaml", "couches.yaml", "imports.yaml"):
+        shutil.copyfile(source / fichier, destination / fichier)
+
+    application = lire_yaml(source / "application.yaml")
+    application["nom"] = f"{NOM_RESEAU} — visualisation"
+    application["base_de_donnees"] = {"chemin": chemin_pour_configuration(chemin_base)}
+    ecrire_yaml(destination / "application.yaml", application)
+
+    contraintes = lire_yaml(source / "contraintes.yaml")
+    contraintes["regles"] = []  # les règles du dépôt citent les lignes du réseau fictif
+    ecrire_yaml(destination / "contraintes.yaml", contraintes)
+    ecrire_yaml(destination / "reseau.yaml", reseau)
+
+
+def enregistrer_donnees(chemin_base: Path, donnees: DonneesReference, fichier: str) -> int:
+    """Enregistre toutes les données du classeur dans une transaction unique."""
+    maintenant = datetime.now().replace(microsecond=0)
+    with connexion_base(chemin_base) as connexion, connexion:
+        nb = depot.enregistrer_periodes(connexion, donnees.historique, importe_le=maintenant)
+        nb += depot.enregistrer_periodes(connexion, donnees.previsionnel, importe_le=maintenant)
+        nb += depot.enregistrer_transits(connexion, donnees.transits)
+        nb += depot.enregistrer_contraintes_texte(connexion, donnees.contraintes_texte)
+        nb += depot.enregistrer_consommations(connexion, donnees.consommations)
+        depot.journaliser_import(
+            connexion,
+            type_import="reference_edf",
+            fichier=fichier,
+            format_fichier="reference_edf",
+            nb_enregistrements=nb,
+            importe_le=maintenant,
+        )
+    return nb
+
+
+def lire_renommages(valeurs: list[str]) -> dict[str, str]:
+    """« ANCIEN=NOUVEAU » → dictionnaire de renommages."""
+    renommages: dict[str, str] = {}
+    for valeur in valeurs:
+        ancien, signe, nouveau = valeur.partition("=")
+        if not signe or not ancien or not nouveau:
+            raise SystemExit(f"--renommer attend ANCIEN=NOUVEAU (reçu : {valeur!r})")
+        renommages[ancien] = nouveau
+    return renommages
+
+
+def main(arguments: list[str] | None = None) -> int:
+    """Point d'entrée du script."""
+    configurer_console()
+    analyseur = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    analyseur.add_argument("fichier", type=Path, help="classeur .xlsx de référence")
+    analyseur.add_argument("--sortie", type=Path, default=DOSSIER_SORTIE_DEFAUT)
+    analyseur.add_argument(
+        "--sources",
+        default="auto",
+        help="postes sources séparés par des virgules, ou « auto » (hypothèse par défaut)",
+    )
+    analyseur.add_argument(
+        "--renommer", action="append", default=[], metavar="ANCIEN=NOUVEAU",
+        help="renomme un poste partout où il apparaît (répétable)",
+    )
+    options = analyseur.parse_args(arguments)
+    if not options.fichier.is_file():
+        print(f"Fichier introuvable : {options.fichier}", file=sys.stderr)
+        return 1
+
+    modele = charger_configuration_ou_quitter()
+    print(f"Lecture de {options.fichier.name}…")
+    try:
+        donnees = lire_reference(
+            options.fichier.read_bytes(),
+            modele.imports.reference_edf,
+            lire_renommages(options.renommer),
+        )
+    except ErreurImport as erreur:
+        afficher_erreur_import(options.fichier, erreur)
+        return 1
+
+    if options.sources == "auto":
+        sources = deviner_sources(donnees)
+        print(
+            "Sources supposées (absentes de la matrice des consommations) : "
+            + ", ".join(sources)
+        )
+    else:
+        sources = [s.strip() for s in options.sources.split(",") if s.strip()]
+        if inconnues := set(sources) - {p.nom for p in donnees.postes}:
+            print(f"Postes sources inconnus : {', '.join(sorted(inconnues))}", file=sys.stderr)
+            return 1
+
+    chemin_base = options.sortie / "htb.sqlite"
+    dossier_config = options.sortie / "config"
+    reseau = construire_reseau(
+        donnees, modele.imports.reference_edf, modele.reseau, nom=NOM_RESEAU, sources=sources
+    )
+    ecrire_configuration(dossier_configuration(), dossier_config, reseau, chemin_base)
+    try:
+        configuration = charger_configuration(dossier_config)
+    except ErreurConfiguration as erreur:
+        print(erreur, file=sys.stderr)
+        return 2
+
+    chemin_base.unlink(missing_ok=True)
+    initialiser_base(chemin_base, configuration.reseau)
+    nb = enregistrer_donnees(chemin_base, donnees, options.fichier.name)
+
+    print(
+        f"Import terminé : {len(donnees.postes)} postes, {len(donnees.lignes)} lignes, "
+        f"{len(donnees.historique)} périodes historiques, {len(donnees.previsionnel)} prévues, "
+        f"{len(donnees.transits)} transits, {len(donnees.contraintes_texte)} textes de "
+        f"contraintes, {len(donnees.consommations)} consommations ({nb} enregistrements)."
+    )
+    print(f"Configuration : {dossier_config}\nBase : {chemin_base}")
+    if donnees.avertissements:
+        print(f"{len(donnees.avertissements)} point(s) à vérifier dans le classeur :")
+        for avertissement in donnees.avertissements[:MAX_AVERTISSEMENTS_AFFICHES]:
+            print(f"  ! {avertissement}")
+        if len(donnees.avertissements) > MAX_AVERTISSEMENTS_AFFICHES:
+            print(f"  … et {len(donnees.avertissements) - MAX_AVERTISSEMENTS_AFFICHES} autre(s).")
+    print(f"Visualiser : HTB_CONFIG_DIR={chemin_pour_configuration(dossier_config)} "
+          "uvicorn backend.app.main:app")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

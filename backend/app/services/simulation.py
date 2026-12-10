@@ -14,6 +14,7 @@ import sqlite3
 from collections.abc import Collection, Sequence
 from datetime import datetime
 
+from backend.app.db import depot
 from backend.app.models.config import Configuration, ConfigEtats
 from backend.app.models.domaine import EtatLigne, EtatReseau, Source
 from backend.app.services.etat import composer_etat_reseau, etats_lus_en_base
@@ -83,5 +84,10 @@ def simuler(
         reels, configuration, hors_service=hors_service, en_service=en_service
     )
     return composer_etat_reseau(
-        instant, maintenant, simules, configuration, simulation=bool(hors_service or en_service)
+        instant,
+        maintenant,
+        simules,
+        configuration,
+        textes=depot.lire_contraintes_texte(connexion),
+        simulation=bool(hors_service or en_service),
     )
