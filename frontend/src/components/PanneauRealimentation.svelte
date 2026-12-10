@@ -199,7 +199,7 @@
   .badge {
     margin-left: 6px;
     font-size: 0.85em;
-    color: var(--accent);
+    color: var(--accent-texte);
   }
   .choix {
     display: flex;

@@ -786,7 +786,7 @@
   }
   .entete-dashboard h2 {
     margin: 0;
-    color: #172941;
+    color: var(--texte-titre-secondaire);
     font-size: clamp(20px, 2.2vw, 29px);
     text-transform: none;
     letter-spacing: -0.035em;
@@ -797,12 +797,12 @@
   }
   .entete-dashboard time {
     margin-left: 5px;
-    color: #172941;
+    color: var(--texte-titre-secondaire);
     font-weight: 650;
   }
   h3 {
     margin: 0;
-    color: #172941;
+    color: var(--texte-titre-secondaire);
     font-size: 15px;
   }
   .filtres,
@@ -833,7 +833,7 @@
     min-width: 0;
     font-size: 12px;
     font-weight: 600;
-    color: #41526a;
+    color: var(--texte-libelle);
   }
   label input,
   label select {
@@ -850,7 +850,7 @@
   .raccourcis button,
   .effacer {
     background: #f2f6fb;
-    color: #172941;
+    color: var(--texte-titre-secondaire);
     border: 1px solid #c9d4e2;
     font-size: 12px;
   }
@@ -924,7 +924,7 @@
     margin: 4px 0 0;
   }
   .chiffre {
-    color: #132d4f;
+    color: var(--texte-valeur);
     font-size: 29px;
     line-height: 1.15;
     font-weight: 700;
@@ -932,7 +932,7 @@
     letter-spacing: -0.04em;
   }
   .chiffre small {
-    color: #445872;
+    color: var(--texte-unite);
     font-size: 14px;
     letter-spacing: 0;
   }
@@ -990,7 +990,7 @@
     padding: 0;
     border: 0;
     background: transparent;
-    color: var(--accent);
+    color: var(--accent-texte);
     text-align: left;
     font-weight: 600;
   }
@@ -1037,7 +1037,7 @@
   .date-evenement {
     padding: 0;
     border: 0;
-    color: var(--accent);
+    color: var(--accent-texte);
     background: transparent;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -1046,7 +1046,7 @@
   /* Mesures simulées : repliées par défaut. */
   .simulees summary {
     cursor: pointer;
-    color: #41526a;
+    color: var(--texte-libelle);
     font-weight: 650;
   }
   .simulees[open] summary {
@@ -1073,7 +1073,7 @@
     position: sticky;
     top: 0;
     background: #f2f6fb;
-    color: #41526a;
+    color: var(--texte-libelle);
     font-weight: 650;
     white-space: nowrap;
   }

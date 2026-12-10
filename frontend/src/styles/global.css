@@ -6,9 +6,11 @@
 :root {
   color-scheme: light;
   --accent: #001b75;
+  --accent-texte: var(--accent);
   --accent-hover: #0059cf;
   --accent-secondaire: #ff4500;
   --surface: #ffffff;
+  --fond-carte: #eaf5fb;
   --plan: #f4f5f7;
   --encre: #191919;
   --encre-secondaire: #5c6370;
@@ -17,12 +19,17 @@
   --comparaison: #6a4ce2;
   --historique: #e7e9ee;
   --previsionnel: #ece8fc;
+  --fond-page: #e0e0e0;
+  --texte-titre-secondaire: #172941;
+  --texte-valeur: #132d4f;
+  --texte-libelle: #41526a;
+  --texte-unite: #445872;
   --rayon: 8px;
   --ombre: 0 6px 24px rgba(15, 23, 42, 0.14);
-  font-family: 'Work Sans', Arial, sans-serif;
+  font-family: 'Work Sans', sans-serif;
   font-size: 14px;
   color: var(--encre);
-  background: #e0e0e0;
+  background: var(--fond-page);
 }
 
 @font-face {
@@ -44,7 +51,9 @@
 :root[data-theme='sombre'] {
   color-scheme: dark;
   --surface: #202832;
+  --fond-carte: #1b232c;
   --plan: #151b22;
+  --fond-page: #151b22;
   --encre: #edf2f7;
   --encre-secondaire: #b0bdca;
   --bordure: #465361;
@@ -52,6 +61,11 @@
   --comparaison: #aa96ff;
   --historique: #39434f;
   --previsionnel: #3b3454;
+  --accent-texte: #ff4500;
+  --texte-titre-secondaire: #ff4500;
+  --texte-valeur: #ff4500;
+  --texte-libelle: #ff4500;
+  --texte-unite: #ff4500;
   --ombre: 0 6px 24px rgba(0, 0, 0, 0.4);
 }
 
@@ -71,7 +85,7 @@
 
 body {
   margin: 0;
-  background: #e0e0e0;
+  background: var(--fond-page);
 }
 
 textarea {
@@ -84,7 +98,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: Frutiger, 'Work Sans', Arial, sans-serif;
+  font-family: Frutiger, 'Work Sans', sans-serif;
 }
 
 :root[data-dyslexie='true'] h1,
@@ -176,12 +190,25 @@ h2 {
   font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--accent);
+  color: var(--accent-texte);
   margin: 16px 0 8px;
 }
 
 .page .corps .situation h2 {
-  color: #001b75;
+  color: var(--accent-texte);
+}
+
+:root[data-theme='sombre'] body h1,
+:root[data-theme='sombre'] body h2,
+:root[data-theme='sombre'] body h3,
+:root[data-theme='sombre'] body h4,
+:root[data-theme='sombre'] body h5,
+:root[data-theme='sombre'] body h6 {
+  color: var(--accent-texte);
+}
+
+:root[data-theme='sombre'] .page .corps .situation h2 {
+  color: var(--accent-texte);
 }
 
 .panneau {

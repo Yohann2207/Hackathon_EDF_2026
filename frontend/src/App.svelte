@@ -528,7 +528,7 @@
     position: relative;
     min-height: 0;
     overflow: hidden;
-    background: var(--surface);
+    background: var(--fond-carte);
     border: 1px solid var(--bordure);
     border-radius: var(--rayon);
   }

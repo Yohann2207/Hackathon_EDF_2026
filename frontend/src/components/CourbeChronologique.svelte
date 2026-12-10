@@ -178,14 +178,14 @@
   h4 {
     margin: 0;
     font-size: 13px;
-    color: #172941;
+    color: var(--texte-titre-secondaire);
   }
   h4 span {
     margin-left: 6px;
     font-weight: 400;
   }
   output {
-    color: #132d4f;
+    color: var(--texte-valeur);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
