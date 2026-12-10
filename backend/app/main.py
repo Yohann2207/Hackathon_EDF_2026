@@ -11,6 +11,7 @@ Lancement en développement (depuis la racine du dépôt) ::
 from __future__ import annotations
 
 import logging
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -30,7 +31,8 @@ from backend.app.api import (
 )
 from backend.app.api.erreurs import enregistrer_gestionnaires
 from backend.app.api.securite import ajouter_entetes_securite
-from backend.app.config_loader import charger_configuration
+from backend.app.chemins import RACINE_DEPOT
+from backend.app.config_loader import VARIABLE_DOSSIER_CONFIG, charger_configuration
 from backend.app.db.connexion import initialiser_base
 from backend.app.models.config import Configuration
 
@@ -49,7 +51,12 @@ MODULES_ROUTES = (
 
 def creer_application(configuration: Configuration | None = None) -> FastAPI:
     """Construit l'application (une configuration peut être fournie, par exemple en test)."""
-    configuration = configuration or charger_configuration()
+    if configuration is None:
+        reference = RACINE_DEPOT / "prive" / "reference_edf"
+        dossier = None
+        if not os.environ.get(VARIABLE_DOSSIER_CONFIG) and (reference / "htb.sqlite").is_file():
+            dossier = reference / "config"
+        configuration = charger_configuration(dossier)
 
     @asynccontextmanager
     async def cycle_de_vie(_: FastAPI) -> AsyncIterator[None]:
