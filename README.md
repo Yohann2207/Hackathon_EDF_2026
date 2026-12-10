@@ -79,6 +79,11 @@ importé et toutes ses erreurs sont listées, ligne par ligne.
 
 ### Utiliser le classeur de référence EDF
 
+Après l’import, lancez le profil Docker EDF avec
+`docker compose -p htb-edf -f docker-compose.edf.yml up -d --build`.
+La carte est accessible sur [localhost:8011](http://127.0.0.1:8011/). Le conteneur monte
+la configuration et la base locales au démarrage.
+
 Extrayez le fichier `reseau_et_contraintes_reference.xlsx` du ZIP EDF. L’import crée
 la configuration et la base dans `prive/reference_edf/`, ignoré par git.
 
