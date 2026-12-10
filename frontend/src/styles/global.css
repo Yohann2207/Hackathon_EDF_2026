@@ -156,6 +156,10 @@ h2 {
   margin: 16px 0 8px;
 }
 
+.page .corps .situation h2 {
+  color: var(--titre-panneau);
+}
+
 .panneau {
   background: var(--surface);
   border: 1px solid var(--bordure);
@@ -175,4 +179,13 @@ h2 {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  input:not([type='range'], [type='checkbox']),
+  select,
+  textarea {
+    font-size: 16px;
+    max-width: 100%;
+  }
 }

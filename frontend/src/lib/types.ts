@@ -393,6 +393,21 @@ export interface DonneesVisualisation {
   plages_hors_service: { ligne_id: string; debut: string; fin: string }[];
 }
 
+export interface CopieHorsConnexion {
+  version: 1;
+  generee_le: string;
+  debut: string;
+  fin: string;
+  config: ConfigPublique;
+  reseau: Reseau;
+  situations: EtatReseau[];
+  evenements: PeriodeEtat[];
+  visualisation: DonneesVisualisation;
+  schemas: Record<string, SchemaPoste>;
+  transits: Record<string, { secondes: number[]; puissances_mw: number[] }>;
+  validite_transits_secondes: number;
+}
+
 // --- Sous-schéma d'un poste (GET /api/postes/{id}/schema) ---------------------------------
 
 export interface SchemaPoste {

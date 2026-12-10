@@ -750,6 +750,7 @@
 
 <style>
   .dashboard {
+    min-width: 0;
     min-height: 0;
     overflow: auto;
     padding: 14px 8px 26px;
@@ -757,6 +758,7 @@
   .contenu {
     --largeur-graduations: 3.2rem;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
     width: min(100%, 1500px);
     margin-inline: auto;
@@ -802,6 +804,11 @@
     margin: 0;
     color: #172941;
     font-size: 15px;
+  }
+  .filtres,
+  .courbes,
+  .evenements {
+    min-width: 0;
   }
   .entete-carte p,
   .chargement {
@@ -1089,6 +1096,31 @@
     .rangee,
     .rangee.principale {
       grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 600px) {
+    .dashboard {
+      padding: 10px 0 20px;
+    }
+    .filtres,
+    .courbes,
+    .evenements {
+      padding: 12px 10px;
+    }
+    .champs label {
+      flex: 1 1 135px;
+    }
+    label input,
+    label select {
+      width: 100%;
+      min-height: 36px;
+      font-size: 16px;
+    }
+    .frise input {
+      min-height: 32px;
+    }
+    table {
+      min-width: 440px;
     }
   }
 </style>

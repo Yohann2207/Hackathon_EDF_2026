@@ -1,6 +1,8 @@
 <!-- En-tête : nom de l'application et du réseau, choix du mode, indicateur de chargement. -->
 <script lang="ts">
   import OptionsAccessibilite from './OptionsAccessibilite.svelte';
+  import CopieLocale from './CopieLocale.svelte';
+  import { accesLocal } from '../lib/accesLocal.svelte';
   import { preferences, enregistrerPreferences } from '../lib/accessibilite.svelte';
   import { app, changerMode, type Mode } from '../lib/etat.svelte';
 
@@ -8,6 +10,7 @@
   let menuOuvert = $state(false);
   let conteneurMenu: HTMLDivElement | undefined = $state();
   let dialogueAccessibilite: HTMLDialogElement | undefined = $state();
+  let dialogueCopie: HTMLDialogElement | undefined = $state();
 
   const MODES: { id: Mode; libelle: string; aide: string }[] = [
     { id: 'exploration', libelle: 'Exploration', aide: 'Naviguer dans le temps' },
@@ -34,6 +37,11 @@
   function ouvrirAccessibilite(): void {
     menuOuvert = false;
     dialogueAccessibilite?.showModal();
+  }
+
+  function ouvrirPreparation(): void {
+    menuOuvert = false;
+    dialogueCopie?.showModal();
   }
 </script>
 
@@ -65,6 +73,9 @@
           <span>Mode sombre</span>
         </label>
         <button type="button" onclick={ouvrirAccessibilite}>Paramètres d’accessibilité</button>
+        {#if !accesLocal.horsConnexion}
+          <button type="button" onclick={ouvrirPreparation}>Préparer hors connexion</button>
+        {/if}
       </div>
     {/if}
   </div>
@@ -79,13 +90,18 @@
         role="tab"
         aria-selected={app.mode === mode.id}
         class:actif={app.mode === mode.id}
-        title={mode.aide}
+        disabled={mode.id === 'simulation' && accesLocal.horsConnexion}
+        title={mode.id === 'simulation' && accesLocal.horsConnexion
+          ? 'Le calcul de simulation exige le serveur.'
+          : mode.aide}
         onclick={() => changerMode(mode.id)}>{mode.libelle}</button
       >
     {/each}
   </div>
   <span class="chargement discret" aria-live="polite">{app.chargement ? 'Mise à jour…' : ''}</span>
-  <button onclick={onDeconnexion}>Déconnexion</button>
+  <button class="deconnexion" onclick={onDeconnexion}>
+    {accesLocal.horsConnexion ? 'Fermer la copie' : 'Déconnexion'}
+  </button>
 </header>
 <dialog bind:this={dialogueAccessibilite} aria-labelledby="titre-dialogue-accessibilite">
   <div class="entete-dialogue">
@@ -98,6 +114,18 @@
     >
   </div>
   <OptionsAccessibilite />
+</dialog>
+<dialog bind:this={dialogueCopie} aria-labelledby="titre-dialogue-copie">
+  <div class="entete-dialogue">
+    <h2 id="titre-dialogue-copie">Préparer hors connexion</h2>
+    <button
+      type="button"
+      class="fermer-dialogue"
+      aria-label="Fermer la préparation hors connexion"
+      onclick={() => dialogueCopie?.close()}>×</button
+    >
+  </div>
+  <CopieLocale mode="preparer" />
 </dialog>
 {#if app.erreur && app.mode !== 'visualisation'}
   <div class="erreur" role="alert">{app.erreur}</div>
@@ -221,6 +249,8 @@
     display: flex;
     flex-direction: column;
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .logo-edf {
     display: block;
@@ -243,11 +273,55 @@
     min-width: 90px;
     text-align: right;
   }
+  .chargement:empty {
+    display: none;
+  }
   .erreur {
     background: #fdecea;
     color: #8a1c13;
     border: 1px solid #f5c2bc;
     border-radius: 6px;
     padding: 6px 10px;
+  }
+  @media (max-width: 820px) {
+    header {
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr) auto;
+      gap: 7px;
+    }
+    .modes {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .modes button {
+      padding: 6px 2px;
+      min-height: 36px;
+      overflow-wrap: anywhere;
+    }
+    .chargement {
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+    .deconnexion {
+      grid-column: 4;
+      grid-row: 1;
+      font-size: 12px;
+      min-height: 36px;
+      padding-inline: 5px;
+    }
+    .logo-edf {
+      width: 58px;
+      height: 34px;
+    }
+    h1 {
+      font-size: 16px;
+    }
+  }
+  @media (max-width: 390px) {
+    .modes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

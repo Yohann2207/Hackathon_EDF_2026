@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
   import { select } from 'd3-selection';
-  import { zoom, type D3ZoomEvent } from 'd3-zoom';
+  import { zoom, zoomIdentity, type D3ZoomEvent, type ZoomBehavior } from 'd3-zoom';
   import { lireElementAuClic, preferences } from '../lib/accessibilite.svelte';
   import { styleEtat } from '../lib/couleurs';
   import {
@@ -124,6 +124,7 @@
   let groupe = $state<SVGGElement | undefined>();
   let facteurZoom = $state(1);
   const echelleContreZoom = $derived(1 / facteurZoom);
+  let controleZoom: ZoomBehavior<SVGSVGElement, unknown> | undefined;
 
   const fondSchema = $derived(preferences.theme === 'sombre' ? '#1b232c' : '#fbfbfc');
   const fondGeographique = $derived(preferences.theme === 'sombre' ? '#26363d' : '#f3f5eb');
@@ -248,18 +249,34 @@
   $effect(() => {
     if (!svg) return;
     const surface = select(svg);
+    const formatCompact = window.matchMedia('(max-width: 1050px)');
     const comportement = zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.5, 24])
       .clickDistance(TOLERANCE_CLIC_PX)
+      .filter((e) => {
+        if (formatCompact.matches && e.type === 'wheel' && !e.ctrlKey) return false;
+        if (formatCompact.matches && e.type === 'touchstart' && e.touches.length < 2) return false;
+        return (!e.ctrlKey || e.type === 'wheel') && !e.button;
+      })
       .on('zoom', (evenement: D3ZoomEvent<SVGSVGElement, unknown>) => {
         transformation = evenement.transform.toString();
         facteurZoom = evenement.transform.k;
       });
+    controleZoom = comportement;
     surface.call(comportement);
     return () => {
       surface.on('.zoom', null);
+      controleZoom = undefined;
     };
   });
+
+  function ajusterZoom(facteur: number) {
+    if (svg && controleZoom) select(svg).call(controleZoom.scaleBy, facteur);
+  }
+
+  function recentrer() {
+    if (svg && controleZoom) select(svg).call(controleZoom.transform, zoomIdentity);
+  }
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -585,6 +602,13 @@
   {/if}
 </svg>
 
+<div class="zoom" role="group" aria-label="Zoom de la carte">
+  <button type="button" aria-label="Agrandir la carte" onclick={() => ajusterZoom(1.4)}>+</button>
+  <button type="button" aria-label="Réduire la carte" onclick={() => ajusterZoom(1 / 1.4)}>−</button
+  >
+  <button type="button" aria-label="Recentrer la carte" onclick={recentrer}>⟲</button>
+</div>
+
 <style>
   .schema {
     display: block;
@@ -596,6 +620,30 @@
   }
   .schema:active {
     cursor: grabbing;
+  }
+  .zoom {
+    position: absolute;
+    right: 10px;
+    bottom: 30px;
+    display: grid;
+    gap: 4px;
+  }
+  .zoom button {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: 19px;
+    line-height: 1;
+    box-shadow: 0 1px 5px rgb(0 0 0 / 0.13);
+  }
+  @media (max-width: 1050px) {
+    .schema {
+      touch-action: pan-y;
+    }
+    .zoom button {
+      width: 44px;
+      height: 44px;
+    }
   }
   .ligne,
   .poste,

@@ -9,6 +9,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC
 
 import pytest
 
@@ -19,7 +20,7 @@ from fastapi.testclient import TestClient
 from backend.app.db import depot
 from backend.app.main import creer_application
 from backend.app.models.config import Configuration, PlageReference
-from backend.app.models.domaine import ConsommationPoste, Source
+from backend.app.models.domaine import ConsommationPoste, Source, Transit
 from tests.outils import MAINTENANT, date, periode
 
 EN_TETE_TRAVAUX = "reference;ouvrage;date_debut;date_fin;regime;libelle\n"
@@ -109,6 +110,73 @@ def test_config_publique(client: TestClient) -> None:
     config = client.get("/api/config").json()
     assert config["etat_par_defaut"] == "sous_tension"
     assert [c["id"] for c in config["couches"]][:2] == ["lignes", "postes"]
+
+
+def test_copie_hors_connexion_protegee_et_fidele_aux_donnees(
+    configuration: Configuration, connexion: sqlite3.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    application = configuration.application
+    temps = application.temps.model_copy(
+        update={
+            "maintenant_fige": MAINTENANT,
+            "couverture_reference": {
+                "historique": [PlageReference(debut=date("2025-01-01"), fin=date("2026-01-01"))],
+                "previsionnel": [PlageReference(debut=date("2027-01-01"), fin=date("2028-01-01"))],
+            },
+        }
+    )
+    configuration = configuration.model_copy(
+        update={"application": application.model_copy(update={"temps": temps})}
+    )
+    horodatage = date("2025-06-02T09:00")
+    with connexion:
+        depot.enregistrer_periodes(
+            connexion,
+            [periode("L02", "2025-06-02T08:00", "2025-06-03T08:00")],
+            importe_le=MAINTENANT,
+        )
+        depot.enregistrer_transits(
+            connexion, [Transit(ligne_id="L01", horodatage=horodatage, valeur_mw=-12.3)]
+        )
+        depot.enregistrer_consommations(
+            connexion, [ConsommationPoste(poste_id="P01", semaine=23, valeur_mw=12.34)]
+        )
+    with client_connecte(configuration, monkeypatch) as client:
+        reponse = client.get("/api/hors-connexion")
+        assert reponse.status_code == 200
+        assert reponse.headers["cache-control"] == "no-store"
+        copie = reponse.json()
+        assert copie["reseau"] == client.get("/api/reseau").json()
+        assert copie["debut"] == "2025-01-01T00:00:00"
+        assert copie["fin"] == "2028-01-01T00:00:00"
+        assert copie["transits"] == {
+            "L01": {
+                "secondes": [int(horodatage.replace(tzinfo=UTC).timestamp())],
+                "puissances_mw": [-12.3],
+            }
+        }
+        assert copie["visualisation"]["consommations"] == [
+            {"poste_id": "P01", "semaine": 23, "valeur_mw": 12.34}
+        ]
+        assert len(copie["evenements"]) == 1
+        assert copie["schemas"]["P01"]["poste"]["id"] == "P01"
+
+        for instant in (
+            "2025-06-02T07:00:00",
+            "2025-06-02T10:00:00",
+            "2025-06-03T08:00:00",
+            "2026-08-03T08:00:00",
+            "2027-01-01T00:00:00",
+        ):
+            situation = next(s for s in reversed(copie["situations"]) if s["instant"] <= instant)
+            assert {**situation, "instant": instant} == client.get(
+                "/api/etat", params={"t": instant}
+            ).json()
+
+        client.cookies.clear()
+        reponse = client.get("/api/hors-connexion")
+        assert reponse.status_code == 401
+        assert reponse.headers["cache-control"] == "no-store"
 
 
 @pytest.mark.parametrize(

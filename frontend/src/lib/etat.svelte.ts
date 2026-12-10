@@ -8,6 +8,7 @@
 
 import { api, ErreurApi, messageErreur } from './api';
 import { evaluerImpact } from './catastrophe';
+import { accesLocal } from './accesLocal.svelte';
 import { annuler, enregistrer, nouvelHistorique, retablir, type Historique } from './historique';
 import {
   ajouterLigne,
@@ -33,6 +34,7 @@ import {
 import { decaler, heurePleine } from './temps';
 import type {
   ConfigPublique,
+  CopieHorsConnexion,
   DiffReseau,
   EtatReseau,
   FenetreContrainte,
@@ -145,37 +147,78 @@ function dateCouverte(instant: string, config: ConfigPublique): boolean {
 }
 
 /** Chargement initial à l'heure courante ou à une date couverte par le classeur. */
-export async function initialiser(): Promise<void> {
-  try {
-    const [config, reseau] = await Promise.all([api.config(), api.reseau()]);
-    app.config = config;
-    app.reseauBase = reseau;
-    app.reseau = reseau;
-    void chargerScenarios();
-    app.couches = Object.fromEntries(config.couches.map((c) => [c.id, c.visible_par_defaut]));
-    const debutAnneeInitiale = '2025-01-01T00:00';
-    const finAnneeInitiale = '2026-01-01T00:00';
-    const plages2025 = Object.values(config.couverture_reference ?? {})
-      .flat()
-      .filter(
-        ({ debut, fin }) =>
-          debut.slice(0, 16) < finAnneeInitiale && fin.slice(0, 16) > debutAnneeInitiale,
-      )
-      .sort((a, b) => a.debut.localeCompare(b.debut));
-    const instant2025 = plages2025[0]
-      ? plages2025[0].debut.slice(0, 16) > debutAnneeInitiale
-        ? plages2025[0].debut.slice(0, 16)
-        : debutAnneeInitiale
-      : debutAnneeInitiale;
-    const previsionnel = config.couverture_reference?.previsionnel?.[0];
-    app.instant = instant2025;
-    const lendemain = decaler(app.instant, 24);
-    app.comparaison.instant2 = dateCouverte(lendemain, config)
-      ? lendemain
-      : (previsionnel?.debut.slice(0, 16) ?? app.instant);
-  } catch (erreur) {
-    app.erreur = messageErreur(erreur);
+export async function initialiser(copie?: CopieHorsConnexion): Promise<void> {
+  const [config, reseau] = copie
+    ? [copie.config, copie.reseau]
+    : await Promise.all([api.config(), api.reseau()]);
+  app.config = config;
+  app.reseauBase = reseau;
+  app.reseau = reseauAffiche();
+  app.fenetreEvenements = null;
+  app.erreur = null;
+  if (!copie) void chargerScenarios();
+  const dansCopie = (instant: string) =>
+    !copie || (instant >= copie.debut.slice(0, 16) && instant < copie.fin.slice(0, 16));
+  if (app.instant && dansCopie(app.instant)) {
+    if (!dansCopie(app.comparaison.instant2)) app.comparaison.instant2 = app.instant;
+    planifierRafraichissement();
+    return;
   }
+  app.couches = Object.fromEntries(config.couches.map((c) => [c.id, c.visible_par_defaut]));
+  const debutAnneeInitiale = '2025-01-01T00:00';
+  const finAnneeInitiale = '2026-01-01T00:00';
+  const plages2025 = Object.values(config.couverture_reference ?? {})
+    .flat()
+    .filter(
+      ({ debut, fin }) =>
+        debut.slice(0, 16) < finAnneeInitiale && fin.slice(0, 16) > debutAnneeInitiale,
+    )
+    .sort((a, b) => a.debut.localeCompare(b.debut));
+  const instant2025 = plages2025[0]
+    ? plages2025[0].debut.slice(0, 16) > debutAnneeInitiale
+      ? plages2025[0].debut.slice(0, 16)
+      : debutAnneeInitiale
+    : debutAnneeInitiale;
+  const previsionnel = config.couverture_reference?.previsionnel?.[0];
+  app.instant = copie && !dansCopie(instant2025) ? copie.debut.slice(0, 16) : instant2025;
+  const lendemain = decaler(app.instant, 24);
+  app.comparaison.instant2 =
+    dansCopie(lendemain) && dateCouverte(lendemain, config)
+      ? lendemain
+      : previsionnel && dansCopie(previsionnel.debut.slice(0, 16))
+        ? previsionnel.debut.slice(0, 16)
+        : app.instant;
+}
+
+export function viderSession(): void {
+  controleur?.abort();
+  clearTimeout(minuterie);
+  effacerRealimentation();
+  const historique = nouvelHistorique(scenarioVide());
+  Object.assign(app, {
+    config: null,
+    reseauBase: null,
+    reseau: null,
+    instant: '',
+    etat: null,
+    transits: null,
+    evenements: [],
+    fenetreEvenements: null,
+    mode: 'exploration',
+    selection: null,
+    posteDetaille: null,
+    chargement: false,
+    erreur: null,
+  });
+  Object.assign(app.comparaison, { instant2: '', etat2: null, diff: null, vue: 'superposee' });
+  Object.assign(app.simulation, {
+    historique,
+    accepte: historique,
+    outil: 'couper',
+    posteEnAttente: null,
+    recherche: '',
+    message: null,
+  });
 }
 
 /** Demande un rafraîchissement (regroupe les changements rapprochés). */
@@ -597,6 +640,7 @@ export function validerFormulairePoste(details: DetailsPoste): void {
 
 /** Change de mode (la fenêtre de détail ouverte est refermée). */
 export function changerMode(mode: Mode): void {
+  if (mode === 'simulation' && accesLocal.horsConnexion) return;
   app.mode = mode;
   app.selection = null;
   app.simulation.posteEnAttente = null;
@@ -622,6 +666,7 @@ let controleurRealimentation: AbortController | null = null;
  * un scénario est en cours). Le résultat remplace le précédent ; rien n'est enregistré.
  */
 export async function chercherRealimentation(posteId: string): Promise<void> {
+  if (accesLocal.horsConnexion) return;
   effacerRealimentation();
   controleurRealimentation = new AbortController();
   const { signal } = controleurRealimentation;

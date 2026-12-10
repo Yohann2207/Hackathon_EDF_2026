@@ -53,6 +53,8 @@ async def ajouter_entetes_securite(
         )
     else:
         reponse = await suite(requete)
+    if chemin.startswith("/api/"):
+        reponse.headers["Cache-Control"] = "no-store"
     reponse.headers.setdefault("X-Content-Type-Options", "nosniff")
     reponse.headers.setdefault("X-Frame-Options", "DENY")
     reponse.headers.setdefault("Referrer-Policy", "no-referrer")

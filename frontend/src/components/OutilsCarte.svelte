@@ -203,6 +203,7 @@
   }
   .barre {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
     padding: 4px;
@@ -265,6 +266,16 @@
     border: 1px solid var(--bordure);
     border-radius: 8px;
     box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+  }
+  @media (max-width: 600px) {
+    .outils {
+      inset-inline: 8px;
+      max-width: none;
+    }
+    .recherche ul {
+      max-height: 30dvh;
+      overflow: auto;
+    }
   }
   .recherche li button {
     width: 100%;

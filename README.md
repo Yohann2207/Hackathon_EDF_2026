@@ -89,6 +89,29 @@ remplacez-les avant tout déploiement accessible à d'autres personnes. L'API et
 exigent une session, sauf pour la connexion et le contrôle de santé. Définissez également
 `HTB_JETON_IMPORT` pour protéger les imports.
 
+### Utilisation hors connexion
+
+Sur l’ordinateur qui héberge le projet, Docker Desktop et l’image déjà construite suffisent
+pour relancer l’application sans Internet.
+
+```powershell
+docker compose up -d --no-build
+```
+
+Le serveur local donne accès à toutes les fonctions, y compris les simulations, les imports
+et le rapport Word. Ouvrez [la carte sur localhost:8011](http://127.0.0.1:8011/).
+
+Pour consulter le réseau **quand le serveur est éteint ou inaccessible**, connectez-vous
+une première fois depuis le navigateur à utiliser. Dans le menu **☰**, ouvrez
+**Préparer hors connexion**, choisissez une phrase de passe et attendez la confirmation
+d’enregistrement. La copie chiffrée reste dans ce navigateur. En cas de coupure, ouvrez la
+même adresse et utilisez la phrase de passe si le navigateur vous demande de déverrouiller la copie.
+
+La copie permet de consulter la carte, la frise, les transits, la comparaison, les sous-schémas
+et le tableau de bord sur les années sauvegardées, ainsi que d’exporter la carte en SVG et PNG.
+Le menu permet de remplacer ou d’effacer la copie. Le bouton **Déconnexion** l’efface.
+Sur un autre appareil, la préparation exige que la version compilée soit servie en HTTPS.
+
 ## Scripts
 
 | Script | Rôle |

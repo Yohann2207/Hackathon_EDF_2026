@@ -26,6 +26,8 @@ from backend.app.models.domaine import (
     ModeleDomaine,
     PeriodeEtat,
     PosteAjoute,
+    Reseau,
+    SchemaPoste,
     TraceHta,
 )
 
@@ -133,6 +135,30 @@ class CatastropheSimulee(BaseModel):
     rayon_km: float = Field(gt=0)
     postes: list[str] = Field(default_factory=list, max_length=MAX_LIGNES_SIMULEES)
     lignes: list[str] = Field(default_factory=list, max_length=MAX_LIGNES_SIMULEES)
+
+
+class SerieTransitsLocale(ModeleDomaine):
+    """Mesures ordonnées par date civile, stockées en colonnes compactes."""
+
+    secondes: list[int]
+    puissances_mw: list[float]
+
+
+class CopieHorsConnexion(ModeleDomaine):
+    """Données de consultation préparées par le serveur pour un navigateur."""
+
+    version: Literal[1] = 1
+    generee_le: datetime
+    debut: datetime
+    fin: datetime
+    config: ConfigPublique
+    reseau: Reseau
+    situations: list[EtatReseau]
+    evenements: list[PeriodeEtat]
+    visualisation: DonneesVisualisation
+    schemas: dict[str, SchemaPoste]
+    transits: dict[str, SerieTransitsLocale]
+    validite_transits_secondes: int
 
 
 class ContenuScenario(BaseModel):

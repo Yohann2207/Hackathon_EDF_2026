@@ -6,6 +6,7 @@
   import { onMount } from 'svelte';
   import BarreOutils from './components/BarreOutils.svelte';
   import Connexion from './components/Connexion.svelte';
+  import CopieLocale from './components/CopieLocale.svelte';
   import EnTete from './components/EnTete.svelte';
   import FormulaireLigne from './components/FormulaireLigne.svelte';
   import FormulairePoste from './components/FormulairePoste.svelte';
@@ -32,10 +33,12 @@
     basculerPosteHorsTension,
     placerCatastrophe,
     choisirExtremite,
+    changerMode,
     initialiser,
     planifierRafraichissement,
     retirerPosteSimule,
     scenarioCourant,
+    viderSession,
     type Selection,
   } from './lib/etat.svelte';
   import { kmParUnite } from './lib/catastrophe';
@@ -47,47 +50,92 @@
   } from './lib/scenario';
   import { chargerPreferences, lireElementAuClic } from './lib/accessibilite.svelte';
   import { api, messageErreur } from './lib/api';
+  import {
+    accesLocal,
+    copieEnMemoire,
+    initialiserAccesLocal,
+    supprimerCopie,
+    verrouillerCopie,
+  } from './lib/accesLocal.svelte';
   import { formaterDateHeure } from './lib/temps';
 
   let svgPrincipal = $state<SVGSVGElement | undefined>();
   let sessionVerifiee = $state(false);
   let authentifie = $state(false);
   let erreurSession = $state<string | null>(null);
+  let verificationEnCours = $state(false);
+  let compact = $state(false);
+  let outilsOuverts = $state(false);
+  let situationOuverte = $state(false);
 
   onMount(() => {
     chargerPreferences();
     chargerDisposition();
+    initialiserAccesLocal();
     void verifierSession();
+    const format = window.matchMedia('(max-width: 1050px)');
+    const ajuster = () => (compact = format.matches);
+    ajuster();
+    format.addEventListener('change', ajuster);
+    return () => format.removeEventListener('change', ajuster);
   });
 
   async function verifierSession() {
+    if (verificationEnCours) return;
+    verificationEnCours = true;
     try {
       const session = await api.session();
       authentifie = session.authentifie;
       if (authentifie) await initialiser();
+      else {
+        verrouillerCopie();
+        viderSession();
+      }
       erreurSession = null;
     } catch (erreur) {
-      erreurSession = messageErreur(erreur);
+      if (accesLocal.horsConnexion && copieEnMemoire()) {
+        await ouvrirCopieLocale();
+      } else {
+        erreurSession = messageErreur(erreur);
+        if (accesLocal.horsConnexion) {
+          authentifie = false;
+          viderSession();
+        }
+      }
     } finally {
       sessionVerifiee = true;
+      verificationEnCours = false;
     }
+  }
+
+  async function ouvrirCopieLocale() {
+    const copie = copieEnMemoire();
+    if (!copie) return;
+    await initialiser(copie);
+    authentifie = true;
+    erreurSession = null;
   }
 
   async function connecter(username: string, motDePasse: string) {
     await api.connecter(username, motDePasse);
-    authentifie = true;
     await initialiser();
+    authentifie = true;
   }
 
   async function deconnecter() {
+    if (accesLocal.horsConnexion) {
+      verrouillerCopie();
+      authentifie = false;
+      viderSession();
+      return;
+    }
     try {
       await api.deconnecter();
       authentifie = false;
-      app.config = null;
-      app.reseau = null;
-      app.reseauBase = null;
+      viderSession();
+      await supprimerCopie();
     } catch (erreur) {
-      app.erreur = messageErreur(erreur);
+      erreurSession = messageErreur(erreur);
     }
   }
 
@@ -108,6 +156,14 @@
   $effect(() => {
     if (app.couches.hta) void chargerCoucheOpenData('hta');
     if (app.couches.production) void chargerCoucheOpenData('production');
+  });
+
+  $effect(() => {
+    if (accesLocal.horsConnexion && app.mode === 'simulation') changerMode('exploration');
+  });
+
+  $effect(() => {
+    if (compact && app.mode === 'comparaison') situationOuverte = true;
   });
 
   const lignesModifiees = $derived(
@@ -208,6 +264,12 @@
 </script>
 
 <svelte:document onclick={lireElementClique} />
+<svelte:window
+  ononline={() => {
+    if (accesLocal.horsConnexion) void verifierSession();
+  }}
+  onoffline={() => void verifierSession()}
+/>
 
 {#if !sessionVerifiee}
   <main class="accueil">
@@ -221,28 +283,69 @@
       >
     {/if}
   </main>
+{:else if accesLocal.horsConnexion && (!authentifie || !app.config || !app.reseau)}
+  <main class="accueil">
+    <section class="panneau accueil-local">
+      <h1>Consultation hors connexion</h1>
+      <CopieLocale mode="ouvrir" onOuverture={ouvrirCopieLocale} />
+      <button onclick={verifierSession} disabled={verificationEnCours}>
+        {verificationEnCours ? 'Vérification…' : 'Réessayer la connexion'}
+      </button>
+    </section>
+  </main>
 {:else if !authentifie}
   <Connexion onConnect={connecter} />
 {:else if !app.config || !app.reseau}
   <main class="accueil">
-    <p>{app.erreur ?? 'Chargement du réseau…'}</p>
+    <p>{erreurSession ?? 'Chargement du réseau…'}</p>
+    {#if erreurSession}
+      <button onclick={verifierSession} disabled={verificationEnCours}>Réessayer</button>
+    {/if}
   </main>
 {:else}
   <div class="page" class:mode-visualisation={app.mode === 'visualisation'}>
-    <EnTete onDeconnexion={deconnecter} />
+    <div class="bloc-en-tete">
+      <EnTete onDeconnexion={deconnecter} />
+      {#if accesLocal.horsConnexion}
+        <div class="etat-local panneau" role="status">
+          <div>
+            <strong>Hors connexion</strong>
+            {#if accesLocal.plage}
+              <span>
+                Consultation en lecture seule. La copie couvre les années
+                {accesLocal.plage.debut.slice(0, 4)} à {Number(accesLocal.plage.fin.slice(0, 4)) -
+                  1}.
+              </span>
+            {:else}
+              <span>Serveur inaccessible. Aucune copie ouverte.</span>
+            {/if}
+          </div>
+          <button onclick={verifierSession} disabled={verificationEnCours}>Reconnecter</button>
+        </div>
+      {/if}
+    </div>
     {#if app.mode === 'visualisation'}
       <TableauDeBord config={app.config} reseau={app.reseau} instantInitial={app.instant} />
     {:else}
       <FriseTemporelle />
       <div
         class="corps"
-        style:grid-template-columns="{largeurs.gauche}px auto minmax(0, 1fr) auto {largeurs.droite}px"
+        style:grid-template-columns={compact
+          ? undefined
+          : `${largeurs.gauche}px auto minmax(0, 1fr) auto ${largeurs.droite}px`}
       >
-        <aside class="panneau">
+        <details
+          class="panneau outils"
+          open={!compact || outilsOuverts}
+          ontoggle={(e) => {
+            if (compact) outilsOuverts = e.currentTarget.open;
+          }}
+        >
+          <summary>Couches, légende et exports</summary>
           <PanneauCouches />
           <Legende config={app.config} />
           <BarreOutils svg={svgPrincipal} />
-        </aside>
+        </details>
         <Separateur cote="gauche" />
 
         <!-- Un clic dans le vide referme la fenêtre de détail (Échap au clavier). -->
@@ -322,18 +425,29 @@
         </main>
         <Separateur cote="droite" />
 
-        <aside class="panneau">
+        <details
+          class="panneau situation"
+          open={!compact || situationOuverte}
+          ontoggle={(e) => {
+            if (compact) situationOuverte = e.currentTarget.open;
+          }}
+        >
+          <summary
+            >{app.mode === 'comparaison'
+              ? 'Régler et lire la comparaison'
+              : 'Alertes et détails du réseau'}</summary
+          >
           {#if app.mode === 'comparaison'}
             <PanneauComparaison />
           {:else}
             {#if app.mode === 'simulation'}
               <PanneauSimulation />
             {/if}
-            <PanneauRealimentation />
+            {#if !accesLocal.horsConnexion}<PanneauRealimentation />{/if}
             <PanneauAlertes />
             <PanneauSystemeElectrique />
           {/if}
-        </aside>
+        </details>
       </div>
       <PopupDetails />
       <FormulairePoste />
@@ -347,14 +461,38 @@
   .accueil {
     display: grid;
     place-items: center;
-    height: 100vh;
+    min-height: 100dvh;
+    padding: 16px;
     color: var(--encre-secondaire);
+  }
+  .accueil-local {
+    width: min(100%, 440px);
+    padding: 20px;
+  }
+  .accueil-local > button {
+    margin-top: 12px;
+  }
+  .bloc-en-tete {
+    display: grid;
+    min-width: 0;
+    gap: 6px;
+  }
+  .etat-local {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    flex-wrap: wrap;
+    background: var(--accent-clair);
+  }
+  .etat-local span {
+    margin-inline-start: 5px;
   }
   .page {
     display: grid;
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto auto minmax(0, 1fr);
     gap: 8px;
-    height: 100vh;
+    height: 100dvh;
     padding: 8px 12px;
   }
   .page.mode-visualisation {
@@ -363,10 +501,15 @@
   .corps {
     display: grid;
     /* Colonnes (largeurs des panneaux) : style en ligne, réglé par les poignées. */
+    gap: 0 4px;
     min-height: 0;
   }
-  aside {
+  details {
+    min-width: 0;
     overflow: auto;
+  }
+  summary {
+    display: none;
   }
   .centre {
     position: relative;
@@ -378,10 +521,11 @@
   }
   .cote-a-cote {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     height: 100%;
   }
   figure {
+    position: relative;
     margin: 0;
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
@@ -403,5 +547,69 @@
     border-radius: 999px;
     font-size: 12px;
     pointer-events: none;
+    width: max-content;
+    max-width: 94%;
+    text-align: center;
+  }
+  @media (max-width: 1050px) {
+    .page,
+    .page.mode-visualisation {
+      height: auto;
+      min-height: 100dvh;
+      grid-template-rows: auto;
+      align-content: start;
+    }
+    .corps {
+      grid-template-areas: 'carte' 'situation' 'outils';
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+    .corps > :global(.separateur) {
+      display: none;
+    }
+    .outils {
+      grid-area: outils;
+    }
+    .situation {
+      grid-area: situation;
+    }
+    .centre {
+      grid-area: carte;
+    }
+    .centre {
+      min-height: 0;
+    }
+    .centre > :global(svg.schema) {
+      height: clamp(23rem, 58dvh, 37rem);
+    }
+    .cote-a-cote {
+      height: auto;
+    }
+    figure {
+      height: clamp(20rem, 52dvh, 33rem);
+    }
+    details {
+      overflow: visible;
+    }
+    summary {
+      display: list-item;
+      min-height: 34px;
+      padding: 6px 0;
+      cursor: pointer;
+      font-weight: 650;
+      color: var(--titre-panneau);
+    }
+  }
+  @media (max-width: 600px) {
+    .page {
+      padding: 6px 8px;
+    }
+    .cote-a-cote {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    figure {
+      border-right: 0;
+      border-bottom: 1px solid var(--bordure);
+    }
   }
 </style>
