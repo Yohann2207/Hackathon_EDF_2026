@@ -1,0 +1,99 @@
+/*
+ * Styles communs. Les couleurs métier (états, gravités) viennent de la configuration
+ * (GET /api/config) ; ici, seulement l'habillage de l'interface.
+ */
+
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --plan: #f4f5f7;
+  --encre: #191919;
+  --encre-secondaire: #5c6370;
+  --bordure: #dfe2e7;
+  --accent: #1f5fae;
+  --accent-clair: #e8f0fb;
+  --comparaison: #6a4ce2;
+  --historique: #e7e9ee;
+  --previsionnel: #ece8fc;
+  --rayon: 8px;
+  --ombre: 0 6px 24px rgba(15, 23, 42, 0.14);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  color: var(--encre);
+  background: var(--plan);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--bordure);
+  background: var(--surface);
+  color: var(--encre);
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+
+button:hover {
+  background: var(--accent-clair);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button.actif {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+input,
+select {
+  font: inherit;
+  border: 1px solid var(--bordure);
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: var(--surface);
+  color: var(--encre);
+}
+
+h2 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--encre-secondaire);
+  margin: 16px 0 8px;
+}
+
+.panneau {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 10px 12px;
+}
+
+.discret {
+  color: var(--encre-secondaire);
+  font-size: 12px;
+}
+
+.pastille {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}

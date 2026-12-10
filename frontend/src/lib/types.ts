@@ -1,0 +1,243 @@
+/**
+ * Types des données échangées avec l'API (miroir des modèles Pydantic du backend :
+ * backend/app/models/). Les dates sont des chaînes ISO 8601 en heure locale, sans fuseau.
+ */
+
+export type Source = 'historique' | 'previsionnel' | 'defaut' | 'simulation';
+export type Symbole = 'cercle' | 'carre' | 'losange' | 'triangle';
+export type PositionEtiquette = 'droite' | 'gauche' | 'haut' | 'bas';
+export type Saison = 'hiver' | 'ete';
+export type Point = [number, number];
+
+// --- Paramètres d'affichage (GET /api/config) -------------------------------------------
+
+export interface DefinitionEtat {
+  libelle: string;
+  description: string;
+  en_service: boolean;
+  style: { couleur: string; pointilles: string | null };
+}
+
+export interface Couche {
+  id: string;
+  libelle: string;
+  description: string;
+  visible_par_defaut: boolean;
+}
+
+export interface TypePoste {
+  libelle: string;
+  symbole: Symbole;
+  est_source: boolean;
+}
+
+export interface NiveauTension {
+  libelle: string;
+  epaisseur: number;
+}
+
+export interface Gravite {
+  libelle: string;
+  couleur: string;
+  rang: number;
+}
+
+export interface PlageDonnees {
+  debut: string | null;
+  fin: string | null;
+}
+
+export interface ConfigPublique {
+  nom_application: string;
+  nom_reseau: string;
+  maintenant: string;
+  etat_par_defaut: string;
+  etats: Record<string, DefinitionEtat>;
+  couches: Couche[];
+  types_postes: Record<string, TypePoste>;
+  niveaux_tension: Record<string, NiveauTension>;
+  gravites: Record<string, Gravite>;
+  types_contraintes: Record<string, { libelle: string }>;
+  periodes: PlageDonnees;
+  transits: PlageDonnees;
+}
+
+// --- Topologie (GET /api/reseau) ------------------------------------------------------------
+
+export interface Poste {
+  id: string;
+  nom: string;
+  type: string;
+  tension_kv: number;
+  x: number;
+  y: number;
+  etiquette: PositionEtiquette;
+  latitude: number | null;
+  longitude: number | null;
+  reprise_mw: Partial<Record<Saison, number>>;
+}
+
+export interface LigneTracee {
+  id: string;
+  nom: string;
+  poste_a: string;
+  poste_b: string;
+  tension_kv: number;
+  longueur_km: number | null;
+  via: Point[];
+  trace: Point[];
+}
+
+export interface Transformateur {
+  id: string;
+  poste_id: string;
+  nom: string;
+  primaire_kv: number;
+  secondaire_kv: number;
+  puissance_mva: number;
+}
+
+export interface Reseau {
+  nom: string;
+  postes: Poste[];
+  lignes: LigneTracee[];
+  transformateurs: Transformateur[];
+}
+
+// --- Situation du réseau (GET /api/etat, POST /api/simulation) ----------------------------
+
+export interface EtatLigne {
+  ligne_id: string;
+  etat: string;
+  en_service: boolean;
+  source: Source;
+  annotation: string | null;
+  reference: string | null;
+  debut: string | null;
+  fin: string | null;
+}
+
+export interface Contrainte {
+  id: string;
+  type: string;
+  gravite: string;
+  message: string;
+  origine: 'regle' | 'topologie' | 'texte' | 'secours';
+  regle_id: string | null;
+  lignes_declenchantes: string[];
+  lignes: string[];
+  postes: string[];
+  valeur_mw: number | null;
+}
+
+export interface BilanSecours {
+  poste_id: string;
+  consommation_mw: number | null;
+  reprise_mw: number | null;
+  deficit_mw: number | null;
+  statut: 'couvert' | 'partiel' | 'aucun' | 'inconnu';
+}
+
+export interface RisqueN1 {
+  ligne_id: string;
+  postes_coupes: string[];
+  bilans: BilanSecours[];
+  deficit_total_mw: number | null;
+}
+
+export interface EtatReseau {
+  instant: string;
+  maintenant: string;
+  temporalite: 'historique' | 'previsionnel';
+  simulation: boolean;
+  lignes: EtatLigne[];
+  contraintes: Contrainte[];
+  risques_n1: RisqueN1[];
+  secours: BilanSecours[];
+}
+
+export interface ChangementLigne {
+  ligne_id: string;
+  avant: EtatLigne;
+  apres: EtatLigne;
+  etat_modifie: boolean;
+  annotation_modifiee: boolean;
+}
+
+export interface DiffReseau {
+  t1: string;
+  t2: string;
+  changements: ChangementLigne[];
+  contraintes_apparues: Contrainte[];
+  contraintes_disparues: Contrainte[];
+  nb_contraintes_maintenues: number;
+}
+
+export interface Transit {
+  ligne_id: string;
+  horodatage: string;
+  valeur_mw: number;
+}
+
+export interface TransitsReseau {
+  instant: string;
+  transits: Transit[];
+}
+
+export interface PeriodeEtat {
+  ligne_id: string;
+  debut: string;
+  fin: string | null;
+  etat: string;
+  annotation: string | null;
+  reference: string | null;
+  source: 'historique' | 'previsionnel';
+}
+
+// --- Sous-schéma d'un poste (GET /api/postes/{id}/schema) ---------------------------------
+
+export interface SchemaPoste {
+  poste: Poste;
+  type_libelle: string;
+  instant: string;
+  largeur: number;
+  hauteur: number;
+  barres: { tension_kv: number; y: number; x_debut: number; x_fin: number }[];
+  departs: {
+    ligne_id: string;
+    nom: string;
+    vers_poste_id: string;
+    vers_poste_nom: string;
+    tension_kv: number;
+    etat: string;
+    en_service: boolean;
+    x: number;
+    y_barre: number;
+    y_extremite: number;
+  }[];
+  transformateurs: {
+    id: string;
+    nom: string;
+    puissance_mva: number;
+    primaire_kv: number;
+    secondaire_kv: number;
+    x: number;
+    y_primaire: number;
+    y_secondaire: number;
+  }[];
+  contraintes: Contrainte[];
+}
+
+// --- Imports ---------------------------------------------------------------------------
+
+export type TypeImport = 'historique' | 'travaux' | 'transits' | 'consommations';
+
+export interface RapportImport {
+  type_import: TypeImport;
+  fichier: string;
+  format: string;
+  nb_lignes_lues: number;
+  nb_enregistrements: number;
+  remplacement: boolean;
+  avertissements: string[];
+}

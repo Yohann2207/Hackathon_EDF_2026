@@ -29,3 +29,13 @@ couches:
     libelle: Transits
     description: Puissance transitée sur chaque ligne (MW), issue d'une base séparée.
     visible_par_defaut: false
+
+  - id: risques
+    libelle: Risques N-1
+    description: Lignes critiques, dont la perte couperait des postes encore alimentés.
+    visible_par_defaut: true
+
+  - id: fond
+    libelle: Fond de carte
+    description: Silhouette du territoire desservi (à remplacer par un contour open data).
+    visible_par_defaut: true

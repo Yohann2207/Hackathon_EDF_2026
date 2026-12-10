@@ -1,0 +1,124 @@
+<!--
+  Exports (schéma affiché en SVG ou PNG, rapport Word de la journée produit par le serveur)
+  et import d'un nouveau programme de travaux.
+-->
+<script lang="ts">
+  import { api, ErreurApi, messageErreur } from '../lib/api';
+  import { app, invaliderEvenements } from '../lib/etat.svelte';
+  import { exporterPng, exporterSvg } from '../lib/export';
+  import type { RapportImport } from '../lib/types';
+
+  let { svg }: { svg?: SVGSVGElement } = $props();
+
+  let fichier = $state<File | null>(null);
+  let rapport = $state<RapportImport | null>(null);
+  let erreur = $state('');
+  let details = $state<string[]>([]);
+  let envoiEnCours = $state(false);
+
+  const nomFichier = (extension: string) =>
+    `reseau_${app.instant.replace(/[:T]/g, '-')}.${extension}`;
+
+  async function telechargerPng() {
+    if (!svg) return;
+    try {
+      await exporterPng(svg, nomFichier('png'));
+    } catch (e) {
+      erreur = messageErreur(e);
+    }
+  }
+
+  function choisirFichier(evenement: Event) {
+    fichier = (evenement.currentTarget as HTMLInputElement).files?.[0] ?? null;
+    rapport = null;
+    erreur = '';
+    details = [];
+  }
+
+  async function importer() {
+    if (!fichier) return;
+    envoiEnCours = true;
+    try {
+      rapport = await api.importer('travaux', fichier);
+      erreur = '';
+      details = [];
+      invaliderEvenements();
+    } catch (e) {
+      erreur = messageErreur(e);
+      details = e instanceof ErreurApi ? e.details : [];
+    } finally {
+      envoiEnCours = false;
+    }
+  }
+</script>
+
+<section>
+  <h2>Exporter</h2>
+  <div class="boutons">
+    <button disabled={!svg} onclick={() => svg && exporterSvg(svg, nomFichier('svg'))}>SVG</button>
+    <button disabled={!svg} onclick={telechargerPng}>PNG</button>
+    <a
+      class="bouton"
+      href={api.urlRapport(app.instant.slice(0, 10), app.instant.slice(11, 16))}
+      download>Rapport Word</a
+    >
+  </div>
+  <p class="discret">SVG et PNG : schéma affiché. Word : journée complète, avec contraintes.</p>
+</section>
+
+<section>
+  <h2>Programme de travaux</h2>
+  <input type="file" accept=".csv" onchange={choisirFichier} aria-label="Fichier du programme" />
+  <button disabled={!fichier || envoiEnCours} onclick={importer}>
+    {envoiEnCours ? 'Import…' : 'Importer'}
+  </button>
+  {#if rapport}
+    <p class="succes">
+      {rapport.nb_enregistrements} travaux importés{rapport.remplacement
+        ? ' (programme précédent remplacé)'
+        : ''}.
+    </p>
+    {#each rapport.avertissements as avertissement (avertissement)}
+      <p class="discret">⚠ {avertissement}</p>
+    {/each}
+  {/if}
+  {#if erreur}
+    <p class="echec" role="alert">{erreur}</p>
+    {#if details.length}
+      <ul class="discret">
+        {#each details as detail (detail)}<li>{detail}</li>{/each}
+      </ul>
+    {/if}
+  {/if}
+</section>
+
+<style>
+  .boutons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .bouton {
+    border: 1px solid var(--bordure);
+    border-radius: 6px;
+    padding: 4px 10px;
+    color: var(--encre);
+    text-decoration: none;
+  }
+  .bouton:hover {
+    background: var(--accent-clair);
+  }
+  input[type='file'] {
+    width: 100%;
+    margin-bottom: 6px;
+  }
+  .succes {
+    color: #006c10;
+  }
+  .echec {
+    color: #b3261e;
+  }
+  ul {
+    padding-left: 16px;
+  }
+</style>
