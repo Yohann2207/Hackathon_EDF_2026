@@ -80,7 +80,7 @@
 
   const COULEUR_EVIDENCE = '#6a4ce2';
   const COULEUR_RISQUE = '#fbb315';
-  const COULEUR_SELECTION = '#1f5fae';
+  const COULEUR_SELECTION = '#0059CF';
   /** Au-delà, les noms des emplacements ne s'affichent qu'au survol (lisibilité). */
   const MAX_NOMS_EMPLACEMENTS = 25;
   const POINTILLES_AJOUT = '10 5';

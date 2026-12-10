@@ -68,6 +68,7 @@
       </div>
     {/if}
   </div>
+  <img class="logo-edf" src="/edf-logo.svg" alt="EDF — Électricité de France" />
   <div class="titre">
     <h1>{app.config?.nom_application ?? 'Réseau HTB'}</h1>
     <span class="discret">{app.config?.nom_reseau ?? ''}</span>
@@ -118,8 +119,15 @@
     width: 38px;
     height: 38px;
     padding: 0;
+    background: var(--accent-secondaire);
+    border-color: var(--accent-secondaire);
     font-size: 22px;
     line-height: 1;
+  }
+  .burger:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-secondaire);
   }
   .menu-deroulant {
     position: absolute;
@@ -213,6 +221,14 @@
     display: flex;
     flex-direction: column;
     flex: 1;
+  }
+  .logo-edf {
+    display: block;
+    width: 82px;
+    height: 38px;
+    padding: 5px;
+    object-fit: contain;
+    border-radius: 5px;
   }
   h1 {
     font-size: 18px;
