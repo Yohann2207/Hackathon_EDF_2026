@@ -13,13 +13,16 @@ from backend.app.models.config import (
     DefinitionEtat,
     Gravite,
     NiveauTension,
+    ReglesSimulation,
     TypeContrainte,
     TypePoste,
 )
-from backend.app.models.domaine import ModeleDomaine
+from backend.app.models.domaine import LigneAjoutee, ModeleDomaine, PosteAjoute
 
 #: Nombre maximal de lignes citées dans une simulation (garde-fou).
 MAX_LIGNES_SIMULEES = 200
+#: Nombre maximal de postes ajoutés dans une simulation (garde-fou).
+MAX_POSTES_AJOUTES = 100
 
 
 class Sante(ModeleDomaine):
@@ -57,6 +60,7 @@ class ConfigPublique(ModeleDomaine):
     periodes: PlageDonnees
     transits: PlageDonnees
     couverture_reference: CouvertureReference | None = None
+    regles_simulation: ReglesSimulation = Field(default_factory=ReglesSimulation)
 
 
 class RequeteSimulation(BaseModel):
@@ -76,6 +80,16 @@ class RequeteSimulation(BaseModel):
         default_factory=list,
         max_length=MAX_LIGNES_SIMULEES,
         description="Lignes à remettre virtuellement en service (ex. : chantier annulé).",
+    )
+    postes_ajoutes: list[PosteAjoute] = Field(
+        default_factory=list,
+        max_length=MAX_POSTES_AJOUTES,
+        description="Postes créés virtuellement sur des emplacements fixes.",
+    )
+    lignes_ajoutees: list[LigneAjoutee] = Field(
+        default_factory=list,
+        max_length=MAX_LIGNES_SIMULEES,
+        description="Lignes créées virtuellement entre deux postes.",
     )
 
 

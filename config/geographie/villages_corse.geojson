@@ -1,0 +1,5409 @@
+{
+ "type": "FeatureCollection",
+ "properties": {
+  "attribution": "INSEE / IGN via API Géo (geo.api.gouv.fr) · Licence Ouverte",
+  "source": "https://geo.api.gouv.fr/decoupage-administratif/communes"
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Afa",
+    "code": "2A001",
+    "population": 3350
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7975,
+     41.981
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Aghione",
+    "code": "2B002",
+    "population": 258
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4064,
+     42.0934
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Aiti",
+    "code": "2B003",
+    "population": 27
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2284,
+     42.4026
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ajaccio",
+    "code": "2A004",
+    "population": 76320
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7058,
+     41.9228
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Alando",
+    "code": "2B005",
+    "population": 30
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2899,
+     42.3083
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Alata",
+    "code": "2A006",
+    "population": 3681
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7294,
+     41.9702
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Albertacce",
+    "code": "2B007",
+    "population": 196
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9277,
+     42.3145
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Albitreccia",
+    "code": "2A008",
+    "population": 1833
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8744,
+     41.8552
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Algajola",
+    "code": "2B010",
+    "population": 363
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8587,
+     42.6051
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Altagène",
+    "code": "2A011",
+    "population": 52
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0737,
+     41.7097
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Altiani",
+    "code": "2B012",
+    "population": 53
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2766,
+     42.2198
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Alzi",
+    "code": "2B013",
+    "population": 27
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3175,
+     42.3133
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Aléria",
+    "code": "2B009",
+    "population": 2267
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4972,
+     42.0993
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ambiegna",
+    "code": "2A014",
+    "population": 79
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7681,
+     42.0899
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ampriani",
+    "code": "2B015",
+    "population": 23
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3566,
+     42.2537
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Antisanti",
+    "code": "2B016",
+    "population": 591
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3861,
+     42.157
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Appietto",
+    "code": "2A017",
+    "population": 1749
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.731,
+     41.9965
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Arbellara",
+    "code": "2A018",
+    "population": 165
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9926,
+     41.6705
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Arbori",
+    "code": "2A019",
+    "population": 53
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7958,
+     42.123
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Aregno",
+    "code": "2B020",
+    "population": 588
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8765,
+     42.5943
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Argiusta-Moriccio",
+    "code": "2A021",
+    "population": 75
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0325,
+     41.8138
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Arro",
+    "code": "2A022",
+    "population": 80
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8011,
+     42.0979
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Asco",
+    "code": "2B023",
+    "population": 116
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9924,
+     42.4386
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Aullène",
+    "code": "2A024",
+    "population": 184
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0929,
+     41.811
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Avapessa",
+    "code": "2B025",
+    "population": 80
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8962,
+     42.5592
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Azilone-Ampaza",
+    "code": "2A026",
+    "population": 208
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0144,
+     41.8718
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Azzana",
+    "code": "2A027",
+    "population": 49
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9331,
+     42.1172
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Balogna",
+    "code": "2A028",
+    "population": 135
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7505,
+     42.1854
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Barbaggio",
+    "code": "2B029",
+    "population": 362
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3636,
+     42.6826
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Barrettali",
+    "code": "2B030",
+    "population": 174
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3614,
+     42.8732
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Bastelica",
+    "code": "2A031",
+    "population": 522
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0553,
+     41.9781
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Bastelicaccia",
+    "code": "2A032",
+    "population": 4411
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8371,
+     41.9327
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Bastia",
+    "code": "2B033",
+    "population": 46867
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.424,
+     42.6861
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Belgodère",
+    "code": "2B034",
+    "population": 835
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0196,
+     42.6085
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Belvédère-Campomoro",
+    "code": "2A035",
+    "population": 213
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8222,
+     41.6178
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Bigorno",
+    "code": "2B036",
+    "population": 97
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3044,
+     42.5274
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Biguglia",
+    "code": "2B037",
+    "population": 7642
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4401,
+     42.6133
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Bilia",
+    "code": "2A038",
+    "population": 54
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9048,
+     41.6222
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Bisinchi",
+    "code": "2B039",
+    "population": 183
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3137,
+     42.4816
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Bocognano",
+    "code": "2A040",
+    "population": 419
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0646,
+     42.0871
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Bonifacio",
+    "code": "2A041",
+    "population": 3344
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1973,
+     41.4217
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Borgo",
+    "code": "2B042",
+    "population": 10311
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4546,
+     42.5809
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Brando",
+    "code": "2B043",
+    "population": 1584
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4527,
+     42.7771
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Bustanico",
+    "code": "2B045",
+    "population": 65
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3112,
+     42.326
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cagnano",
+    "code": "2B046",
+    "population": 148
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4431,
+     42.8725
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Calacuccia",
+    "code": "2B047",
+    "population": 272
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0345,
+     42.3242
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Calcatoggio",
+    "code": "2A048",
+    "population": 516
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7307,
+     42.0305
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Calenzana",
+    "code": "2B049",
+    "population": 2684
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7864,
+     42.4736
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Calvi",
+    "code": "2B050",
+    "population": 5788
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7611,
+     42.5498
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cambia",
+    "code": "2B051",
+    "population": 61
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.303,
+     42.367
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Campana",
+    "code": "2B052",
+    "population": 22
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3418,
+     42.3892
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Campi",
+    "code": "2B053",
+    "population": 19
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.424,
+     42.268
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Campile",
+    "code": "2B054",
+    "population": 181
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3575,
+     42.4947
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Campitello",
+    "code": "2B055",
+    "population": 107
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3279,
+     42.5272
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Campo",
+    "code": "2A056",
+    "population": 102
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0011,
+     41.8908
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Canale-di-Verde",
+    "code": "2B057",
+    "population": 302
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4997,
+     42.2634
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Canari",
+    "code": "2B058",
+    "population": 305
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3506,
+     42.8393
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Canavaggia",
+    "code": "2B059",
+    "population": 123
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2341,
+     42.4987
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cannelle",
+    "code": "2A060",
+    "population": 70
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.814,
+     42.0476
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Carbini",
+    "code": "2A061",
+    "population": 117
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1601,
+     41.6779
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Carbuccia",
+    "code": "2A062",
+    "population": 379
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9302,
+     42.0343
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Carcheto-Brustico",
+    "code": "2B063",
+    "population": 57
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3593,
+     42.3554
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cardo-Torgia",
+    "code": "2A064",
+    "population": 32
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9735,
+     41.8533
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cargiaca",
+    "code": "2A066",
+    "population": 64
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0385,
+     41.7302
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cargèse",
+    "code": "2A065",
+    "population": 1150
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.6234,
+     42.1565
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Carpineto",
+    "code": "2B067",
+    "population": 38
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3793,
+     42.3561
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Carticasi",
+    "code": "2B068",
+    "population": 25
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3052,
+     42.3485
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Casabianca",
+    "code": "2B069",
+    "population": 123
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3748,
+     42.4467
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Casaglione",
+    "code": "2A070",
+    "population": 571
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.758,
+     42.07
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Casalabriva",
+    "code": "2A071",
+    "population": 235
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9174,
+     41.7583
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Casalta",
+    "code": "2B072",
+    "population": 51
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4258,
+     42.4367
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Casamaccioli",
+    "code": "2B073",
+    "population": 115
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9828,
+     42.2832
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Casanova",
+    "code": "2B074",
+    "population": 384
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1502,
+     42.2589
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Casevecchie",
+    "code": "2B075",
+    "population": 69
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3678,
+     42.1368
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Castellare-di-Casinca",
+    "code": "2B077",
+    "population": 701
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.5003,
+     42.4718
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Castellare-di-Mercurio",
+    "code": "2B078",
+    "population": 31
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2439,
+     42.3121
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Castello-di-Rostino",
+    "code": "2B079",
+    "population": 522
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2967,
+     42.4732
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Castifao",
+    "code": "2B080",
+    "population": 168
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1339,
+     42.5308
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Castiglione",
+    "code": "2B081",
+    "population": 40
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1129,
+     42.4084
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Castineta",
+    "code": "2B082",
+    "population": 34
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2732,
+     42.4254
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Castirla",
+    "code": "2B083",
+    "population": 166
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1246,
+     42.3666
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cateri",
+    "code": "2B084",
+    "population": 247
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.897,
+     42.5678
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cauro",
+    "code": "2A085",
+    "population": 1486
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8861,
+     41.9036
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Centuri",
+    "code": "2B086",
+    "population": 175
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3685,
+     42.9715
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cervione",
+    "code": "2B087",
+    "population": 2149
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.5114,
+     42.3193
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Chiatra",
+    "code": "2B088",
+    "population": 231
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4867,
+     42.2854
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Chisa",
+    "code": "2B366",
+    "population": 104
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2626,
+     41.9132
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ciamannacce",
+    "code": "2A089",
+    "population": 129
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1318,
+     41.9695
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Coggia",
+    "code": "2A090",
+    "population": 818
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7394,
+     42.1096
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cognocoli-Monticchi",
+    "code": "2A091",
+    "population": 172
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8684,
+     41.8052
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Conca",
+    "code": "2A092",
+    "population": 1175
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.32,
+     41.7548
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Corbara",
+    "code": "2B093",
+    "population": 962
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8995,
+     42.6197
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Corrano",
+    "code": "2A094",
+    "population": 75
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0732,
+     41.8829
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Corscia",
+    "code": "2B095",
+    "population": 123
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0453,
+     42.3627
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Corte",
+    "code": "2B096",
+    "population": 7819
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0691,
+     42.2737
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Costa",
+    "code": "2B097",
+    "population": 49
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9986,
+     42.5764
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Coti-Chiavari",
+    "code": "2A098",
+    "population": 737
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7411,
+     41.7674
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cozzano",
+    "code": "2A099",
+    "population": 282
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1848,
+     41.932
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cristinacce",
+    "code": "2A100",
+    "population": 77
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8575,
+     42.2458
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Croce",
+    "code": "2B101",
+    "population": 78
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3578,
+     42.4081
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Crocicchia",
+    "code": "2B102",
+    "population": 81
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3528,
+     42.4737
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Cuttoli-Corticchiato",
+    "code": "2A103",
+    "population": 2060
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.884,
+     41.9776
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Eccica-Suarella",
+    "code": "2A104",
+    "population": 1389
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8956,
+     41.9205
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Erbajolo",
+    "code": "2B105",
+    "population": 90
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2642,
+     42.252
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ersa",
+    "code": "2B107",
+    "population": 124
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3791,
+     42.9913
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Farinole",
+    "code": "2B109",
+    "population": 236
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3631,
+     42.7306
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Favalello",
+    "code": "2B110",
+    "population": 71
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2519,
+     42.2886
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Felce",
+    "code": "2B111",
+    "population": 54
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4278,
+     42.3467
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Feliceto",
+    "code": "2B112",
+    "population": 232
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9415,
+     42.5515
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ficaja",
+    "code": "2B113",
+    "population": 54
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3777,
+     42.4205
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Figari",
+    "code": "2A114",
+    "population": 1772
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.126,
+     41.5188
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Foce",
+    "code": "2A115",
+    "population": 151
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0355,
+     41.624
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Focicchia",
+    "code": "2B116",
+    "population": 36
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2856,
+     42.2472
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Forciolo",
+    "code": "2A117",
+    "population": 93
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0155,
+     41.8463
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Fozzano",
+    "code": "2A118",
+    "population": 210
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9909,
+     41.7014
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Frasseto",
+    "code": "2A119",
+    "population": 134
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0362,
+     41.9199
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Furiani",
+    "code": "2B120",
+    "population": 6585
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4213,
+     42.6548
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Galéria",
+    "code": "2B121",
+    "population": 395
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.706,
+     42.4048
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Gavignano",
+    "code": "2B122",
+    "population": 61
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2642,
+     42.4228
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ghisonaccia",
+    "code": "2B123",
+    "population": 4405
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4192,
+     42.0454
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ghisoni",
+    "code": "2B124",
+    "population": 182
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2365,
+     42.094
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Giocatojo",
+    "code": "2B125",
+    "population": 46
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3439,
+     42.4442
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Giuncaggio",
+    "code": "2B126",
+    "population": 91
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.398,
+     42.1829
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Giuncheto",
+    "code": "2A127",
+    "population": 106
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9582,
+     41.5863
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Granace",
+    "code": "2A128",
+    "population": 92
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0123,
+     41.6399
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Grossa",
+    "code": "2A129",
+    "population": 74
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8576,
+     41.605
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Grosseto-Prugna",
+    "code": "2A130",
+    "population": 3900
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8755,
+     41.8856
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Guagno",
+    "code": "2A131",
+    "population": 145
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9813,
+     42.1772
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Guargualé",
+    "code": "2A132",
+    "population": 146
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.927,
+     41.8251
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Guitera-les-Bains",
+    "code": "2A133",
+    "population": 154
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0797,
+     41.9267
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Isolaccio-di-Fiumorbo",
+    "code": "2B135",
+    "population": 330
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2694,
+     42.0169
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "L'Île-Rousse",
+    "code": "2B134",
+    "population": 3231
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9364,
+     42.6344
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "La Porta",
+    "code": "2B246",
+    "population": 187
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3602,
+     42.4271
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Lama",
+    "code": "2B136",
+    "population": 155
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.169,
+     42.5831
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Lano",
+    "code": "2B137",
+    "population": 21
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2298,
+     42.3753
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Lavatoggio",
+    "code": "2B138",
+    "population": 154
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8624,
+     42.5754
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Lecci",
+    "code": "2A139",
+    "population": 2134
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3102,
+     41.6594
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Lento",
+    "code": "2B140",
+    "population": 117
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2642,
+     42.5259
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Letia",
+    "code": "2A141",
+    "population": 111
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8759,
+     42.2166
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Levie",
+    "code": "2A142",
+    "population": 674
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1083,
+     41.6612
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Linguizzetta",
+    "code": "2B143",
+    "population": 1166
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.5014,
+     42.2144
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Lopigna",
+    "code": "2A144",
+    "population": 113
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8531,
+     42.0888
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Loreto-di-Casinca",
+    "code": "2B145",
+    "population": 188
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4268,
+     42.4767
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Loreto-di-Tallano",
+    "code": "2A146",
+    "population": 47
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0314,
+     41.6963
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Lozzi",
+    "code": "2B147",
+    "population": 110
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9773,
+     42.3624
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Lucciana",
+    "code": "2B148",
+    "population": 6923
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.465,
+     42.5393
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Lugo-di-Nazza",
+    "code": "2B149",
+    "population": 85
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3225,
+     42.0722
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Lumio",
+    "code": "2B150",
+    "population": 1224
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8262,
+     42.5801
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Luri",
+    "code": "2B152",
+    "population": 872
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4192,
+     42.8912
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Manso",
+    "code": "2B153",
+    "population": 116
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.814,
+     42.3686
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Marignana",
+    "code": "2A154",
+    "population": 100
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7193,
+     42.209
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Matra",
+    "code": "2B155",
+    "population": 54
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3866,
+     42.2823
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Mausoléo",
+    "code": "2B156",
+    "population": 24
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.968,
+     42.498
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Mazzola",
+    "code": "2B157",
+    "population": 22
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3251,
+     42.306
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Mela",
+    "code": "2A158",
+    "population": 37
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0917,
+     41.6827
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Meria",
+    "code": "2B159",
+    "population": 81
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4319,
+     42.9179
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Moca-Croce",
+    "code": "2A160",
+    "population": 221
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0064,
+     41.7785
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Moltifao",
+    "code": "2B162",
+    "population": 735
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1248,
+     42.469
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Monacia-d'Aullène",
+    "code": "2A163",
+    "population": 540
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0083,
+     41.5233
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Monacia-d'Orezza",
+    "code": "2B164",
+    "population": 25
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.407,
+     42.3818
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Moncale",
+    "code": "2B165",
+    "population": 348
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8212,
+     42.5024
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Monte",
+    "code": "2B166",
+    "population": 650
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4118,
+     42.4874
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Montegrosso",
+    "code": "2B167",
+    "population": 413
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8542,
+     42.5445
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Monticello",
+    "code": "2B168",
+    "population": 2065
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9613,
+     42.6213
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Morosaglia",
+    "code": "2B169",
+    "population": 961
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2514,
+     42.45
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Morsiglia",
+    "code": "2B170",
+    "population": 109
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3742,
+     42.9363
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Moïta",
+    "code": "2B161",
+    "population": 59
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4136,
+     42.2802
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Muracciole",
+    "code": "2B171",
+    "population": 33
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1938,
+     42.1701
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Murato",
+    "code": "2B172",
+    "population": 560
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3302,
+     42.572
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Muro",
+    "code": "2B173",
+    "population": 243
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.915,
+     42.5454
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Murzo",
+    "code": "2A174",
+    "population": 98
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8491,
+     42.1556
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Nessa",
+    "code": "2B175",
+    "population": 122
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9576,
+     42.5517
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Nocario",
+    "code": "2B176",
+    "population": 74
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3466,
+     42.3929
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Noceta",
+    "code": "2B177",
+    "population": 73
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.21,
+     42.1966
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Nonza",
+    "code": "2B178",
+    "population": 62
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3594,
+     42.784
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Novale",
+    "code": "2B179",
+    "population": 57
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.411,
+     42.3034
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Novella",
+    "code": "2B180",
+    "population": 80
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1028,
+     42.6035
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ocana",
+    "code": "2A181",
+    "population": 657
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9034,
+     41.9547
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Occhiatana",
+    "code": "2B182",
+    "population": 235
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0056,
+     42.5952
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ogliastro",
+    "code": "2B183",
+    "population": 90
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3565,
+     42.8216
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Olcani",
+    "code": "2B184",
+    "population": 96
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3861,
+     42.8074
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Oletta",
+    "code": "2B185",
+    "population": 1780
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3453,
+     42.6451
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Olivese",
+    "code": "2A186",
+    "population": 221
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0707,
+     41.8365
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Olmeta-di-Capocorso",
+    "code": "2B187",
+    "population": 123
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3791,
+     42.7643
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Olmeta-di-Tuda",
+    "code": "2B188",
+    "population": 583
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3612,
+     42.6095
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Olmeto",
+    "code": "2A189",
+    "population": 1289
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8951,
+     41.7119
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Olmi-Cappella",
+    "code": "2B190",
+    "population": 190
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0107,
+     42.5231
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Olmiccia",
+    "code": "2A191",
+    "population": 120
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0311,
+     41.67
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Olmo",
+    "code": "2B192",
+    "population": 138
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4137,
+     42.5017
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Omessa",
+    "code": "2B193",
+    "population": 595
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1946,
+     42.387
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ortale",
+    "code": "2B194",
+    "population": 25
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4365,
+     42.3105
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ortiporio",
+    "code": "2B195",
+    "population": 139
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3457,
+     42.4568
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Orto",
+    "code": "2A196",
+    "population": 81
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9626,
+     42.1983
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Osani",
+    "code": "2A197",
+    "population": 96
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.6165,
+     42.3436
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ota",
+    "code": "2A198",
+    "population": 470
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7362,
+     42.2537
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Palasca",
+    "code": "2B199",
+    "population": 222
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.061,
+     42.6358
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Palneca",
+    "code": "2A200",
+    "population": 133
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1868,
+     41.9905
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pancheraccia",
+    "code": "2B201",
+    "population": 198
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4093,
+     42.1891
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Parata",
+    "code": "2B202",
+    "population": 22
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4174,
+     42.3658
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Partinello",
+    "code": "2A203",
+    "population": 94
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.6921,
+     42.3151
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pastricciola",
+    "code": "2A204",
+    "population": 90
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0148,
+     42.1444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Patrimonio",
+    "code": "2B205",
+    "population": 897
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3647,
+     42.7092
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Penta-Acquatella",
+    "code": "2B206",
+    "population": 41
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3729,
+     42.4651
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Penta-di-Casinca",
+    "code": "2B207",
+    "population": 3671
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4888,
+     42.4565
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Perelli",
+    "code": "2B208",
+    "population": 109
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3876,
+     42.3145
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Peri",
+    "code": "2A209",
+    "population": 2044
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9099,
+     42.0015
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pero-Casevecchie",
+    "code": "2B210",
+    "population": 109
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.464,
+     42.4168
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Petreto-Bicchisano",
+    "code": "2A211",
+    "population": 572
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9629,
+     41.7657
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Piana",
+    "code": "2A212",
+    "population": 452
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.6208,
+     42.2233
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pianello",
+    "code": "2B213",
+    "population": 53
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3577,
+     42.3004
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Piano",
+    "code": "2B214",
+    "population": 17
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3964,
+     42.4407
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pianottoli-Caldarello",
+    "code": "2A215",
+    "population": 749
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0457,
+     41.5209
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Piazzali",
+    "code": "2B216",
+    "population": 19
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4046,
+     42.3196
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Piazzole",
+    "code": "2B217",
+    "population": 50
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4058,
+     42.3946
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pie-d'Orezza",
+    "code": "2B222",
+    "population": 35
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3404,
+     42.3756
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Piedicorte-di-Gaggio",
+    "code": "2B218",
+    "population": 114
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3223,
+     42.2175
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Piedicroce",
+    "code": "2B219",
+    "population": 81
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.367,
+     42.3847
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Piedigriggio",
+    "code": "2B220",
+    "population": 164
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1798,
+     42.4456
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Piedipartino",
+    "code": "2B221",
+    "population": 19
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3483,
+     42.3569
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pietra-di-Verde",
+    "code": "2B225",
+    "population": 102
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4443,
+     42.2898
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pietracorbara",
+    "code": "2B224",
+    "population": 652
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4361,
+     42.8459
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pietralba",
+    "code": "2B223",
+    "population": 507
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1778,
+     42.5427
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pietraserena",
+    "code": "2B226",
+    "population": 62
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.36,
+     42.2346
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pietricaggio",
+    "code": "2B227",
+    "population": 32
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.378,
+     42.3283
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pietrosella",
+    "code": "2A228",
+    "population": 2074
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8071,
+     41.8246
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pietroso",
+    "code": "2B229",
+    "population": 334
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3123,
+     42.1231
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pigna",
+    "code": "2B231",
+    "population": 128
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9,
+     42.6003
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pila-Canale",
+    "code": "2A232",
+    "population": 271
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8951,
+     41.7917
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pino",
+    "code": "2B233",
+    "population": 148
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3518,
+     42.9063
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Piobetta",
+    "code": "2B234",
+    "population": 20
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3693,
+     42.3409
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pioggiola",
+    "code": "2B235",
+    "population": 87
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9696,
+     42.5251
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Piève",
+    "code": "2B230",
+    "population": 115
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2838,
+     42.5991
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Poggio-Marinaccio",
+    "code": "2B241",
+    "population": 38
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3493,
+     42.4374
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Poggio-Mezzana",
+    "code": "2B242",
+    "population": 885
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.5121,
+     42.4009
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Poggio-d'Oletta",
+    "code": "2B239",
+    "population": 215
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3566,
+     42.6558
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Poggio-di-Nazza",
+    "code": "2B236",
+    "population": 187
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2998,
+     42.0539
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Poggio-di-Venaco",
+    "code": "2B238",
+    "population": 211
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2048,
+     42.269
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Poggiolo",
+    "code": "2A240",
+    "population": 104
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8985,
+     42.1616
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Polveroso",
+    "code": "2B243",
+    "population": 31
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3625,
+     42.4011
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Popolasca",
+    "code": "2B244",
+    "population": 41
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1328,
+     42.4379
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Porri",
+    "code": "2B245",
+    "population": 44
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4445,
+     42.4486
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Porto-Vecchio",
+    "code": "2A247",
+    "population": 11198
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2732,
+     41.5849
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Prato-di-Giovellina",
+    "code": "2B248",
+    "population": 52
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1751,
+     42.418
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Propriano",
+    "code": "2A249",
+    "population": 3996
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.89,
+     41.651
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Prunelli-di-Casacconi",
+    "code": "2B250",
+    "population": 151
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4043,
+     42.5094
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Prunelli-di-Fiumorbo",
+    "code": "2B251",
+    "population": 3880
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3749,
+     42.0069
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Pruno",
+    "code": "2B252",
+    "population": 180
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4473,
+     42.4268
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Quasquara",
+    "code": "2A253",
+    "population": 66
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0071,
+     41.912
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Quenza",
+    "code": "2A254",
+    "population": 200
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2156,
+     41.7948
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Quercitello",
+    "code": "2B255",
+    "population": 53
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3511,
+     42.4279
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Rapaggio",
+    "code": "2B256",
+    "population": 32
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3847,
+     42.3768
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Rapale",
+    "code": "2B257",
+    "population": 162
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2972,
+     42.625
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Renno",
+    "code": "2A258",
+    "population": 62
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8207,
+     42.2053
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Rezza",
+    "code": "2A259",
+    "population": 61
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9557,
+     42.1255
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Riventosa",
+    "code": "2B260",
+    "population": 145
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2061,
+     42.2484
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Rogliano",
+    "code": "2B261",
+    "population": 530
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4323,
+     42.974
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Rosazia",
+    "code": "2A262",
+    "population": 53
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8581,
+     42.1235
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Rospigliani",
+    "code": "2B263",
+    "population": 70
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2387,
+     42.1922
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Rusio",
+    "code": "2B264",
+    "population": 65
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2572,
+     42.3501
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Rutali",
+    "code": "2B265",
+    "population": 531
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3829,
+     42.5809
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Saint-Florent",
+    "code": "2B298",
+    "population": 1694
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2797,
+     42.689
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sainte-Lucie-de-Tallano",
+    "code": "2A308",
+    "population": 363
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0613,
+     41.673
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Salice",
+    "code": "2A266",
+    "population": 102
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9003,
+     42.1071
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Saliceto",
+    "code": "2B267",
+    "population": 46
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.262,
+     42.4126
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sampolo",
+    "code": "2A268",
+    "population": 90
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1217,
+     41.9488
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "San-Damiano",
+    "code": "2B297",
+    "population": 54
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4178,
+     42.4041
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "San-Gavino-d'Ampugnani",
+    "code": "2B299",
+    "population": 103
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4266,
+     42.4173
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "San-Gavino-di-Carbini",
+    "code": "2A300",
+    "population": 1204
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2298,
+     41.686
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "San-Gavino-di-Fiumorbo",
+    "code": "2B365",
+    "population": 99
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2565,
+     41.9658
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "San-Gavino-di-Tenda",
+    "code": "2B301",
+    "population": 64
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1688,
+     42.6448
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "San-Giovanni-di-Moriani",
+    "code": "2B302",
+    "population": 102
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4607,
+     42.3714
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "San-Giuliano",
+    "code": "2B303",
+    "population": 812
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.5211,
+     42.2844
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "San-Lorenzo",
+    "code": "2B304",
+    "population": 138
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2916,
+     42.3907
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "San-Martino-di-Lota",
+    "code": "2B305",
+    "population": 3056
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4289,
+     42.7306
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "San-Nicolao",
+    "code": "2B313",
+    "population": 2062
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.5068,
+     42.3687
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sant'Andréa-d'Orcino",
+    "code": "2A295",
+    "population": 144
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7845,
+     42.0452
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sant'Andréa-di-Bozio",
+    "code": "2B292",
+    "population": 55
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2792,
+     42.2767
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sant'Andréa-di-Cotone",
+    "code": "2B293",
+    "population": 193
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4768,
+     42.3187
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sant'Antonino",
+    "code": "2B296",
+    "population": 127
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9095,
+     42.5861
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Santa-Lucia-di-Mercurio",
+    "code": "2B306",
+    "population": 115
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2217,
+     42.3186
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Santa-Lucia-di-Moriani",
+    "code": "2B307",
+    "population": 1514
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.5089,
+     42.3841
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Santa-Maria-Figaniella",
+    "code": "2A310",
+    "population": 74
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0094,
+     41.7288
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Santa-Maria-Poggio",
+    "code": "2B311",
+    "population": 807
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.509,
+     42.3499
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Santa-Maria-Siché",
+    "code": "2A312",
+    "population": 364
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9819,
+     41.8838
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Santa-Maria-di-Lota",
+    "code": "2B309",
+    "population": 1973
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.428,
+     42.7544
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Santa-Reparata-di-Balagna",
+    "code": "2B316",
+    "population": 1024
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9332,
+     42.6038
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Santa-Reparata-di-Moriani",
+    "code": "2B317",
+    "population": 52
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4553,
+     42.3515
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Santo-Pietro-di-Tenda",
+    "code": "2B314",
+    "population": 341
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1995,
+     42.6676
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Santo-Pietro-di-Venaco",
+    "code": "2B315",
+    "population": 305
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1764,
+     42.2472
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sari-Solenzara",
+    "code": "2A269",
+    "population": 1445
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3395,
+     41.8163
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sari-d'Orcino",
+    "code": "2A270",
+    "population": 351
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8369,
+     42.064
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sarrola-Carcopino",
+    "code": "2A271",
+    "population": 3278
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8276,
+     41.9981
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sartène",
+    "code": "2A272",
+    "population": 3742
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9326,
+     41.5752
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Scata",
+    "code": "2B273",
+    "population": 41
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4042,
+     42.4225
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Scolca",
+    "code": "2B274",
+    "population": 92
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3675,
+     42.5389
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sermano",
+    "code": "2B275",
+    "population": 72
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2637,
+     42.3155
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Serra-di-Ferro",
+    "code": "2A276",
+    "population": 727
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8144,
+     41.7444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Serra-di-Fiumorbo",
+    "code": "2B277",
+    "population": 365
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3352,
+     41.9668
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Serra-di-Scopamène",
+    "code": "2A278",
+    "population": 135
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1187,
+     41.7827
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Serriera",
+    "code": "2A279",
+    "population": 113
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.7296,
+     42.3084
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Silvareccio",
+    "code": "2B280",
+    "population": 99
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4166,
+     42.4514
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sisco",
+    "code": "2B281",
+    "population": 1182
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4389,
+     42.8152
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Soccia",
+    "code": "2A282",
+    "population": 160
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9309,
+     42.2065
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Solaro",
+    "code": "2B283",
+    "population": 736
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3181,
+     41.8789
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sollacaro",
+    "code": "2A284",
+    "population": 396
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.876,
+     41.742
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sorbo-Ocagnano",
+    "code": "2B286",
+    "population": 904
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.483,
+     42.4811
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sorbollano",
+    "code": "2A285",
+    "population": 65
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.112,
+     41.7521
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sorio",
+    "code": "2B287",
+    "population": 118
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2449,
+     42.5781
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Sotta",
+    "code": "2A288",
+    "population": 1893
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1767,
+     41.5557
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Soveria",
+    "code": "2B289",
+    "population": 109
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1425,
+     42.3473
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Speloncato",
+    "code": "2B290",
+    "population": 261
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9731,
+     42.5757
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Stazzona",
+    "code": "2B291",
+    "population": 38
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3745,
+     42.38
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Taglio-Isolaccio",
+    "code": "2B318",
+    "population": 623
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.5007,
+     42.4336
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Talasani",
+    "code": "2B319",
+    "population": 847
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.5076,
+     42.4163
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Tallone",
+    "code": "2B320",
+    "population": 288
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4697,
+     42.1897
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Tarrano",
+    "code": "2B321",
+    "population": 16
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4006,
+     42.3438
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Tasso",
+    "code": "2A322",
+    "population": 89
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0904,
+     41.9476
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Tavaco",
+    "code": "2A323",
+    "population": 414
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8873,
+     42.0327
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Tavera",
+    "code": "2A324",
+    "population": 453
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0296,
+     42.0729
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Tolla",
+    "code": "2A326",
+    "population": 120
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9674,
+     41.9678
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Tomino",
+    "code": "2B327",
+    "population": 184
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4448,
+     42.9459
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Tox",
+    "code": "2B328",
+    "population": 96
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4436,
+     42.2454
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Tralonca",
+    "code": "2B329",
+    "population": 118
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1956,
+     42.3389
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ucciani",
+    "code": "2A330",
+    "population": 504
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9853,
+     42.0514
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Urbalacone",
+    "code": "2A331",
+    "population": 65
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9488,
+     41.8234
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Urtaca",
+    "code": "2B332",
+    "population": 263
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1528,
+     42.6257
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Valle-d'Alesani",
+    "code": "2B334",
+    "population": 124
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4318,
+     42.3269
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Valle-d'Orezza",
+    "code": "2B338",
+    "population": 25
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4058,
+     42.3636
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Valle-di-Campoloro",
+    "code": "2B335",
+    "population": 336
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.511,
+     42.3335
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Valle-di-Mezzana",
+    "code": "2A336",
+    "population": 537
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8167,
+     42.0253
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Valle-di-Rostino",
+    "code": "2B337",
+    "population": 167
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2592,
+     42.46
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Vallecalle",
+    "code": "2B333",
+    "population": 169
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3373,
+     42.6003
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Vallica",
+    "code": "2B339",
+    "population": 29
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0582,
+     42.5167
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Velone-Orneto",
+    "code": "2B340",
+    "population": 101
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4545,
+     42.3874
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Venaco",
+    "code": "2B341",
+    "population": 644
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1455,
+     42.2129
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ventiseri",
+    "code": "2B342",
+    "population": 2629
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3552,
+     41.9386
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Venzolasca",
+    "code": "2B343",
+    "population": 1874
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4887,
+     42.4998
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Verdèse",
+    "code": "2B344",
+    "population": 42
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3738,
+     42.3935
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Vero",
+    "code": "2A345",
+    "population": 640
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9198,
+     42.0576
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Vescovato",
+    "code": "2B346",
+    "population": 3406
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4756,
+     42.5122
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Vezzani",
+    "code": "2B347",
+    "population": 269
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2936,
+     42.1501
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Vico",
+    "code": "2A348",
+    "population": 999
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.736,
+     42.1462
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Viggianello",
+    "code": "2A349",
+    "population": 908
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9461,
+     41.6715
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Vignale",
+    "code": "2B350",
+    "population": 222
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3997,
+     42.539
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Villanova",
+    "code": "2A351",
+    "population": 402
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.6614,
+     41.964
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ville-di-Paraso",
+    "code": "2B352",
+    "population": 205
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9917,
+     42.5845
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Ville-di-Pietrabugno",
+    "code": "2B353",
+    "population": 3215
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.4263,
+     42.7165
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Vivario",
+    "code": "2B354",
+    "population": 409
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1139,
+     42.1429
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Volpajola",
+    "code": "2B355",
+    "population": 418
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3699,
+     42.5237
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Zalana",
+    "code": "2B356",
+    "population": 153
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.3837,
+     42.253
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Zicavo",
+    "code": "2A359",
+    "population": 203
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.1693,
+     41.884
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Zigliara",
+    "code": "2A360",
+    "population": 127
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.9833,
+     41.8361
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Zilia",
+    "code": "2B361",
+    "population": 320
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8989,
+     42.5181
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Zonza",
+    "code": "2A362",
+    "population": 2989
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2719,
+     41.7145
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Zoza",
+    "code": "2A363",
+    "population": 66
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0699,
+     41.7226
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Zuani",
+    "code": "2B364",
+    "population": 37
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.342,
+     42.2651
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Zérubia",
+    "code": "2A357",
+    "population": 46
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0545,
+     41.7459
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Zévaco",
+    "code": "2A358",
+    "population": 50
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.0458,
+     41.889
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Érone",
+    "code": "2B106",
+    "population": 9
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.2665,
+     42.3755
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "nom": "Évisa",
+    "code": "2A108",
+    "population": 231
+   },
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     8.8265,
+     42.2846
+    ]
+   }
+  }
+ ]
+}

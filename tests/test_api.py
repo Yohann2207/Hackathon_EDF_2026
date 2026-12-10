@@ -142,6 +142,24 @@ def test_simulation(client: TestClient) -> None:
     assert "TOPO-HT-P04" in {c["id"] for c in etat["contraintes"]}
 
 
+def test_simulation_avec_ouvrages_ajoutes(client: TestClient) -> None:
+    assert client.get("/api/reseau").json()["emplacements"] == []
+    corps = {
+        "instant": "2030-01-01T10:00",
+        "lignes_hors_service": ["L12"],
+        "lignes_ajoutees": [{"id": "N-L1", "poste_a": "P04", "poste_b": "P11"}],
+    }
+    reponse = client.post("/api/simulation", json=corps)
+    assert reponse.status_code == 200
+    assert "N-L1" in {e["ligne_id"] for e in reponse.json()["lignes"]}
+
+
+def test_simulation_qui_isole_une_source(client: TestClient) -> None:
+    reponse = client.post("/api/simulation", json={"lignes_hors_service": ["L12"]})
+    assert reponse.status_code == 422
+    assert "MARIN" in reponse.json()["detail"]
+
+
 def test_simulation_incoherente(client: TestClient) -> None:
     reponse = client.post("/api/simulation", json={"lignes_hors_service": ["L99"]})
     assert reponse.status_code == 422

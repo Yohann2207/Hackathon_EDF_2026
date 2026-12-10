@@ -14,7 +14,7 @@ routeur = APIRouter(tags=["simulation"])
 
 @routeur.post(
     "/simulation",
-    summary="Simuler des mises hors service ou remises en service de lignes",
+    summary="Simuler des coupures, remises en service et ajouts d'ouvrages",
     responses={422: {"model": ErreurDetaillee, "description": "Scénario incohérent."}},
 )
 def simulation(
@@ -26,6 +26,8 @@ def simulation(
     """Situation réelle à l'instant demandé, modifiée par le scénario, avec contraintes et
     risques N-1 recalculés. Rien n'est enregistré : la simulation est sans effet sur la base.
 
+    Des postes peuvent être créés sur les emplacements fixes de reseau.yaml, et des lignes
+    tirées entre deux postes. Une action qui isolerait une source est refusée (422).
     Pour simuler la perte d'un second ouvrage, citer les deux lignes dans
     ``lignes_hors_service``.
     """
@@ -37,4 +39,6 @@ def simulation(
         maintenant,
         hors_service=requete.lignes_hors_service,
         en_service=requete.lignes_en_service,
+        postes_ajoutes=requete.postes_ajoutes,
+        lignes_ajoutees=requete.lignes_ajoutees,
     )

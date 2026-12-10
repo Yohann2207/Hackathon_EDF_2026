@@ -37,6 +37,7 @@ def reseau(configuration: ConfigurationDep) -> Reseau:
         ],
         transformateurs=config_reseau.transformateurs,
         fond_carte=config_reseau.fond_carte,
+        emplacements=config_reseau.emplacements,
     )
 
 

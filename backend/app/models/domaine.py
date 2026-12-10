@@ -12,7 +12,14 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from backend.app.models.config import FondCarte, Ligne, Poste, Transformateur
+from backend.app.models.config import (
+    MOTIF_IDENTIFIANT,
+    Emplacement,
+    FondCarte,
+    Ligne,
+    Poste,
+    Transformateur,
+)
 
 
 class ModeleDomaine(BaseModel):
@@ -233,6 +240,42 @@ class Reseau(ModeleDomaine):
     lignes: list[LigneTracee]
     transformateurs: list[Transformateur]
     fond_carte: FondCarte | None = None
+    emplacements: list[Emplacement] = Field(
+        default_factory=list, description="Emplacements où la simulation peut créer un poste."
+    )
+
+
+# =============================================================================
+# Ouvrages ajoutés par une simulation
+# =============================================================================
+
+
+class PosteAjoute(ModeleDomaine):
+    """Poste créé virtuellement sur un emplacement fixe de reseau.yaml."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str = Field(pattern=MOTIF_IDENTIFIANT, max_length=40)
+    emplacement_id: str = Field(description="Emplacement (village) où le poste est créé.")
+    type: str | None = Field(
+        default=None, description="Type de poste (par défaut : premier type non source)."
+    )
+    tension_kv: int | None = Field(
+        default=None, gt=0, description="Tension (par défaut : le plus petit niveau déclaré)."
+    )
+
+
+class LigneAjoutee(ModeleDomaine):
+    """Ligne créée virtuellement entre deux postes (existants ou ajoutés)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str = Field(pattern=MOTIF_IDENTIFIANT, max_length=40)
+    poste_a: str
+    poste_b: str
+    tension_kv: int | None = Field(
+        default=None, gt=0, description="Tension (par défaut : le plus petit niveau déclaré)."
+    )
 
 
 # =============================================================================
