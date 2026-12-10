@@ -12,7 +12,9 @@ import {
   ajouterLigne,
   ajouterPoste,
   basculerLigne,
+  modifierLigne,
   modifierPoste,
+  type DetailsLigne,
   type DetailsPoste,
   contenuScenario,
   etendreReseau,
@@ -84,6 +86,8 @@ export const app = $state({
     outil: 'couper' as OutilCarte,
     /** Mode « ajouter une ligne » : premier poste choisi. */
     posteEnAttente: null as string | null,
+    /** Formulaire de tracé (ou de modification) d'une ligne ajoutée, s'il est ouvert. */
+    formulaireLigne: null as { posteA: string; posteB: string; ligneId: string | null } | null,
     /** Formulaire de pose (ou de modification) d'un poste ajouté, s'il est ouvert. */
     formulairePoste: null as { emplacementId: string; posteId: string | null } | null,
     /** Outil « ajouter un poste » : nom de commune saisi dans la barre de recherche. */
@@ -372,7 +376,31 @@ export function choisirExtremite(posteId: string): void {
     return;
   }
   app.simulation.posteEnAttente = null;
-  if (depart !== posteId) agir(ajouterLigne(scenarioCourant(), depart, posteId, app.config));
+  if (depart !== posteId) {
+    app.simulation.formulaireLigne = { posteA: depart, posteB: posteId, ligneId: null };
+  }
+}
+
+/** Ouvre le formulaire pour changer la tension ou le type d'une ligne ajoutée. */
+export function modifierLigneSimulee(ligneId: string): void {
+  const ligne = scenarioCourant().lignesAjoutees.find((l) => l.id === ligneId);
+  if (ligne) {
+    app.simulation.formulaireLigne = { posteA: ligne.poste_a, posteB: ligne.poste_b, ligneId };
+  }
+}
+
+export function fermerFormulaireLigne(): void {
+  app.simulation.formulaireLigne = null;
+}
+
+/** Valide le formulaire de ligne : crée la ligne, ou modifie celle en cours d'édition. */
+export function validerFormulaireLigne(details: DetailsLigne): void {
+  const formulaire = app.simulation.formulaireLigne;
+  if (!formulaire) return;
+  const suivant = formulaire.ligneId
+    ? modifierLigne(scenarioCourant(), formulaire.ligneId, details)
+    : ajouterLigne(scenarioCourant(), formulaire.posteA, formulaire.posteB, details);
+  if (agir(suivant)) app.simulation.formulaireLigne = null;
 }
 
 /** Mode « ajouter un poste » : crée un poste sur l'emplacement cliqué. */

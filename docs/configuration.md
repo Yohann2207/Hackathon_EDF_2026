@@ -13,6 +13,7 @@ cause. Après une modification, relancez l'API (avec `--reload`, c'est automatiq
 | `couches.yaml` | couches du schéma, ordre et visibilité initiale |
 | `contraintes.yaml` | gravités, types, règles topologiques, textes importés, secours, règles de simulation, règles métier |
 | `imports.yaml` | formats des fichiers importés (un adaptateur par format), classeur EDF |
+| `couts.yaml` (facultatif) | estimation indicative du coût d'une nouvelle ligne : coûts au km par type et tension, mer, zones protégées, relief |
 
 ## Variables d'environnement
 
@@ -97,6 +98,15 @@ comme les postes (identifiant `C` + code INSEE ; une commune homonyme d'un poste
 **Règle « ne pas isoler une source »** (`contraintes.yaml`, section `simulation`) :
 `interdire_isolement_source: false` la désactive ; `message_source_isolee` est le texte du
 refus (`{id}`, `{nom}`). Une source est un poste dont le type a `est_source: true`.
+
+**Régler l'estimation du coût d'une ligne** (`couts.yaml`) : coûts au km par type de liaison
+et par tension (`types_liaison`, la première est proposée par défaut), coût du câble
+sous-marin (`mer`), surcoûts des zones protégées (`zones` : chaque catégorie regroupe des
+« natures » de la couche IGN et donne un multiplicateur par type de liaison), classes de relief
+(`relief.classes`, selon le dénivelé cumulé par km) et coefficient de détour. Les valeurs du
+dépôt sont des **ordres de grandeur** à remplacer par des valeurs validées par EDF. Les zones
+protégées se mettent à jour avec `python scripts/telecharger_zones_protegees.py` ;
+`relief.actif: false` évite tout appel à l'API altimétrique de l'IGN (travail hors connexion).
 
 **Désactiver une analyse** (`contraintes.yaml`) : `actif: false` sous `poste_en_antenne`,
 `poste_hors_tension`, `contraintes_textuelles` ou `secours`.

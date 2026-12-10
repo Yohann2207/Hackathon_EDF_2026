@@ -8,11 +8,13 @@
     app,
     basculerLigneSimulee,
     reinitialiserSimulation,
+    modifierLigneSimulee,
     modifierPosteSimule,
     retirerPosteSimule,
     scenarioCourant,
   } from '../lib/etat.svelte';
   import { estVide } from '../lib/scenario';
+  import EstimationCouts from './EstimationCouts.svelte';
   import SimulationsSauvegardees from './SimulationsSauvegardees.svelte';
 
   const scenario = $derived(scenarioCourant());
@@ -39,8 +41,9 @@
     })),
     ...scenario.lignesAjoutees.map((l) => ({
       id: l.id,
-      texte: 'ligne ajoutée',
+      texte: `ligne ${(l.type_liaison && app.config?.liaisons.types[l.type_liaison]?.toLowerCase()) || 'ajoutée'}`,
       retirer: basculerLigneSimulee,
+      modifier: modifierLigneSimulee,
     })),
   ]);
 
@@ -91,6 +94,11 @@
     <button onclick={reinitialiserSimulation}>Tout réinitialiser</button>
   {/if}
 </section>
+<EstimationCouts
+  estimations={app.etat?.estimations ?? []}
+  nomLigne={nom}
+  onmodifier={modifierLigneSimulee}
+/>
 <SimulationsSauvegardees />
 
 <style>

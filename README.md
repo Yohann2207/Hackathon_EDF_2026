@@ -18,6 +18,7 @@ deux situations, de simuler des consignations et de repérer les risques **N-1**
 | Contraintes : règles métier, postes hors tension ou en antenne, textes importés | `config/contraintes.yaml` |
 | **Analyse N-1** : lignes critiques et postes qu'elles couperaient | `risques_n1` dans `/api/etat` |
 | **Simulation interactive** sur la carte : couper une ligne, tirer une ligne, créer un poste sur l'une des 360 communes de Corse (recherche par nom, open data INSEE / IGN), annuler / rétablir ; refus d'isoler une source | `POST /api/simulation` |
+| **Coût estimé d'une nouvelle ligne** : aérienne ou souterraine, longueur, mer, zones protégées (IGN BD TOPO) et relief (API altimétrique IGN) | `POST /api/simulation` › `estimations`, `config/couts.yaml` |
 | **Simulations sauvegardées** : enregistrer une simulation, puis la comparer côte à côte avec la situation réelle | `/api/scenarios` |
 | **Visualisation** : consommations par poste, mesures simulées par ligne et chronologie des événements | Onglet **Visualisation**, `GET /api/visualisation` |
 | **Réalimentation** : chemin automatique pour remettre un poste hors tension (lignes à fermer, manœuvres, contraintes, surcharges) | Panneau **Réalimentation**, `POST /api/realimentation` |

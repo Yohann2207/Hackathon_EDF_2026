@@ -208,6 +208,47 @@ class RisqueN1(ModeleDomaine):
     )
 
 
+class ZoneTraversee(ModeleDomaine):
+    """Catégorie de zone protégée traversée par une ligne estimée."""
+
+    categorie: str
+    libelle: str
+    km: float
+    multiplicateur: float
+    noms: list[str] = Field(description="Zones traversées (noms de la couche IGN).")
+
+
+class ReliefLigne(ModeleDomaine):
+    """Relief le long du tracé d'une ligne estimée (API altimétrique IGN)."""
+
+    denivele_cumule_m: float
+    m_par_km: float
+    altitude_max_m: float
+    classe: str
+    multiplicateur: float
+
+
+class EstimationCout(ModeleDomaine):
+    """Estimation indicative du coût d'une ligne ajoutée (paramètres de couts.yaml)."""
+
+    ligne_id: str
+    type_liaison: str
+    libelle_type: str
+    tension_kv: int
+    distance_directe_km: float | None = Field(description="À vol d'oiseau.")
+    longueur_km: float | None = Field(description="Avec le coefficient de détour.")
+    km_mer: float = 0.0
+    zones: list[ZoneTraversee] = Field(default_factory=list)
+    relief: ReliefLigne | None = None
+    cout: float | None = Field(description="Coût estimé, dans la devise de couts.yaml.")
+    devise: str
+    geographie_connue: bool = Field(
+        description="False si les postes n'ont pas de coordonnées GPS : longueur déduite du "
+        "schéma, sans mer, zones protégées ni relief."
+    )
+    alertes: list[str] = Field(default_factory=list)
+
+
 class EtatReseau(ModeleDomaine):
     """Situation complète du réseau à un instant : lignes, contraintes et risques N-1."""
 
@@ -226,6 +267,9 @@ class EtatReseau(ModeleDomaine):
     )
     secours: list[BilanSecours] = Field(
         default_factory=list, description="Bilan de secours des postes hors tension."
+    )
+    estimations: list[EstimationCout] = Field(
+        default_factory=list, description="Coût estimé des lignes ajoutées par la simulation."
     )
 
 
@@ -414,6 +458,10 @@ class LigneAjoutee(ModeleDomaine):
     poste_b: str
     tension_kv: int | None = Field(
         default=None, gt=0, description="Tension (par défaut : le plus petit niveau déclaré)."
+    )
+    type_liaison: str | None = Field(
+        default=None,
+        description="Type de liaison de couts.yaml (aerienne, souterraine…) ; défaut : le premier.",
     )
 
 

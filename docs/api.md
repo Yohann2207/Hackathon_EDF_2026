@@ -119,6 +119,24 @@ Un poste ajouté accepte aussi `nom` (sinon celui de l'emplacement), `consommati
 (`{"hiver": 5, "ete": 6}`, capacité de reprise du secours) : comme pour un poste réel, ils
 alimentent le bilan de secours d'un poste hors tension et celui des risques N-1. Dans
 l'interface, ces informations se saisissent dans le formulaire qui s'ouvre à la pose.
+
+Une ligne ajoutée accepte `type_liaison` (`aerienne`, `souterraine`… : clés de
+`config/couts.yaml`, défaut : la première). La réponse contient alors `estimations` : pour
+chaque ligne ajoutée, son **coût indicatif** et le détail du calcul :
+
+```json
+{ "ligne_id": "SIM-L1", "type_liaison": "aerienne", "libelle_type": "Aérienne",
+  "tension_kv": 90, "distance_directe_km": 49.2, "longueur_km": 59.0, "km_mer": 0.0,
+  "zones": [{ "categorie": "natura_2000", "libelle": "Site Natura 2000", "km": 14.3,
+              "multiplicateur": 1.3, "noms": ["…"] }],
+  "relief": { "denivele_cumule_m": 7120, "m_par_km": 144.7, "altitude_max_m": 2211,
+              "classe": "Montagne", "multiplicateur": 1.35 },
+  "cout": 26.4, "devise": "M€", "geographie_connue": true, "alertes": ["…"] }
+```
+
+`geographie_connue` vaut `false` quand une extrémité n'a pas de coordonnées GPS (réseau de
+démonstration) : la longueur est alors déduite du schéma, sans mer, zones ni relief. Un type de
+liaison inconnu renvoie `422`.
 Pour simuler la perte d'un **second ouvrage**, citez les deux lignes.
 
 Erreurs `422` : ligne ou poste inconnu, ligne citée dans les deux listes, emplacement inconnu

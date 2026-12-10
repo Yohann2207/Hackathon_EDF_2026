@@ -71,6 +71,17 @@ class ConfigPublique(ModeleDomaine):
     transits: PlageDonnees
     couverture_reference: CouvertureReference | None = None
     regles_simulation: ReglesSimulation = Field(default_factory=ReglesSimulation)
+    liaisons: ParametresLiaisons = Field(
+        description="Types de liaison proposés à la création d'une ligne (couts.yaml)."
+    )
+
+
+class ParametresLiaisons(ModeleDomaine):
+    """Ce dont le front a besoin pour proposer un type de liaison et afficher les coûts."""
+
+    devise: str
+    types: dict[str, str] = Field(description="Identifiant → libellé, le premier par défaut.")
+    coefficient_detour: float
 
 
 class EvenementVisualisation(PeriodeEtat):

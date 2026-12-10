@@ -30,7 +30,11 @@ FICHIERS_CONFIGURATION: dict[str, str] = {
     "couches": "couches.yaml",
     "contraintes": "contraintes.yaml",
     "imports": "imports.yaml",
+    "couts": "couts.yaml",
 }
+
+#: Fichiers facultatifs : absents, leur section prend les valeurs par défaut du modèle.
+FICHIERS_FACULTATIFS = frozenset({"couts"})
 
 #: Variable d'environnement : dossier de configuration à utiliser.
 VARIABLE_DOSSIER_CONFIG = "HTB_CONFIG_DIR"
@@ -61,7 +65,11 @@ def charger_configuration(
         ErreurConfiguration: fichier manquant, YAML invalide ou contenu incohérent.
     """
     dossier = Path(dossier) if dossier is not None else dossier_configuration()
-    brut = {section: lire_yaml(dossier / nom) for section, nom in FICHIERS_CONFIGURATION.items()}
+    brut = {
+        section: lire_yaml(dossier / nom)
+        for section, nom in FICHIERS_CONFIGURATION.items()
+        if section not in FICHIERS_FACULTATIFS or (dossier / nom).is_file()
+    }
     appliquer_variables_environnement(brut)
     try:
         return Configuration.model_validate(brut, context={"racine": racine})

@@ -24,6 +24,15 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
 - **Liaisons de secours sans topologie.** Le classeur donne, par poste, la capacité de reprise
   par saison et la consommation par semaine, mais pas les postes voisins qui réalimentent le
   secours : les « sous-lignes » ne sont donc pas tracées sur la carte (`GET /api/secours`).
+- **Coût des nouvelles lignes : estimation indicative.** Les coûts au km sont des ordres de
+  grandeur publics (souterrain 3 à 5 fois l'aérien en 63/90 kV), pas des valeurs EDF. Le tracé
+  est droit (× un coefficient de détour) : il ne contourne ni la mer ni les zones protégées.
+  Le relief vient de l'API altimétrique de l'IGN : il faut une connexion, et les coordonnées
+  des deux extrémités de la ligne y sont envoyées (`relief.actif: false` pour s'en passer).
+- **Type des lignes existantes inconnu.** Ni le classeur EDF ni l'open data actuel ne disent si
+  une ligne existante est aérienne ou souterraine : EDF a retiré les tracés de ses lignes HTB de
+  son portail open data (jeux « HTB aérien / souterrain - Corse » désormais sans données, « afin
+  de renforcer la sécurité publique »).
 - **Ouvrages ajoutés simplifiés.** Une ligne ajoutée est un tracé droit, sans longueur ni
   capacité ; un poste ajouté n'a ni consommation ni transformateur. Ils servent à tester la
   topologie (N-1, sources isolées), pas un dimensionnement. Les emplacements sont les centres

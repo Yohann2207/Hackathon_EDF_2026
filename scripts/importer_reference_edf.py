@@ -104,7 +104,7 @@ def ecrire_configuration(
 ) -> None:
     """Configuration complète du réseau de référence, à partir de celle du dépôt."""
     destination.mkdir(parents=True, exist_ok=True)
-    for fichier in ("couches.yaml", "imports.yaml"):
+    for fichier in ("couches.yaml", "imports.yaml", "couts.yaml"):
         shutil.copyfile(source / fichier, destination / fichier)
 
     etats = lire_yaml(source / "etats.yaml")

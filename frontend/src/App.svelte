@@ -7,6 +7,7 @@
   import BarreOutils from './components/BarreOutils.svelte';
   import Connexion from './components/Connexion.svelte';
   import EnTete from './components/EnTete.svelte';
+  import FormulaireLigne from './components/FormulaireLigne.svelte';
   import FormulairePoste from './components/FormulairePoste.svelte';
   import FriseTemporelle from './components/FriseTemporelle.svelte';
   import OutilsCarte from './components/OutilsCarte.svelte';
@@ -300,6 +301,7 @@
       </div>
       <PopupDetails />
       <FormulairePoste />
+      <FormulaireLigne />
       <SchemaPoste />
     {/if}
   </div>

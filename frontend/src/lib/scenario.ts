@@ -177,11 +177,22 @@ export function modifierPoste(s: Scenario, posteId: string, details: DetailsPost
   };
 }
 
+/** Informations saisies pour une ligne ajoutée (formulaire de tracé). */
+export type DetailsLigne = Pick<LigneAjoutee, 'tension_kv' | 'type_liaison'>;
+
+/** Valeurs proposées par défaut : plus petite tension, premier type de liaison. */
+export function detailsLigneParDefaut(config: ConfigPublique): DetailsLigne {
+  return {
+    tension_kv: tensionParDefaut(config),
+    type_liaison: Object.keys(config.liaisons.types)[0] ?? null,
+  };
+}
+
 export function ajouterLigne(
   s: Scenario,
   posteA: string,
   posteB: string,
-  config: ConfigPublique,
+  details: DetailsLigne,
 ): Scenario {
   const ligne: LigneAjoutee = {
     id: prochainId(
@@ -190,9 +201,17 @@ export function ajouterLigne(
     ),
     poste_a: posteA,
     poste_b: posteB,
-    tension_kv: tensionParDefaut(config),
+    ...details,
   };
   return { ...s, lignesAjoutees: [...s.lignesAjoutees, ligne] };
+}
+
+/** Change la tension ou le type d'une ligne ajoutée (mêmes extrémités). */
+export function modifierLigne(s: Scenario, ligneId: string, details: DetailsLigne): Scenario {
+  return {
+    ...s,
+    lignesAjoutees: s.lignesAjoutees.map((l) => (l.id === ligneId ? { ...l, ...details } : l)),
+  };
 }
 
 export function retirerLigneAjoutee(s: Scenario, ligneId: string): Scenario {

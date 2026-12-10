@@ -66,6 +66,8 @@ export interface ConfigPublique {
   transits: PlageDonnees;
   couverture_reference: CouvertureReference | null;
   regles_simulation: { interdire_isolement_source: boolean; message_source_isolee: string };
+  /** Types de liaison proposés à la création d'une ligne (le premier par défaut). */
+  liaisons: { devise: string; types: Record<string, string>; coefficient_detour: number };
 }
 
 // --- Topologie (GET /api/reseau) ------------------------------------------------------------
@@ -145,6 +147,42 @@ export interface LigneAjoutee {
   poste_a: string;
   poste_b: string;
   tension_kv: number;
+  /** Type de liaison de couts.yaml (aerienne, souterraine…). */
+  type_liaison?: string | null;
+}
+
+// --- Estimation du coût des lignes ajoutées (EtatReseau.estimations) ------------------------
+
+export interface ZoneTraversee {
+  categorie: string;
+  libelle: string;
+  km: number;
+  multiplicateur: number;
+  noms: string[];
+}
+
+export interface ReliefLigne {
+  denivele_cumule_m: number;
+  m_par_km: number;
+  altitude_max_m: number;
+  classe: string;
+  multiplicateur: number;
+}
+
+export interface EstimationCout {
+  ligne_id: string;
+  type_liaison: string;
+  libelle_type: string;
+  tension_kv: number;
+  distance_directe_km: number | null;
+  longueur_km: number | null;
+  km_mer: number;
+  zones: ZoneTraversee[];
+  relief: ReliefLigne | null;
+  cout: number | null;
+  devise: string;
+  geographie_connue: boolean;
+  alertes: string[];
 }
 
 // --- Situation du réseau (GET /api/etat, POST /api/simulation) ----------------------------
@@ -198,6 +236,8 @@ export interface EtatReseau {
   analyse_n1_disponible: boolean;
   risques_n1: RisqueN1[];
   secours: BilanSecours[];
+  /** Coût estimé des lignes ajoutées (simulation). */
+  estimations: EstimationCout[];
 }
 
 // --- Réalimentation (POST /api/realimentation) --------------------------------------------

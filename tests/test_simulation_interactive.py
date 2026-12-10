@@ -168,7 +168,15 @@ def test_les_communes_deviennent_des_emplacements_hors_homonymes_d_un_poste() ->
         (Lieu("Poste Témoin", (9.1, 42.1), code="2A998"), (30.0, 40.0)),
     ]
     assert _emplacements(lieux, ["POSTE-TEMOIN"]) == [
-        {"id": "C2B999", "nom": "Village-d'en-Haut", "x": 10.0, "y": 20.0, "population": 120}
+        {
+            "id": "C2B999",
+            "nom": "Village-d'en-Haut",
+            "x": 10.0,
+            "y": 20.0,
+            "population": 120,
+            "longitude": 9.0,
+            "latitude": 42.0,
+        }
     ]
 
 

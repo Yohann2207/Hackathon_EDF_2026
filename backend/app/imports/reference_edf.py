@@ -692,5 +692,6 @@ def _emplacements(
         }
         if lieu.population is not None:
             emplacement["population"] = lieu.population
+        emplacement["longitude"], emplacement["latitude"] = lieu.position
         emplacements.append(emplacement)
     return emplacements

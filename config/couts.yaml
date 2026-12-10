@@ -1,0 +1,87 @@
+# =============================================================================
+# Estimation du coût d'une nouvelle liaison — VALEURS INDICATIVES
+# =============================================================================
+# Ordres de grandeur génériques, à remplacer par des valeurs validées par EDF.
+# Aucune source officielle récente ne donne le coût au km d'une ligne 63/90 kV ; les
+# sources publiques convergent vers :
+#   - un souterrain 3 à 5 fois plus cher que l'aérien en 63/90 kV
+#     (rapport OPECST n° 3477, Assemblée nationale) ;
+#   - des coûts comparables entre 63 et 90 kV, et deux fois plus élevés en 225 kV (RTE).
+# Les coûts sont en millions d'euros par km de ligne (devise ci-dessous).
+#
+# Calcul : longueur = distance à vol d'oiseau × coefficient_detour. Le tracé droit est
+# découpé en tronçons de pas_echantillonnage_km : un tronçon en mer est compté au coût du
+# câble sous-marin ; à terre, le coût du type de liaison est multiplié par le coefficient
+# de la zone protégée la plus contraignante traversée, puis par celui du relief.
+
+devise: M€
+coefficient_detour: 1.2
+pas_echantillonnage_km: 0.25
+
+# Types de liaison proposés à la création d'une ligne (le premier est le choix par défaut).
+types_liaison:
+  aerienne:
+    libelle: Aérienne
+    cout_km: { 90: 0.3, 150: 0.45 }
+  souterraine:
+    libelle: Souterraine
+    cout_km: { 90: 1.2, 150: 1.8 }
+
+# Tronçon hors du contour de la Corse : câble sous-marin, quel que soit le type choisi.
+mer:
+  libelle: Traversée maritime (câble sous-marin)
+  cout_km: { 90: 2.5, 150: 3.5 }
+  alerte: "Le tracé direct traverse la mer sur {km} km : câble sous-marin, ou contournement par la côte."
+
+# Zones protégées (IGN BD TOPO, scripts/telecharger_zones_protegees.py). Chaque catégorie
+# regroupe des « natures » de la couche ; seule la plus contraignante compte sur un tronçon.
+# alerte (facultative) : variables {zones} (noms) et {km}.
+zones:
+  protection_forte:
+    libelle: Protection forte (réserve, biotope, UNESCO)
+    natures:
+      - Réserve naturelle
+      - Réserve biologique
+      - Arrêté de protection
+      - Bien inscrit sur la liste du patrimoine mondial de l'UNESCO
+      - Réserve de biosphère
+    multiplicateur: { aerienne: 1.8, souterraine: 1.4 }
+    alerte: "Traverse une zone de protection forte ({zones}) sur {km} km : autorisation très difficile, envisager un autre tracé."
+  littoral:
+    libelle: Littoral protégé (Conservatoire, Ramsar, parc marin)
+    natures:
+      - Terrain du Conservatoire du Littoral
+      - Site Ramsar
+      - Parc naturel marin
+      - Site acquis ou assimilé des conservatoires d'espaces naturels
+    multiplicateur: { aerienne: 1.5, souterraine: 1.2 }
+    alerte: "Traverse le littoral protégé ({zones}) sur {km} km."
+  natura_2000:
+    libelle: Site Natura 2000
+    natures: [Site Natura 2000]
+    multiplicateur: { aerienne: 1.3, souterraine: 1.15 }
+    alerte: "Traverse un site Natura 2000 ({zones}) sur {km} km : évaluation des incidences requise."
+  parc_regional:
+    libelle: Parc naturel régional
+    natures: [Parc naturel régional]
+    multiplicateur: { aerienne: 1.1, souterraine: 1.05 }
+
+# Relief le long du tracé : API de calcul altimétrique de la Géoplateforme IGN (sans clé).
+# Seules les coordonnées des deux extrémités sont envoyées. actif: false pour travailler
+# hors connexion (le relief est alors ignoré et signalé).
+relief:
+  actif: true
+  url: https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevationLine.json
+  ressource: ign_rge_alti_wld
+  echantillons: 50
+  delai_s: 5
+  # Classes selon le dénivelé cumulé (montées + descentes) par km de ligne, mesuré sur
+  # « echantillons » points (ex. : Porto-Vecchio → Bonifacio ≈ 70 m/km, Ajaccio → Corte ≈ 145).
+  classes:
+    - { libelle: Plaine, jusqu_a_m_par_km: 30, multiplicateur: 1.0 }
+    - { libelle: Collines, jusqu_a_m_par_km: 90, multiplicateur: 1.15 }
+    - { libelle: Montagne, multiplicateur: 1.35 }
+
+fichiers:
+  contour: config/geographie/corse.geojson
+  zones_protegees: config/geographie/zones_protegees_corse.geojson

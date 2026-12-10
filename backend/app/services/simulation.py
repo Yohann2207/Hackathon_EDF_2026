@@ -29,7 +29,9 @@ from pydantic import ValidationError
 from backend.app.db import depot
 from backend.app.models.config import ConfigEtats, ConfigReseau, Configuration, Ligne, Poste
 from backend.app.models.domaine import EtatLigne, EtatReseau, LigneAjoutee, PosteAjoute, Source
+from backend.app.services.estimation_cout import ErreurEstimation, estimer_lignes
 from backend.app.services.etat import composer_etat_reseau, etats_lus_en_base, source_observee
+from backend.app.services.relief import FournisseurRelief
 from backend.app.services.secours import ContexteSecours, contexte_secours
 from backend.app.services.topologie import Arete, sources_isolees
 
@@ -103,6 +105,8 @@ def _postes_sur_emplacements(
                 tension_kv=ajout.tension_kv or _tension_par_defaut(reseau),
                 x=emplacement.x,
                 y=emplacement.y,
+                latitude=emplacement.latitude,
+                longitude=emplacement.longitude,
                 reprise_mw=dict(ajout.reprise_mw),
             )
         )
@@ -228,8 +232,12 @@ def simuler(
     en_service: Collection[str] = (),
     postes_ajoutes: Sequence[PosteAjoute] = (),
     lignes_ajoutees: Sequence[LigneAjoutee] = (),
+    relief: FournisseurRelief | None = None,
 ) -> EtatReseau:
     """Situation du réseau à l'instant, après application du scénario.
+
+    Le coût indicatif des lignes ajoutées est estimé (``relief`` : fournisseur de profil
+    altimétrique, par défaut l'API IGN de couts.yaml ; utile pour les tests).
 
     Raises:
         ErreurSimulation: scénario incohérent ou contraire aux règles d'exploitation.
@@ -253,7 +261,11 @@ def simuler(
         en_service=en_service,
     )
     verifier_regles(configuration, reseau_simule, reels, simules)
-    return composer_etat_reseau(
+    try:
+        estimations = estimer_lignes(lignes_ajoutees, reseau_simule, configuration.couts, relief)
+    except ErreurEstimation as erreur:
+        raise ErreurSimulation(str(erreur)) from erreur
+    etat = composer_etat_reseau(
         instant,
         maintenant,
         simules,
@@ -264,3 +276,4 @@ def simuler(
         ),
         simulation=bool(hors_service or en_service or postes_ajoutes or lignes_ajoutees),
     )
+    return etat.model_copy(update={"estimations": estimations})

@@ -5,6 +5,7 @@
 <script lang="ts">
   import { app, comparerAvecInstant, comparerAvecScenario } from '../lib/etat.svelte';
   import { decaler, formaterDateHeure } from '../lib/temps';
+  import EstimationCouts from './EstimationCouts.svelte';
   import ListeContraintes from './ListeContraintes.svelte';
 
   const config = $derived(app.config);
@@ -91,6 +92,9 @@
   {#if diff?.donnees_disponibles === false}
     <p class="discret">La comparaison exige deux dates couvertes par le classeur.</p>
   {:else if diff}
+    {#if scenario && app.comparaison.etat2?.estimations.length}
+      <EstimationCouts estimations={app.comparaison.etat2.estimations} {nomLigne} />
+    {/if}
     {#if diff.lignes_ajoutees.length}
       <section>
         <h2>Lignes ajoutées ({diff.lignes_ajoutees.length})</h2>
