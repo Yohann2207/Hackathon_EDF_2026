@@ -143,6 +143,16 @@
     position: relative;
     z-index: 20;
   }
+  .deconnexion {
+    background: #c62828;
+    border-color: #c62828;
+    color: #fff;
+  }
+  .deconnexion:hover {
+    background: #a31f1f;
+    border-color: #a31f1f;
+    color: #fff;
+  }
   .burger {
     width: 38px;
     height: 38px;

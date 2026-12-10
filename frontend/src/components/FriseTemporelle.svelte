@@ -54,8 +54,6 @@
     const fin = Math.max(2025, ...annees);
     return Array.from({ length: fin - debut + 1 }, (_, index) => debut + index);
   });
-  const historique = $derived(couverture?.historique?.at(-1));
-  const previsionnel = $derived(couverture?.previsionnel?.[0]);
 
   /** Bornes fixes du curseur : du premier au dernier instant de l'année sélectionnée. */
   const bornes = $derived.by(() => {
@@ -396,6 +394,38 @@
         : instants.reverse().find((t) => t < app.instant);
     if (cible) app.instant = cible;
   }
+
+  // --- Lecture automatique (« time-lapse ») ---------------------------------------------------
+
+  /** Vitesses proposées : heures simulées par pas (un pas toutes les `PAS_LECTURE_MS`). */
+  const VITESSES_LECTURE = [
+    { heures: 6, libelle: '6 h / pas' },
+    { heures: 24, libelle: '1 jour / pas' },
+    { heures: 72, libelle: '3 jours / pas' },
+    { heures: 168, libelle: '1 semaine / pas' },
+  ];
+  const PAS_LECTURE_MS = 600;
+  let lecture = $state(false);
+  let vitesseLecture = $state(24);
+
+  /**
+   * Fait avancer l'instant à intervalle régulier ; s'arrête en fin d'année et quitte la lecture
+   * si la frise disparaît. Un pas est sauté tant que la situation précédente se charge, pour
+   * ne pas empiler de requêtes.
+   */
+  $effect(() => {
+    if (!lecture) return;
+    const minuterie = setInterval(() => {
+      if (!bornes || app.chargement) return;
+      const suivant = decaler(app.instant, vitesseLecture);
+      if (suivant >= bornes.fin) {
+        lecture = false;
+        return;
+      }
+      app.instant = suivant;
+    }, PAS_LECTURE_MS);
+    return () => clearInterval(minuterie);
+  });
 </script>
 
 {#if config && bornes}
@@ -431,6 +461,24 @@
         aria-label="Date et heure observées"
         onchange={annoncerDateChoisie}
       />
+      <button
+        class="lecture"
+        class:active={lecture}
+        onclick={() => (lecture = !lecture)}
+        aria-pressed={lecture}
+        title={lecture ? 'Mettre la lecture en pause' : 'Lire : faire défiler le temps'}
+      >
+        {lecture ? '⏸ Pause' : '▶ Lecture'}
+      </button>
+      <select
+        bind:value={vitesseLecture}
+        aria-label="Vitesse de lecture"
+        title="Vitesse de lecture"
+      >
+        {#each VITESSES_LECTURE as vitesse (vitesse.heures)}
+          <option value={vitesse.heures}>{vitesse.libelle}</option>
+        {/each}
+      </select>
       <button onclick={() => changementVoisin(-1)} title="Changement précédent">⏮</button>
       <button onclick={() => deplacer(-24)} title="Reculer d'un jour">−1 j</button>
       <button onclick={() => deplacer(-1)} title="Reculer d'une heure">−1 h</button>
@@ -438,16 +486,6 @@
       <button onclick={() => deplacer(1)} title="Avancer d'une heure">+1 h</button>
       <button onclick={() => deplacer(24)} title="Avancer d'un jour">+1 j</button>
       <button onclick={() => changementVoisin(1)} title="Changement suivant">⏭</button>
-      {#if historique}
-        <button onclick={() => (app.instant = decaler(historique.fin, -1))}>
-          Historique {decaler(historique.fin, -1).slice(0, 4)}
-        </button>
-      {/if}
-      {#if previsionnel}
-        <button onclick={() => (app.instant = previsionnel.debut.slice(0, 16))}>
-          Prévisions {previsionnel.debut.slice(0, 4)}
-        </button>
-      {/if}
       {#if app.etat}
         <span class="pastille {app.etat.temporalite ?? 'non-couverte'}">
           {app.etat.temporalite === null
@@ -577,6 +615,13 @@
   .pastille.non-couverte {
     background: var(--plan);
     color: var(--encre-secondaire);
+  }
+  .lecture.active {
+    background: var(--accent-secondaire);
+  }
+  .piste,
+  .piste input[type='range'] {
+    cursor: ew-resize;
   }
   .piste {
     position: relative;

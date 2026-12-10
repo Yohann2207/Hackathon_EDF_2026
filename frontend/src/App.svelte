@@ -343,7 +343,6 @@
         >
           <summary>Couches, légende et exports</summary>
           <PanneauCouches />
-          <Legende config={app.config} />
           <BarreOutils svg={svgPrincipal} />
         </details>
         <Separateur cote="gauche" />
@@ -419,6 +418,12 @@
           {#if enSimulation}
             <OutilsCarte />
           {/if}
+          <!-- Légende détachée du panneau de gauche : flotte sur la carte, repliable. -->
+          <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
+          <details class="legende-flottante panneau" onclick={(e) => e.stopPropagation()}>
+            <summary>Légende</summary>
+            <Legende config={app.config} />
+          </details>
           {#if app.etat?.simulation}
             <div class="bandeau-simulation">Situation simulée — rien n'est enregistré</div>
           {/if}
@@ -535,6 +540,26 @@
   figcaption {
     padding: 6px 10px;
     font-weight: 600;
+  }
+  .legende-flottante {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    z-index: 5;
+    max-width: 260px;
+    max-height: calc(100% - 16px);
+    overflow: auto;
+    padding: 6px 10px;
+    box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
+  }
+  .legende-flottante :global(h2) {
+    display: none;
+  }
+  .legende-flottante > summary {
+    display: list-item;
+    cursor: pointer;
+    font-weight: 650;
+    color: var(--titre-panneau);
   }
   .bandeau-simulation {
     position: absolute;
