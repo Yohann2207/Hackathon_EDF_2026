@@ -132,8 +132,8 @@ button.actif {
 }
 
 .modes button.actif {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
   color: #ffffff;
 }
 
