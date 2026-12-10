@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.app import __version__
 from backend.app.api import (
     routes_etat,
+    routes_export,
     routes_import,
     routes_reseau,
     routes_simulation,
@@ -36,7 +37,14 @@ from backend.app.models.config import Configuration
 journal = logging.getLogger(__name__)
 
 #: Modules de routes, tous montés sous le préfixe /api.
-MODULES_ROUTES = (routes_systeme, routes_reseau, routes_etat, routes_simulation, routes_import)
+MODULES_ROUTES = (
+    routes_systeme,
+    routes_reseau,
+    routes_etat,
+    routes_simulation,
+    routes_import,
+    routes_export,
+)
 
 
 def creer_application(configuration: Configuration | None = None) -> FastAPI:
