@@ -30,7 +30,7 @@ import type {
   TransitsReseau,
 } from './types';
 
-export type Mode = 'exploration' | 'comparaison' | 'simulation';
+export type Mode = 'exploration' | 'comparaison' | 'simulation' | 'visualisation';
 export type VueComparaison = 'superposee' | 'cote-a-cote';
 
 /** Élément choisi sur le schéma, avec la position du clic (pour placer la fenêtre de détail). */
@@ -130,8 +130,11 @@ export function planifierRafraichissement(): void {
 }
 
 async function rafraichir(): Promise<void> {
-  if (!app.config || !app.instant) return;
   controleur?.abort();
+  if (!app.config || !app.instant || app.mode === 'visualisation') {
+    app.chargement = false;
+    return;
+  }
   controleur = new AbortController();
   const { signal } = controleur;
   const t = app.instant;

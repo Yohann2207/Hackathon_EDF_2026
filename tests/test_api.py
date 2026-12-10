@@ -6,7 +6,9 @@ Sans lui, ces tests sont ignorés.
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Iterator
+from contextlib import contextmanager
 
 import pytest
 
@@ -14,15 +16,20 @@ pytest.importorskip("httpx")
 
 from fastapi.testclient import TestClient
 
+from backend.app.db import depot
 from backend.app.main import creer_application
-from backend.app.models.config import Configuration
+from backend.app.models.config import Configuration, PlageReference
+from backend.app.models.domaine import ConsommationPoste, Source
+from tests.outils import MAINTENANT, date, periode
 
 EN_TETE_TRAVAUX = "reference;ouvrage;date_debut;date_fin;regime;libelle\n"
 
 
-@pytest.fixture
-def client(configuration: Configuration, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
-    """Client HTTP sur une application neuve (base de test vide, créée au démarrage)."""
+@contextmanager
+def client_connecte(
+    configuration: Configuration, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[TestClient]:
+    """Client HTTP authentifié sur une application neuve créée à partir de la configuration."""
     monkeypatch.setenv("HTB_LOGIN_USERNAME", "user")
     monkeypatch.setenv("HTB_LOGIN_PASSWORD", "1234")
     monkeypatch.setenv("HTB_SESSION_SECRET", "secret-de-session-de-test-32-octets")
@@ -32,6 +39,13 @@ def client(configuration: Configuration, monkeypatch: pytest.MonkeyPatch) -> Ite
             json={"username": "user", "mot_de_passe": "1234"},
         )
         assert connexion.status_code == 200
+        yield client
+
+
+@pytest.fixture
+def client(configuration: Configuration, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """Client HTTP sur une application neuve (base de test vide, créée au démarrage)."""
+    with client_connecte(configuration, monkeypatch) as client:
         yield client
 
 
@@ -95,6 +109,66 @@ def test_config_publique(client: TestClient) -> None:
     config = client.get("/api/config").json()
     assert config["etat_par_defaut"] == "sous_tension"
     assert [c["id"] for c in config["couches"]][:2] == ["lignes", "postes"]
+
+
+@pytest.mark.parametrize(
+    ("reference_edf", "categorie_historique"),
+    [(False, "consignation"), (True, "indisponibilite")],
+)
+def test_visualisation_restitue_le_profil_et_le_motif_des_evenements(
+    configuration: Configuration,
+    connexion: sqlite3.Connection,
+    reference_edf: bool,
+    categorie_historique: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    application = configuration.application
+    couverture = {
+        "historique": [PlageReference(debut=date("2025-01-01"), fin=date("2026-01-01"))],
+        "previsionnel": [PlageReference(debut=date("2027-01-01"), fin=date("2028-01-01"))],
+    }
+    temps = application.temps.model_copy(
+        update={
+            "maintenant_fige": MAINTENANT,
+            "couverture_reference": couverture if reference_edf else None,
+        }
+    )
+    configuration = configuration.model_copy(
+        update={"application": application.model_copy(update={"temps": temps})}
+    )
+    with connexion:
+        depot.enregistrer_consommations(
+            connexion, [ConsommationPoste(poste_id="P01", semaine=1, valeur_mw=12.34)]
+        )
+        depot.enregistrer_periodes(
+            connexion,
+            [
+                periode("L01", "2025-12-30", "2025-12-31"),
+                periode("L02", "2025-12-31T20:00", "2026-01-01T04:00"),
+                periode("L02", "2025-12-31T23:00", "2026-01-01T01:00", etat="sous_tension"),
+                periode("L03", "2026-12-01", "2026-12-02", etat="special"),
+                periode("L04", "2027-01-01", "2027-01-02", source=Source.PREVISIONNEL),
+            ],
+            importe_le=MAINTENANT,
+        )
+    with client_connecte(configuration, monkeypatch) as client:
+        reponse = client.get(
+            "/api/visualisation", params={"debut": "2025-12-31T22:00", "fin": "2027-01-01T10:00"}
+        )
+    assert reponse.status_code == 200
+    corps = reponse.json()
+    assert corps["consommations"] == [{"poste_id": "P01", "semaine": 1, "valeur_mw": 12.34}]
+    assert [(e["ligne_id"], e["categorie"]) for e in corps["evenements"]] == [
+        ("L02", categorie_historique),
+        ("L03", "etat_special"),
+        ("L04", "consignation"),
+    ]
+    plages = [(p["ligne_id"], p["debut"], p["fin"]) for p in corps["plages_hors_service"]]
+    assert plages[:1] == [("L02", "2025-12-31T22:00:00", "2025-12-31T23:00:00")]
+    assert plages[-1:] == [("L04", "2027-01-01T00:00:00", "2027-01-01T10:00:00")]
+    assert plages[1:-1] == (
+        [] if reference_edf else [("L02", "2026-01-01T01:00:00", "2026-01-01T04:00:00")]
+    )
 
 
 def test_reseau_avec_traces(client: TestClient) -> None:

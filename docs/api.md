@@ -22,6 +22,7 @@ omis, la situation calculée est celle de **maintenant**.
 | `POST /api/simulation` | situation à `t` après des coupures, remises en service et ajouts virtuels d'ouvrages |
 | `GET /api/transits?t=` | dernière mesure de transit de chaque ligne (validité configurable) |
 | `GET /api/evenements?debut=&fin=` | travaux et états spéciaux sur un intervalle (≤ 400 jours) |
+| `GET /api/visualisation?debut=&fin=` | profils de consommation hebdomadaires et événements classés sur un intervalle (≤ 1 830 jours) |
 | `GET /api/contraintes/fenetres?debut=&fin=` | contraintes d'un intervalle avec leurs horaires (≤ 31 jours) |
 | `GET /api/postes/{id}/schema?t=` | sous-schéma unifilaire d'un poste, disposition prête à dessiner |
 | `GET /api/export/{svg,png,pdf}?t=&transits=` | schéma du réseau (rendu serveur) |
@@ -36,6 +37,15 @@ absentes sont représentées par `null` et les liaisons qui en dépendent ont un
 Pour une date hors couverture, `/api/etat` renvoie une `temporalite` nulle et aucune information
 d’état. `/api/diff` indique `donnees_disponibles: false` si l’une des deux dates est hors
 couverture. Le champ `analyse_n1_disponible` indique si la situation permet un calcul N-1.
+
+Pour le tableau de bord, `/api/visualisation` renvoie les valeurs disponibles en MW
+par poste et par semaine, et les événements qui chevauchent `[debut, fin[`.
+La catégorie `indisponibilite` conserve les périodes historiques du classeur dont le
+motif est absent. Les catégories `consignation` et `etat_special` désignent les périodes
+de travaux identifiées et les autres états hors fonctionnement normal. Le courant et
+la tension illustratifs sont générés par l’interface. Les intervalles
+`plages_hors_service` indiquent où le courant simulé vaut zéro et où la tension
+est laissée absente.
 
 ## Exemples
 

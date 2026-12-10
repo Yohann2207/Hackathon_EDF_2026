@@ -15,6 +15,7 @@ from backend.app.api.dependances import (
     normaliser,
     verifier_intervalle,
 )
+from backend.app.models.api import DonneesVisualisation
 from backend.app.models.domaine import (
     DiffReseau,
     EtatReseau,
@@ -26,12 +27,14 @@ from backend.app.services.chronologie import evenements_entre, fenetres_contrain
 from backend.app.services.diff import diff
 from backend.app.services.etat import etat_reseau_a
 from backend.app.services.transits import transits_a
+from backend.app.services.visualisation import donnees_visualisation
 
 routeur = APIRouter(tags=["état du réseau"])
 
 #: Durées maximales des intervalles demandés (garde-fous contre les requêtes coûteuses).
 DUREE_MAX_EVENEMENTS = timedelta(days=400)
 DUREE_MAX_FENETRES = timedelta(days=31)
+DUREE_MAX_VISUALISATION = timedelta(days=366 * 5)
 
 DateQuery = Annotated[datetime, Query(description="Date ISO 8601 (heure locale si sans fuseau).")]
 DateOptionnelleQuery = Annotated[
@@ -108,3 +111,20 @@ def fenetres(
     fin_effective = normaliser(fin, configuration, maintenant)
     verifier_intervalle(debut_effectif, fin_effective, DUREE_MAX_FENETRES)
     return fenetres_contraintes(connexion, configuration, debut_effectif, fin_effective, maintenant)
+
+
+@routeur.get("/visualisation", summary="Consommations de référence et événements")
+def visualisation(
+    debut: DateQuery,
+    fin: DateQuery,
+    configuration: ConfigurationDep,
+    connexion: ConnexionDep,
+    maintenant: MaintenantDep,
+) -> DonneesVisualisation:
+    """Consommations hebdomadaires et événements qui chevauchent la période demandée."""
+    debut_effectif = normaliser(debut, configuration, maintenant)
+    fin_effective = normaliser(fin, configuration, maintenant)
+    verifier_intervalle(debut_effectif, fin_effective, DUREE_MAX_VISUALISATION)
+    return donnees_visualisation(
+        connexion, configuration, debut_effectif, fin_effective, maintenant
+    )
