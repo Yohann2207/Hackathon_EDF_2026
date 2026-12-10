@@ -16,6 +16,7 @@ from backend.app.services.secours import (
     LiaisonInconnue,
     evaluer_secours,
     liaisons_secours,
+    origine_secours,
     saison_de_semaine,
 )
 from tests.outils import date
@@ -77,3 +78,38 @@ def test_un_poste_inconnu_est_refuse(
 ) -> None:
     with pytest.raises(LiaisonInconnue):
         evaluer_secours(consommations, configuration, "P99", date("2026-01-07T10:00"))
+
+
+# --- Origine du secours -----------------------------------------------------------------------
+
+
+def test_un_poste_a_voisin_unique_est_secouru_par_ce_voisin(configuration: Configuration) -> None:
+    # TRAMONTANE (P01) n'est reliée qu'à GREGALE (P02).
+    origine = origine_secours(configuration.reseau.postes_par_id["P01"], configuration.reseau)
+    assert (origine.postes, origine.origine) == (["P02"], "deduite")
+
+
+def test_plusieurs_voisins_laissent_l_origine_a_confirmer(configuration: Configuration) -> None:
+    # LEVANTE (P03) : BORA (P09) est le plus proche sur le schéma, puis GREGALE, puis SIROCCO.
+    origine = origine_secours(configuration.reseau.postes_par_id["P03"], configuration.reseau)
+    assert (origine.postes, origine.origine) == ([], "a_confirmer")
+    assert origine.candidats == ["P09", "P02", "P04"]
+
+
+def test_une_origine_renseignee_fait_foi(configuration: Configuration) -> None:
+    poste = configuration.reseau.postes_par_id["P03"].model_copy(update={"secours_depuis": ["P04"]})
+    origine = origine_secours(poste, configuration.reseau)
+    assert (origine.postes, origine.origine, origine.candidats) == (["P04"], "renseignee", [])
+
+
+def test_le_secours_exige_un_poste_de_secours_alimente(
+    consommations: sqlite3.Connection, configuration: Configuration
+) -> None:
+    instant = date("2026-01-07T10:00")
+    coupe_avec_voisin = evaluer_secours(
+        consommations, configuration, "P01", instant, hors_tension={"P01", "P02"}
+    )
+    assert coupe_avec_voisin.postes_secours == ["P02"]
+    assert coupe_avec_voisin.postes_secours_alimentes is False
+    seul = evaluer_secours(consommations, configuration, "P01", instant, hors_tension={"P01"})
+    assert seul.postes_secours_alimentes is True

@@ -61,6 +61,11 @@ Conventions constatées dans le classeur :
   Le renommage s’applique partout : postes, noms de lignes, tables horaires, événements et
   texte des contraintes. L’option `--renommer ANCIEN=NOUVEAU` fait de même pour un import.
   Sans ce fichier, le poste reste sans position et sa liaison n’a pas de tracé.
+- La feuille `contrainte_postes_antenne` donne la capacité de reprise du **secours HTA** de
+  chaque poste, mais pas toujours les postes d’où il vient. Le fichier local
+  `prive/sources/liaisons_secours.txt` (une ligne `Poste10=Poste24` ou `Poste10=Poste24,Poste43`,
+  ignoré par git) renseigne les réponses d’EDF ; à défaut, l’origine est déduite pour un poste
+  qui n’a qu’un voisin HTB et reste « à confirmer » sinon (`GET /api/secours`).
 - La tension de référence est réglable via `tension_kv` (90 kV par défaut).
   Les sources de l’analyse N-1 sont, par défaut (`--sources auto`), les postes absents de
   la matrice des consommations, règle confirmée par EDF ; `--sources` permet de les lister.

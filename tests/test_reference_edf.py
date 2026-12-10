@@ -240,3 +240,15 @@ def test_les_postes_trop_proches_sont_ecartes() -> None:
     assert ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5 >= 40
     assert positions["C"] == (500, 500)  # un poste isolé ne bouge pas
     assert (ax + bx) / 2 == pytest.approx(100.5)  # écartement symétrique
+
+
+def test_les_liaisons_de_secours_renseignees_sont_appliquees(tmp_path: Path) -> None:
+    from scripts.importer_reference_edf import appliquer_liaisons_secours, lire_liaisons_secours
+
+    fichier = tmp_path / "liaisons_secours.txt"
+    fichier.write_text("# réponse du coach\nA=B,C\n", encoding="utf-8")
+    liaisons = lire_liaisons_secours(fichier)
+    reseau = {"postes": [{"id": "A"}, {"id": "B"}]}
+    assert appliquer_liaisons_secours(reseau, liaisons) == ["C"]  # C est inconnu
+    assert reseau["postes"][0]["secours_depuis"] == ["B", "C"]
+    assert lire_liaisons_secours(tmp_path / "absent.txt") == {}

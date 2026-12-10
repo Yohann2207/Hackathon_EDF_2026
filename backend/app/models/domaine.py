@@ -164,6 +164,16 @@ class LiaisonSecours(ModeleDomaine):
     id: str = Field(description="Identifiant de la liaison : SEC-<poste>.")
     poste_id: str
     nom_poste: str
+    postes_secours: list[str] = Field(
+        description="Postes d'où vient le secours (vide si l'origine reste à confirmer)."
+    )
+    origine: Literal["renseignee", "deduite", "a_confirmer"] = Field(
+        description="renseignee : donnée EDF ; deduite : unique voisin HTB du poste ; "
+        "a_confirmer : plusieurs voisins possibles (voir candidats)."
+    )
+    candidats: list[str] = Field(
+        description="Voisins HTB du poste, du plus proche au plus éloigné (si à confirmer)."
+    )
     reprise_mw: dict[Saison, float]
     semaines: list[SemaineSecours]
     semaines_activables: int = Field(description="Nombre de semaines où le secours suffit.")
@@ -180,6 +190,10 @@ class EvaluationSecours(ModeleDomaine):
         "None si l'état du réseau n'est pas connu à cet instant."
     )
     secours_necessaire: bool = Field(description="True si le poste est hors tension.")
+    postes_secours: list[str] = Field(description="Postes d'où vient le secours (si connus).")
+    postes_secours_alimentes: bool | None = Field(
+        description="Les postes de secours sont-ils alimentés à cet instant ? None si inconnu."
+    )
     semaine: SemaineSecours
 
 

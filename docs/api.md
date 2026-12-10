@@ -123,8 +123,15 @@ Les **liaisons de secours** (« sous-lignes ») sont les moyens de tension infé
 HTA) qui peuvent reprendre la charge d'un poste dont l'alimentation HTB est perdue. Elles
 viennent de la feuille `contrainte_postes_antenne` du classeur EDF : capacité de reprise
 « N-2 limite » par saison et consommation de référence de chaque semaine. Le classeur ne dit
-pas depuis quels postes voisins le secours est réalimenté : une liaison est donc rattachée à
-**un** poste (`SEC-<poste>`).
+pas toujours depuis quels postes voisins le secours est réalimenté. Une liaison est rattachée
+à un poste (`SEC-<poste>`) et son **origine** (`postes_secours`) est :
+
+- `renseignee` : donnée confirmée par EDF (`secours_depuis` dans reseau.yaml, rempli à l'import
+  depuis le fichier local `prive/sources/liaisons_secours.txt`) ;
+- `deduite` : toutes les lignes HTB du poste vont au même voisin (liaison unique), le secours
+  est supposé venir de ce voisin ;
+- `a_confirmer` : plusieurs voisins possibles, listés dans `candidats` du plus proche au plus
+  éloigné ; `postes_secours` est vide.
 
 **Condition d'activation** : une semaine donnée, la liaison est `activable` si la capacité de
 reprise de la saison couvre toute la consommation (`statut` `couvert`). Sinon : `partiel`
@@ -139,8 +146,9 @@ semaine dépend de son jeudi et des `mois_hiver` de `contraintes.yaml › secour
 ```
 
 `GET /api/secours/P03?t=2026-01-07T10:00` renvoie la semaine de l'instant (même format),
-`alimente` (le poste est-il encore relié à une source ? `null` si l'état est inconnu) et
-`secours_necessaire`. Pour un calculateur « si la ligne saute » : les postes coupés par la
+`alimente` (le poste est-il encore relié à une source ? `null` si l'état est inconnu),
+`secours_necessaire`, `postes_secours` et `postes_secours_alimentes` (le secours n'a de sens
+que si ses postes d'origine sont eux-mêmes alimentés ; `null` si l'origine est à confirmer). Pour un calculateur « si la ligne saute » : les postes coupés par la
 perte d'une ligne sont dans `risques_n1` de `/api/etat` ou de `/api/simulation` (avec la ligne
 mise hors service) ; leur secours se lit ensuite ici.
 

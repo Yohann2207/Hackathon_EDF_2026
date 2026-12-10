@@ -207,6 +207,11 @@ class Poste(ModeleConfig):
         default_factory=dict,
         description="Puissance que le secours peut reprendre si le poste perd son alimentation.",
     )
+    secours_depuis: list[str] = Field(
+        default_factory=list,
+        description="Postes qui réalimentent ce poste par le réseau HTA (liaisons de secours). "
+        "Vide : déduit de la topologie quand le poste n'a qu'un voisin HTB.",
+    )
 
     @model_validator(mode="after")
     def _verifier_position(self) -> Poste:
@@ -300,6 +305,10 @@ class ConfigReseau(ModeleConfig):
                     erreurs.append(f"ligne {ligne.id} : poste inconnu {extremite!r}")
             if ligne.tension_kv not in self.niveaux_tension:
                 erreurs.append(f"ligne {ligne.id} : tension {ligne.tension_kv} kV non déclarée")
+        for poste in self.postes:
+            for secours in poste.secours_depuis:
+                if secours not in postes or secours == poste.id:
+                    erreurs.append(f"poste {poste.id} : poste de secours invalide {secours!r}")
         for transfo in self.transformateurs:
             if transfo.poste_id not in postes:
                 erreurs.append(f"transformateur {transfo.id} : poste inconnu {transfo.poste_id!r}")

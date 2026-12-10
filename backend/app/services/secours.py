@@ -15,8 +15,9 @@ donnée si sa capacité de reprise de la saison couvre toute la consommation de 
 
 from __future__ import annotations
 
+import math
 import sqlite3
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Literal
@@ -106,6 +107,47 @@ def contexte_secours(
 PREFIXE_LIAISON = "SEC-"
 
 
+@dataclass(frozen=True)
+class OrigineSecours:
+    """D'où vient le secours d'un poste, et avec quelle certitude."""
+
+    postes: list[str]
+    origine: Literal["renseignee", "deduite", "a_confirmer"]
+    candidats: list[str]
+
+
+def origine_secours(poste: Poste, reseau: ConfigReseau) -> OrigineSecours:
+    """Postes qui réalimentent ``poste`` par ses liaisons de secours.
+
+    1. ``secours_depuis`` renseigné dans reseau.yaml (réponse d'EDF) : il fait foi ;
+    2. sinon, si toutes les lignes HTB du poste aboutissent au même voisin (liaison unique,
+       un ou plusieurs circuits), le secours est supposé venir de ce voisin ;
+    3. sinon, l'origine est à confirmer : les voisins HTB sont proposés, du plus proche
+       au plus éloigné sur le schéma.
+    """
+    if poste.secours_depuis:
+        return OrigineSecours(list(poste.secours_depuis), "renseignee", [])
+    voisins = {
+        ligne.poste_b if ligne.poste_a == poste.id else ligne.poste_a
+        for ligne in reseau.lignes_du_poste(poste.id)
+    }
+    if len(voisins) == 1:
+        return OrigineSecours(sorted(voisins), "deduite", [])
+    return OrigineSecours([], "a_confirmer", sorted(voisins, key=_distance_a(poste, reseau)))
+
+
+def _distance_a(poste: Poste, reseau: ConfigReseau) -> Callable[[str], tuple[float, str]]:
+    """Clé de tri : distance sur le schéma au poste (inconnue : en dernier), puis identifiant."""
+
+    def distance(autre: str) -> tuple[float, str]:
+        voisin = reseau.postes_par_id[autre]
+        if poste.x is None or poste.y is None or voisin.x is None or voisin.y is None:
+            return (math.inf, autre)
+        return (math.hypot(voisin.x - poste.x, voisin.y - poste.y), autre)
+
+    return distance
+
+
 class LiaisonInconnue(KeyError):
     """Aucun poste ne dispose de liaison de secours sous cet identifiant."""
 
@@ -158,11 +200,15 @@ def liaisons_secours(
             semaine_secours(poste, s, consommations.get(s), saison_de_semaine(s, annee, mois_hiver))
             for s in semaines
         ]
+        origine = origine_secours(poste, configuration.reseau)
         liaisons.append(
             LiaisonSecours(
                 id=f"{PREFIXE_LIAISON}{poste.id}",
                 poste_id=poste.id,
                 nom_poste=poste.nom,
+                postes_secours=origine.postes,
+                origine=origine.origine,
+                candidats=origine.candidats,
                 reprise_mw=dict(poste.reprise_mw),
                 semaines=detail,
                 semaines_activables=sum(s.activable for s in detail),
@@ -195,12 +241,20 @@ def evaluer_secours(
     consommation = consommations.get(poste_id)
     saison = saison_de(instant, _mois_hiver(configuration))
     alimente = None if hors_tension is None else poste_id not in hors_tension
+    postes_secours = origine_secours(poste, configuration.reseau).postes
+    secours_alimentes = (
+        None
+        if hors_tension is None or not postes_secours
+        else all(p not in hors_tension for p in postes_secours)
+    )
     return EvaluationSecours(
         instant=instant,
         liaison_id=f"{PREFIXE_LIAISON}{poste_id}",
         poste_id=poste_id,
         alimente=alimente,
         secours_necessaire=alimente is False,
+        postes_secours=postes_secours,
+        postes_secours_alimentes=secours_alimentes,
         semaine=semaine_secours(poste, semaine, consommation, saison),
     )
 

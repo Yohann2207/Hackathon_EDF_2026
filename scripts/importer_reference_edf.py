@@ -24,6 +24,11 @@ Renommages permanents : le fichier prive/sources/renommages.txt (une ligne ANCIE
 « # » pour un commentaire) est lu à chaque import s'il existe, y compris au démarrage de
 Docker. Il n'est pas versionné : il peut citer un nom réel à anonymiser.
 
+Liaisons de secours : le fichier prive/sources/liaisons_secours.txt (une ligne
+« Poste10=Poste24 » ou « Poste10=Poste24,Poste43 ») indique les postes qui réalimentent
+un poste par le réseau HTA. Sans lui, l'origine est déduite quand le poste n'a qu'un
+voisin HTB, et reste « à confirmer » sinon (GET /api/secours).
+
 Puis, pour visualiser ce réseau :
     bash       : HTB_CONFIG_DIR=prive/reference_edf/config uvicorn backend.app.main:app
     PowerShell : $env:HTB_CONFIG_DIR="prive/reference_edf/config"; uvicorn backend.app.main:app
@@ -65,6 +70,8 @@ from scripts._commun import afficher_erreur_import, configurer_console
 DOSSIER_SORTIE_DEFAUT = RACINE_DEPOT / "prive" / "reference_edf"
 #: Renommages appliqués à chaque import (fichier local, ignoré par git).
 FICHIER_RENOMMAGES_DEFAUT = RACINE_DEPOT / "prive" / "sources" / "renommages.txt"
+#: Origines des liaisons de secours confirmées par EDF (fichier local, ignoré par git).
+FICHIER_SECOURS_DEFAUT = RACINE_DEPOT / "prive" / "sources" / "liaisons_secours.txt"
 NOM_RESEAU = "Classeur de référence EDF"
 ENTETE_FICHIER_GENERE = (
     "# Fichier généré par scripts/importer_reference_edf.py à partir du classeur EDF.\n"
@@ -156,6 +163,28 @@ def lire_renommages(valeurs: list[str]) -> dict[str, str]:
     return renommages
 
 
+def lire_liaisons_secours(chemin: Path) -> dict[str, list[str]]:
+    """« Poste10=Poste24,Poste43 » → {"Poste10": ["Poste24", "Poste43"]} (absent : vide)."""
+    liaisons: dict[str, list[str]] = {}
+    for ligne in lire_fichier_renommages(chemin):
+        poste, signe, secours = ligne.partition("=")
+        noms = [nom.strip() for nom in secours.split(",") if nom.strip()]
+        if not signe or not poste.strip() or not noms:
+            raise SystemExit(f"{chemin.name} : ligne attendue POSTE=SECOURS[,SECOURS] ({ligne!r})")
+        liaisons[poste.strip()] = noms
+    return liaisons
+
+
+def appliquer_liaisons_secours(reseau: dict[str, Any], liaisons: dict[str, list[str]]) -> list[str]:
+    """Renseigne ``secours_depuis`` des postes cités ; renvoie les postes inconnus."""
+    postes = {poste["id"]: poste for poste in reseau["postes"]}
+    cites = set(liaisons) | {nom for noms in liaisons.values() for nom in noms}
+    for poste, secours in liaisons.items():
+        if poste in postes:
+            postes[poste]["secours_depuis"] = secours
+    return sorted(cites - postes.keys())
+
+
 def lire_fichier_renommages(chemin: Path) -> list[str]:
     """Lignes « ANCIEN=NOUVEAU » d'un fichier de renommages (absent : aucune)."""
     if not chemin.is_file():
@@ -190,6 +219,12 @@ def main(arguments: list[str] | None = None) -> int:
         type=Path,
         default=FICHIER_RENOMMAGES_DEFAUT,
         help="fichier ANCIEN=NOUVEAU appliqué avant --renommer (défaut : %(default)s)",
+    )
+    analyseur.add_argument(
+        "--fichier-secours",
+        type=Path,
+        default=FICHIER_SECOURS_DEFAUT,
+        help="origines des liaisons de secours, POSTE=SECOURS[,…] (défaut : %(default)s)",
     )
     options = analyseur.parse_args(arguments)
     if not options.fichier.is_file():
@@ -237,6 +272,12 @@ def main(arguments: list[str] | None = None) -> int:
     except ErreurImport as erreur:
         afficher_erreur_import(options.fichier, erreur)
         return 1
+    liaisons = lire_liaisons_secours(options.fichier_secours)
+    if inconnus := appliquer_liaisons_secours(reseau, liaisons):
+        print(f"Liaisons de secours : postes inconnus {', '.join(inconnus)}", file=sys.stderr)
+        return 1
+    if liaisons:
+        print(f"Liaisons de secours renseignées : {len(liaisons)} poste(s).")
     ecrire_configuration(
         source_configuration,
         dossier_config,
