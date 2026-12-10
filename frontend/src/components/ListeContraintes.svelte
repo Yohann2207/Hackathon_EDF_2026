@@ -72,11 +72,19 @@
     width: 100%;
     text-align: left;
     border: 1px solid var(--bordure);
+    background: #ffffff;
+    color: var(--encre);
     padding: 6px 8px;
+  }
+  .contrainte:hover {
+    border-color: var(--bordure);
+    background: #ffffff;
+    color: var(--encre);
   }
   .contrainte:disabled {
     cursor: default;
     color: inherit;
+    opacity: 1;
   }
   .message {
     line-height: 1.35;
