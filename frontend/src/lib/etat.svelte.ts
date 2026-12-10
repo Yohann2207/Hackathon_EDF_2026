@@ -30,9 +30,6 @@ export interface Selection {
 
 /** Délai avant de rafraîchir après un changement (évite une requête par cran de la frise). */
 const DELAI_RAFRAICHISSEMENT_MS = 120;
-/** Fenêtre de chargement des événements autour de l'instant affiché (la frise). */
-const FENETRE_EVENEMENTS_JOURS = 180;
-
 export const app = $state({
   config: null as ConfigPublique | null,
   reseau: null as Reseau | null,
@@ -80,14 +77,22 @@ export async function initialiser(): Promise<void> {
     app.config = config;
     app.reseau = reseau;
     app.couches = Object.fromEntries(config.couches.map((c) => [c.id, c.visible_par_defaut]));
-    const maintenant = heurePleine(config.maintenant);
-    const historique = config.couverture_reference?.historique?.at(-1);
+    const debutAnneeInitiale = '2025-01-01T00:00';
+    const finAnneeInitiale = '2026-01-01T00:00';
+    const plages2025 = Object.values(config.couverture_reference ?? {})
+      .flat()
+      .filter(
+        ({ debut, fin }) =>
+          debut.slice(0, 16) < finAnneeInitiale && fin.slice(0, 16) > debutAnneeInitiale,
+      )
+      .sort((a, b) => a.debut.localeCompare(b.debut));
+    const instant2025 = plages2025[0]
+      ? (plages2025[0].debut.slice(0, 16) > debutAnneeInitiale
+          ? plages2025[0].debut.slice(0, 16)
+          : debutAnneeInitiale)
+      : debutAnneeInitiale;
     const previsionnel = config.couverture_reference?.previsionnel?.[0];
-    app.instant = dateCouverte(maintenant, config)
-      ? maintenant
-      : historique
-        ? decaler(historique.fin, -1)
-        : (previsionnel?.debut.slice(0, 16) ?? maintenant);
+    app.instant = instant2025;
     const lendemain = decaler(app.instant, 24);
     app.comparaison.instant2 = dateCouverte(lendemain, config)
       ? lendemain
@@ -133,7 +138,7 @@ async function rafraichir(): Promise<void> {
       app.comparaison.diff = diff;
       app.comparaison.etat2 = etat2;
     }
-    await chargerEvenementsSiBesoin(t);
+    await chargerEvenementsSiBesoin(t, signal);
     app.erreur = null;
   } catch (erreur) {
     if (!signal.aborted) app.erreur = messageErreur(erreur);
@@ -142,13 +147,16 @@ async function rafraichir(): Promise<void> {
   }
 }
 
-/** Charge les événements (repères de la frise) si l'instant sort de la fenêtre déjà chargée. */
-async function chargerEvenementsSiBesoin(t: string): Promise<void> {
+/** Charge les événements (repères de la frise) pour l'année de l'instant affiché. */
+async function chargerEvenementsSiBesoin(t: string, signal: AbortSignal): Promise<void> {
+  const annee = Number(t.slice(0, 4));
+  const debut = `${annee}-01-01T00:00`;
+  const fin = `${annee + 1}-01-01T00:00`;
   const fenetre = app.fenetreEvenements;
-  if (fenetre && t >= fenetre.debut && t <= fenetre.fin) return;
-  const debut = decaler(t, -24 * FENETRE_EVENEMENTS_JOURS);
-  const fin = decaler(t, 24 * FENETRE_EVENEMENTS_JOURS);
-  app.evenements = await api.evenements(debut, fin);
+  if (fenetre?.debut === debut && fenetre.fin === fin) return;
+  const evenements = await api.evenements(debut, fin, signal);
+  if (signal.aborted) return;
+  app.evenements = evenements;
   app.fenetreEvenements = { debut, fin };
 }
 

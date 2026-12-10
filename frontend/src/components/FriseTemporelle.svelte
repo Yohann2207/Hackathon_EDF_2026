@@ -1,6 +1,6 @@
 <!--
   Frise temporelle : choix de la date et de l'heure, pas de ±1 h / ±1 jour, saut au
-  changement précédent ou suivant, curseur sur toute la période couverte par les données.
+  changement précédent ou suivant, curseur limité à l'année sélectionnée.
   Le repère « maintenant » sépare l'historique (à gauche) du prévisionnel (à droite) ;
   les travaux et états spéciaux apparaissent comme des repères cliquables.
 -->
@@ -13,66 +13,105 @@
     ecartHeures,
     formaterDateHeure,
     formaterPeriode,
-    heurePleine,
   } from '../lib/temps';
 
   const config = $derived(app.config);
   const couverture = $derived(config?.couverture_reference);
-  const historique = $derived(couverture?.historique?.at(-1));
-  const previsionnel = $derived(couverture?.previsionnel?.[0]);
-
-  /** Bornes de la frise : données disponibles, « maintenant » et instant affiché, plus un jour de marge. */
-  const bornes = $derived.by(() => {
-    if (!config || !app.instant) return null;
+  const anneeSelectionnee = $derived(Number(app.instant.slice(0, 4)) || 2025);
+  const anneesDisponibles = $derived.by(() => {
+    if (!config) return [2025];
     const dates = [
       config.periodes.debut,
       config.periodes.fin,
       config.transits.debut,
       config.transits.fin,
+      config.maintenant,
       ...Object.values(couverture ?? {}).flatMap((plages) =>
         plages.flatMap(({ debut, fin }) => [debut, fin]),
       ),
-      config.maintenant,
-      app.instant,
-    ]
-      .filter((d): d is string => Boolean(d))
-      .map((d) => d.slice(0, 16));
-    const debut = dates.reduce((a, b) => (a < b ? a : b));
-    const fin = dates.reduce((a, b) => (a > b ? a : b));
-    return { debut: decaler(heurePleine(debut), -24), fin: decaler(heurePleine(fin), 24) };
+    ].filter((date): date is string => Boolean(date));
+    const annees = dates.map((date) => Number(date.slice(0, 4)));
+    const debut = Math.min(2025, ...annees);
+    const fin = Math.max(2025, ...annees);
+    return Array.from({ length: fin - debut + 1 }, (_, index) => debut + index);
+  });
+  const historique = $derived(couverture?.historique?.at(-1));
+  const previsionnel = $derived(couverture?.previsionnel?.[0]);
+
+  /** Bornes fixes du curseur : du premier au dernier instant de l'année sélectionnée. */
+  const bornes = $derived.by(() => {
+    if (!config || !app.instant) return null;
+    return {
+      debut: `${anneeSelectionnee}-01-01T00:00`,
+      fin: `${anneeSelectionnee + 1}-01-01T00:00`,
+    };
   });
   const totalHeures = $derived(bornes ? Math.max(1, ecartHeures(bornes.debut, bornes.fin)) : 1);
-  const positionHeures = $derived(bornes ? ecartHeures(bornes.debut, app.instant) : 0);
+  const derniereHeure = $derived(Math.max(0, Math.round(totalHeures) - 1));
+  const positionHeures = $derived(
+    bornes ? Math.min(derniereHeure, Math.max(0, ecartHeures(bornes.debut, app.instant))) : 0,
+  );
+  const maintenantDansAnnee = $derived(
+    bornes && config
+      ? bornes.debut <= config.maintenant.slice(0, 16) &&
+          config.maintenant.slice(0, 16) < bornes.fin
+      : false,
+  );
   const pourcentMaintenant = $derived(
-    bornes && config ? (ecartHeures(bornes.debut, config.maintenant) / totalHeures) * 100 : 0,
+    bornes && config && maintenantDansAnnee
+      ? (ecartHeures(bornes.debut, config.maintenant) / totalHeures) * 100
+      : 0,
   );
   const reperes = $derived.by(() => {
     if (!bornes || !config) return [];
-    return app.evenements.map((e) => {
-      const debut = Math.max(0, ecartHeures(bornes.debut, e.debut));
-      const fin = e.fin ? ecartHeures(bornes.debut, e.fin) : debut + 1;
-      return {
-        cle: `${e.ligne_id}-${e.debut}-${e.source}`,
-        gauche: (debut / totalHeures) * 100,
-        largeur: Math.max(0.25, ((fin - debut) / totalHeures) * 100),
-        couleur: styleEtat(config, e.etat, preferences.filtreDaltonisme).couleur,
-        titre: `${e.ligne_id} — ${config.etats[e.etat]?.libelle ?? e.etat} ${formaterPeriode(e.debut, e.fin)}${e.annotation ? ` : ${e.annotation}` : ''}`,
-        debut: e.debut.slice(0, 16),
-      };
+    return app.evenements.flatMap((e) => {
+      const debutEvenement = e.debut.slice(0, 16);
+      const finEvenement = (e.fin ?? decaler(debutEvenement, 1)).slice(0, 16);
+      if (debutEvenement >= bornes.fin || finEvenement <= bornes.debut) return [];
+      const debutVisible = debutEvenement < bornes.debut ? bornes.debut : debutEvenement;
+      const finVisible = finEvenement > bornes.fin ? bornes.fin : finEvenement;
+      const gauche = (ecartHeures(bornes.debut, debutVisible) / totalHeures) * 100;
+      return [
+        {
+          cle: `${e.ligne_id}-${e.debut}-${e.source}`,
+          gauche,
+          largeur: Math.min(
+            100 - gauche,
+            Math.max(
+              0.25,
+              (ecartHeures(debutVisible, finVisible) / totalHeures) * 100,
+            ),
+          ),
+          couleur: styleEtat(config, e.etat, preferences.filtreDaltonisme).couleur,
+          titre: `${e.ligne_id} — ${config.etats[e.etat]?.libelle ?? e.etat} ${formaterPeriode(e.debut, e.fin)}${e.annotation ? ` : ${e.annotation}` : ''}`,
+          debut: debutVisible,
+        },
+      ];
     });
   });
   const plagesSource = $derived.by(() => {
     if (!bornes || !couverture) return [];
-    const { debut } = bornes;
     return Object.entries(couverture).flatMap(([source, plages]) =>
-      plages.map((plage) => ({
-        cle: `${source}-${plage.debut}`,
-        gauche: (ecartHeures(debut, plage.debut) / totalHeures) * 100,
-        largeur: (ecartHeures(plage.debut, plage.fin) / totalHeures) * 100,
-        couleur: source === 'historique' ? 'var(--historique)' : 'var(--previsionnel)',
-      })),
+      plages.flatMap((plage) => {
+        if (plage.debut >= bornes.fin || plage.fin <= bornes.debut) return [];
+        const debut = plage.debut < bornes.debut ? bornes.debut : plage.debut;
+        const fin = plage.fin > bornes.fin ? bornes.fin : plage.fin;
+        return [
+          {
+            cle: `${source}-${plage.debut}`,
+            gauche: (ecartHeures(bornes.debut, debut) / totalHeures) * 100,
+            largeur: (ecartHeures(debut, fin) / totalHeures) * 100,
+            couleur: source === 'historique' ? 'var(--historique)' : 'var(--previsionnel)',
+          },
+        ];
+      }),
     );
   });
+
+  function surAnneeChoisie(evenement: Event) {
+    const annee = Number((evenement.currentTarget as HTMLSelectElement).value);
+    app.instant = `${annee}-01-01T00:00`;
+  }
 
   function surCurseur(evenement: Event) {
     if (!bornes) return;
@@ -102,6 +141,14 @@
 {#if config && bornes}
   <div class="frise panneau">
     <div class="commandes">
+      <label class="selection-annee">
+        Année
+        <select value={anneeSelectionnee} onchange={surAnneeChoisie} aria-label="Année de la frise">
+          {#each anneesDisponibles as annee (annee)}
+            <option value={annee}>{annee}</option>
+          {/each}
+        </select>
+      </label>
       <input
         type="datetime-local"
         bind:value={app.instant}
@@ -164,14 +211,16 @@
           onclick={() => (app.instant = repere.debut)}
         ></button>
       {/each}
-      <div class="maintenant" style:left="{pourcentMaintenant}%" title="Maintenant">
-        <span>maintenant</span>
-      </div>
+      {#if maintenantDansAnnee}
+        <div class="maintenant" style:left="{pourcentMaintenant}%" title="Maintenant">
+          <span>maintenant</span>
+        </div>
+      {/if}
       <input
         class="curseur"
         type="range"
         min="0"
-        max={Math.round(totalHeures)}
+        max={derniereHeure}
         step="1"
         value={Math.round(positionHeures)}
         oninput={surCurseur}
@@ -200,6 +249,11 @@
   .instant {
     font-weight: 600;
     margin-left: 8px;
+  }
+  .selection-annee {
+    display: flex;
+    align-items: center;
+    gap: 4px;
   }
   .pastille.historique {
     background: var(--historique);
