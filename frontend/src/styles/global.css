@@ -161,7 +161,9 @@ input[type='checkbox']:not([role='switch']) {
 
 input[type='checkbox']:not([role='switch']):checked {
   border-color: var(--accent);
-  background: linear-gradient(var(--accent), var(--accent)) content-box, #ffffff;
+  background:
+    linear-gradient(var(--accent), var(--accent)) content-box,
+    #ffffff;
   padding: 2px;
 }
 
@@ -179,7 +181,7 @@ h2 {
 }
 
 .page .corps .situation h2 {
-  color: var(--titre-panneau);
+  color: #001b75;
 }
 
 .panneau {

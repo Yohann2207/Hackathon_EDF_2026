@@ -334,18 +334,20 @@
           ? undefined
           : `${largeurs.gauche}px auto minmax(0, 1fr) auto ${largeurs.droite}px`}
       >
-        <details
-          class="panneau outils"
-          open={!compact || outilsOuverts}
-          ontoggle={(e) => {
-            if (compact) outilsOuverts = e.currentTarget.open;
-          }}
-        >
-          <summary>Couches, légende et exports</summary>
-          <PanneauCouches />
-          <Legende config={app.config} />
+        <div class="colonne-outils">
+          <details
+            class="panneau outils-principaux"
+            open={!compact || outilsOuverts}
+            ontoggle={(e) => {
+              if (compact) outilsOuverts = e.currentTarget.open;
+            }}
+          >
+            <summary>Couches et légende</summary>
+            <PanneauCouches />
+            <Legende config={app.config} />
+          </details>
           <BarreOutils svg={svgPrincipal} />
-        </details>
+        </div>
         <Separateur cote="gauche" />
 
         <!-- Un clic dans le vide referme la fenêtre de détail (Échap au clavier). -->
@@ -504,6 +506,17 @@
     gap: 0 4px;
     min-height: 0;
   }
+  .colonne-outils {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+  }
+  .outils-principaux {
+    overflow: visible;
+  }
   details {
     min-width: 0;
     overflow: auto;
@@ -567,8 +580,9 @@
     .corps > :global(.separateur) {
       display: none;
     }
-    .outils {
+    .colonne-outils {
       grid-area: outils;
+      overflow: visible;
     }
     .situation {
       grid-area: situation;
