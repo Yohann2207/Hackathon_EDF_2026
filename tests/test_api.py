@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterator
+from contextlib import contextmanager
 
 import pytest
 
@@ -24,11 +25,67 @@ from tests.outils import MAINTENANT, date, periode
 EN_TETE_TRAVAUX = "reference;ouvrage;date_debut;date_fin;regime;libelle\n"
 
 
-@pytest.fixture
-def client(configuration: Configuration) -> Iterator[TestClient]:
-    """Client HTTP sur une application neuve (base de test vide, créée au démarrage)."""
+@contextmanager
+def client_connecte(
+    configuration: Configuration, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[TestClient]:
+    """Client HTTP authentifié sur une application neuve créée à partir de la configuration."""
+    monkeypatch.setenv("HTB_LOGIN_USERNAME", "user")
+    monkeypatch.setenv("HTB_LOGIN_PASSWORD", "1234")
+    monkeypatch.setenv("HTB_SESSION_SECRET", "secret-de-session-de-test-32-octets")
     with TestClient(creer_application(configuration)) as client:
+        connexion = client.post(
+            "/api/auth/login",
+            json={"username": "user", "mot_de_passe": "1234"},
+        )
+        assert connexion.status_code == 200
         yield client
+
+
+@pytest.fixture
+def client(configuration: Configuration, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """Client HTTP sur une application neuve (base de test vide, créée au démarrage)."""
+    with client_connecte(configuration, monkeypatch) as client:
+        yield client
+
+
+def test_authentification_protege_l_api(client: TestClient) -> None:
+    client.cookies.clear()
+    assert client.get("/api/auth/session").json() == {"authentifie": False}
+    assert client.get("/api/config").status_code == 401
+    assert client.get("/api/docs").status_code == 401
+    assert client.get("/api/sante").status_code == 200
+    prevol = client.options(
+        "/api/config",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert prevol.status_code == 200
+    assert prevol.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+    client.cookies.set("htb_session", "9999999999." + "0" * 64)
+    assert client.get("/api/auth/session").json() == {"authentifie": False}
+    assert client.get("/api/config").status_code == 401
+    client.cookies.clear()
+
+    mauvais_identifiants = client.post(
+        "/api/auth/login", json={"username": "user", "mot_de_passe": "incorrect"}
+    )
+    assert mauvais_identifiants.status_code == 401
+    assert client.get("/api/config").status_code == 401
+
+    connexion = client.post(
+        "/api/auth/login",
+        json={"username": "USER", "mot_de_passe": "1234"},
+    )
+    assert connexion.status_code == 200
+    assert "httponly" in connexion.headers["set-cookie"].lower()
+    assert client.get("/api/config").status_code == 200
+
+    assert client.post("/api/auth/logout").status_code == 200
+    assert client.get("/api/config").status_code == 401
 
 
 def importer_travaux(client: TestClient, *lignes: str, **entetes: str):
@@ -63,6 +120,7 @@ def test_visualisation_restitue_le_profil_et_le_motif_des_evenements(
     connexion: sqlite3.Connection,
     reference_edf: bool,
     categorie_historique: str,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     application = configuration.application
     couverture = {
@@ -93,7 +151,7 @@ def test_visualisation_restitue_le_profil_et_le_motif_des_evenements(
             ],
             importe_le=MAINTENANT,
         )
-    with TestClient(creer_application(configuration)) as client:
+    with client_connecte(configuration, monkeypatch) as client:
         reponse = client.get(
             "/api/visualisation", params={"debut": "2025-12-31T22:00", "fin": "2027-01-01T10:00"}
         )
@@ -156,6 +214,24 @@ def test_simulation(client: TestClient) -> None:
     etat = client.post("/api/simulation", json=corps).json()
     assert etat["simulation"] is True
     assert "TOPO-HT-P04" in {c["id"] for c in etat["contraintes"]}
+
+
+def test_simulation_avec_ouvrages_ajoutes(client: TestClient) -> None:
+    assert client.get("/api/reseau").json()["emplacements"] == []
+    corps = {
+        "instant": "2030-01-01T10:00",
+        "lignes_hors_service": ["L12"],
+        "lignes_ajoutees": [{"id": "N-L1", "poste_a": "P04", "poste_b": "P11"}],
+    }
+    reponse = client.post("/api/simulation", json=corps)
+    assert reponse.status_code == 200
+    assert "N-L1" in {e["ligne_id"] for e in reponse.json()["lignes"]}
+
+
+def test_simulation_qui_isole_une_source(client: TestClient) -> None:
+    reponse = client.post("/api/simulation", json={"lignes_hors_service": ["L12"]})
+    assert reponse.status_code == 422
+    assert "MARIN" in reponse.json()["detail"]
 
 
 def test_simulation_incoherente(client: TestClient) -> None:

@@ -46,6 +46,42 @@ def lire_contour(chemin: Path) -> Contour:
 
 
 @dataclass(frozen=True)
+class Lieu:
+    """Point nommé (commune) en longitude/latitude, avec son code et sa population si connus."""
+
+    nom: str
+    position: Point
+    code: str | None = None
+    population: int | None = None
+
+
+def lire_lieux(chemin: Path) -> list[Lieu]:
+    """Charge une FeatureCollection GeoJSON de points nommés (propriétés nom, code, population)."""
+    try:
+        objet = json.loads(chemin.read_text(encoding="utf-8"))
+        lieux: list[Lieu] = []
+        for element in objet["features"]:
+            if element["geometry"]["type"] != "Point":
+                raise ValueError("seuls les points sont acceptés")
+            longitude, latitude = element["geometry"]["coordinates"][:2]
+            if not (-180 <= longitude <= 180 and -90 <= latitude <= 90):
+                raise ValueError("coordonnées WGS84 invalides")
+            proprietes = element["properties"]
+            code, population = proprietes.get("code"), proprietes.get("population")
+            lieux.append(
+                Lieu(
+                    nom=str(proprietes["nom"]),
+                    position=(float(longitude), float(latitude)),
+                    code=str(code) if code is not None else None,
+                    population=int(population) if population is not None else None,
+                )
+            )
+        return lieux
+    except (OSError, KeyError, TypeError, ValueError) as erreur:
+        raise ErreurImport(f"Lieux GeoJSON invalides ({chemin.name}) : {erreur}") from erreur
+
+
+@dataclass(frozen=True)
 class Projection:
     """Projection équirectangulaire locale, avec y croissant vers le sud."""
 

@@ -3,7 +3,8 @@
   annotation, transit, contraintes, risque N-1, bilan de secours, transformateurs.
 -->
 <script lang="ts">
-  import { app, basculerLigneSimulee, changerMode } from '../lib/etat.svelte';
+  import { lireTexteVocalement, preferences } from '../lib/accessibilite.svelte';
+  import { app, basculerLigneSimulee, changerMode, scenarioCourant } from '../lib/etat.svelte';
   import { formaterPeriode } from '../lib/temps';
   import type { Contrainte } from '../lib/types';
   import ListeContraintes from './ListeContraintes.svelte';
@@ -18,6 +19,7 @@
 
   const selection = $derived(app.selection);
   const config = $derived(app.config);
+  let elementPopup: HTMLDivElement | undefined = $state();
   const ligne = $derived(
     selection?.type === 'ligne' ? app.reseau?.lignes.find((l) => l.id === selection.id) : undefined,
   );
@@ -74,6 +76,34 @@
     };
   });
 
+  function texteDetails(noeud: Node): string {
+    if (noeud instanceof HTMLButtonElement) return '';
+    if (noeud.nodeType === Node.TEXT_NODE) return noeud.textContent ?? '';
+    return Array.from(noeud.childNodes).map(texteDetails).filter(Boolean).join(' ');
+  }
+
+  $effect(() => {
+    const id = selection?.id;
+    if (!id || !preferences.voixActive) return;
+    void [
+      ligne?.nom,
+      poste?.nom,
+      etatLigne?.etat,
+      etatLigne?.annotation,
+      transit?.valeur_mw,
+      risque?.deficit_total_mw,
+      contraintes.length,
+      bilan?.statut,
+      transformateurs.length,
+    ];
+
+    const frame = window.requestAnimationFrame(() => {
+      if (!elementPopup || app.selection?.id !== id) return;
+      lireTexteVocalement(texteDetails(elementPopup), 5000);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  });
+
   function nomPoste(id: string): string {
     return app.reseau?.postes.find((p) => p.id === id)?.nom ?? id;
   }
@@ -92,6 +122,7 @@
 
 {#if selection && config && (ligne || poste)}
   <div
+    bind:this={elementPopup}
     class="popup panneau"
     style:left="{position.gauche}px"
     style:top="{position.haut}px"
@@ -145,8 +176,8 @@
       {#if etatLigne}
         <div class="actions">
           <button onclick={() => simuler(ligne.id)}>
-            {app.simulation.horsService.includes(ligne.id) ||
-            app.simulation.enService.includes(ligne.id)
+            {scenarioCourant().horsService.includes(ligne.id) ||
+            scenarioCourant().enService.includes(ligne.id)
               ? 'Annuler la simulation'
               : etatLigne.en_service === false
                 ? 'Simuler sa remise en service'

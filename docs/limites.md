@@ -18,6 +18,14 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
 - **Simulation au niveau des lignes uniquement.** On ne consigne ni disjoncteur ni jeu de
   barres : le sous-schéma d'un poste est généré (barres, départs, transformateurs) et non issu
   de données réelles.
+- **Ouvrages ajoutés simplifiés.** Une ligne ajoutée est un tracé droit, sans longueur ni
+  capacité ; un poste ajouté n'a ni consommation ni transformateur. Ils servent à tester la
+  topologie (N-1, sources isolées), pas un dimensionnement. Les emplacements sont les centres
+  des 360 communes de Corse (open data INSEE / IGN), pas des terrains réellement disponibles ;
+  le réseau de démonstration, fictif, n'en a pas.
+- **Règle « source isolée » minimale.** Une source est refusée isolée si elle n'est plus reliée
+  à aucun autre poste ; une source reliée par une seule ligne reste acceptée (elle apparaît
+  alors dans l'analyse N-1).
 - **Secours** : comparaison simple de la consommation de la semaine à une capacité de reprise
   saisonnière, sans tenir compte de l'heure (pointe), du découpage de la charge ni des manœuvres
   HTA.

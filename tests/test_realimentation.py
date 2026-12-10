@@ -9,7 +9,6 @@ pytest.importorskip("httpx")
 from fastapi.testclient import TestClient
 
 from backend.app.db import depot
-from backend.app.main import creer_application
 from backend.app.models.config import ConfigReseau, Configuration
 from backend.app.models.domaine import ConsommationPoste, Transit
 from backend.app.services.chemins_realimentation import (
@@ -20,6 +19,7 @@ from backend.app.services.chemins_realimentation import (
 from backend.app.services.realimentation import proposer_realimentation
 from backend.app.services.simulation import ErreurSimulation
 from tests.outils import MAINTENANT, date
+from tests.test_api import client_connecte
 
 # --- Graphe pur ---------------------------------------------------------------------------
 
@@ -185,8 +185,8 @@ def test_sans_source_la_recherche_est_refusee(connexion, configuration) -> None:
 
 
 @pytest.fixture
-def client(configuration: Configuration):
-    with TestClient(creer_application(configuration)) as client:
+def client(configuration: Configuration, monkeypatch: pytest.MonkeyPatch):
+    with client_connecte(configuration, monkeypatch) as client:
         yield client
 
 

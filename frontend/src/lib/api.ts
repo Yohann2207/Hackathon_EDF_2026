@@ -8,7 +8,9 @@ import type {
   DiffReseau,
   DonneesVisualisation,
   EtatReseau,
+  LigneAjoutee,
   PeriodeEtat,
+  PosteAjoute,
   RapportImport,
   Realimentation,
   Reseau,
@@ -68,6 +70,12 @@ export interface RequeteSimulation {
   instant: string;
   lignes_hors_service: string[];
   lignes_en_service: string[];
+  postes_ajoutes: PosteAjoute[];
+  lignes_ajoutees: LigneAjoutee[];
+}
+
+export interface EtatAuthentification {
+  authentifie: boolean;
 }
 
 export interface RequeteRealimentation extends RequeteSimulation {
@@ -75,6 +83,15 @@ export interface RequeteRealimentation extends RequeteSimulation {
 }
 
 export const api = {
+  session: () => obtenir<EtatAuthentification>('/auth/session'),
+  connecter: (username: string, motDePasse: string) =>
+    fetch(url('/auth/login'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, mot_de_passe: motDePasse }),
+    }).then((r) => lire<EtatAuthentification>(r)),
+  deconnecter: () =>
+    fetch(url('/auth/logout'), { method: 'POST' }).then((r) => lire<EtatAuthentification>(r)),
   config: () => obtenir<ConfigPublique>('/config'),
   reseau: () => obtenir<Reseau>('/reseau'),
   etat: (t: string, signal?: AbortSignal) => obtenir<EtatReseau>('/etat', { t }, signal),

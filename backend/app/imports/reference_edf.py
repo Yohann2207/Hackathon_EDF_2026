@@ -29,11 +29,12 @@ from __future__ import annotations
 
 import math
 import statistics
+import unicodedata
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from backend.app.imports.cartographie import Point, Projection, lire_contour
+from backend.app.imports.cartographie import Lieu, Point, Projection, lire_contour, lire_lieux
 from backend.app.imports.conversion import detecter_chevauchements
 from backend.app.imports.lecteurs import ErreurImport
 from backend.app.imports.xlsx import Classeur, Valeur, date_excel
@@ -531,8 +532,12 @@ def lire_reference(
 
 def projeter(
     postes: Sequence[PosteReference], parametres: ConfigReferenceEdf
-) -> tuple[dict[str, Point], FondCarte | None]:
-    """Projette ensemble les postes renseignés et le contour, dans un seul repère."""
+) -> tuple[dict[str, Point], FondCarte | None, list[tuple[Lieu, Point]]]:
+    """Projette ensemble les postes renseignés, le contour et les emplacements candidats.
+
+    Le cadrage ne dépend que des postes et du contour ; les emplacements sont projetés
+    dans le même repère.
+    """
     gps = {
         p.nom: (p.longitude, p.latitude)
         for p in postes
@@ -545,11 +550,14 @@ def projeter(
             point for polygone in contour.polygones for anneau in polygone for point in anneau
         )
     if not points:
-        return {}, None
+        return {}, None, []
     projection = Projection.cadrer(points, parametres.hauteur_schema, MARGE_SCHEMA)
     positions = {nom: projection.projeter(*point) for nom, point in gps.items()}
+    chemin_lieux = parametres.emplacements_geographiques
+    lieux = lire_lieux(chemin_lieux) if chemin_lieux else []
+    emplacements = [(lieu, projection.projeter(*lieu.position)) for lieu in lieux]
     if contour is None:
-        return positions, None
+        return positions, None, emplacements
     fond = FondCarte(
         attribution=contour.attribution,
         source=contour.source,
@@ -558,7 +566,7 @@ def projeter(
             for polygone in contour.polygones
         ],
     )
-    return positions, fond
+    return positions, fond, emplacements
 
 
 def deviner_sources(donnees: DonneesReference) -> list[str]:
@@ -584,7 +592,7 @@ def construire_reseau(
     Les catalogues (types de postes, niveaux de tension) sont repris de ``modele``.
     Les postes sans position GPS restent présents dans la topologie.
     """
-    positions, fond = projeter(donnees.postes, parametres)
+    positions, fond, lieux = projeter(donnees.postes, parametres)
     milieu_x = statistics.median(x for x, _ in positions.values()) if positions else 0.0
     consommateurs = {c.poste_id for c in donnees.consommations}
     par_nom = {poste.nom: poste for poste in donnees.postes}
@@ -641,4 +649,33 @@ def construire_reseau(
         "postes": postes,
         "lignes": lignes,
         "transformateurs": [],
+        "emplacements": _emplacements(lieux, {poste.nom for poste in donnees.postes}),
     }
+
+
+def _cle_nom(nom: str) -> str:
+    """Nom comparable : sans accents, casse, espaces, tirets ni apostrophes."""
+    sans_accents = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode()
+    return "".join(c for c in sans_accents.casefold() if c.isalnum())
+
+
+def _emplacements(
+    lieux: Sequence[tuple[Lieu, Point]], noms_postes: Collection[str]
+) -> list[dict[str, object]]:
+    """Emplacements de simulation (identifiant = code INSEE si connu), hors lieux homonymes
+    d'un poste existant : il y a déjà un poste dans cette commune."""
+    deja_postes = {_cle_nom(nom) for nom in noms_postes}
+    emplacements: list[dict[str, object]] = []
+    for rang, (lieu, (x, y)) in enumerate(lieux, start=1):
+        if _cle_nom(lieu.nom) in deja_postes:
+            continue
+        emplacement: dict[str, object] = {
+            "id": f"C{lieu.code}" if lieu.code else f"E{rang:03d}",
+            "nom": lieu.nom,
+            "x": x,
+            "y": y,
+        }
+        if lieu.population is not None:
+            emplacement["population"] = lieu.population
+        emplacements.append(emplacement)
+    return emplacements

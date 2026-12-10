@@ -5,8 +5,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import BarreOutils from './components/BarreOutils.svelte';
+  import Connexion from './components/Connexion.svelte';
   import EnTete from './components/EnTete.svelte';
   import FriseTemporelle from './components/FriseTemporelle.svelte';
+  import OutilsCarte from './components/OutilsCarte.svelte';
   import Legende from './components/Legende.svelte';
   import PanneauAlertes from './components/PanneauAlertes.svelte';
   import PanneauComparaison from './components/PanneauComparaison.svelte';
@@ -18,30 +20,66 @@
   import SchemaPoste from './components/SchemaPoste.svelte';
   import TableauDeBord from './components/TableauDeBord.svelte';
   import {
+    ajouterPosteSurEmplacement,
     app,
     basculerLigneSimulee,
+    choisirExtremite,
     initialiser,
     planifierRafraichissement,
+    retirerPosteSimule,
+    scenarioCourant,
     type Selection,
   } from './lib/etat.svelte';
+  import { emplacementsLibres, rechercherEmplacements } from './lib/scenario';
+  import { chargerPreferences, lireElementAuClic } from './lib/accessibilite.svelte';
+  import { api, messageErreur } from './lib/api';
   import { formaterDateHeure } from './lib/temps';
 
   let svgPrincipal = $state<SVGSVGElement | undefined>();
+  let sessionVerifiee = $state(false);
+  let authentifie = $state(false);
+  let erreurSession = $state<string | null>(null);
 
   onMount(() => {
-    void initialiser();
+    chargerPreferences();
+    void verifierSession();
   });
+
+  async function verifierSession() {
+    try {
+      const session = await api.session();
+      authentifie = session.authentifie;
+      if (authentifie) await initialiser();
+      erreurSession = null;
+    } catch (erreur) {
+      erreurSession = messageErreur(erreur);
+    } finally {
+      sessionVerifiee = true;
+    }
+  }
+
+  async function connecter(username: string, motDePasse: string) {
+    await api.connecter(username, motDePasse);
+    authentifie = true;
+    await initialiser();
+  }
+
+  async function deconnecter() {
+    try {
+      await api.deconnecter();
+      authentifie = false;
+      app.config = null;
+      app.reseau = null;
+      app.reseauBase = null;
+    } catch (erreur) {
+      app.erreur = messageErreur(erreur);
+    }
+  }
 
   // Toute modification de l'instant, du mode, du second instant ou du scénario de
   // simulation relance le calcul de la situation (requêtes regroupées et annulables).
   $effect(() => {
-    void [
-      app.instant,
-      app.mode,
-      app.comparaison.instant2,
-      app.simulation.horsService.length,
-      app.simulation.enService.length,
-    ];
+    void [app.instant, app.mode, app.comparaison.instant2, app.simulation.historique];
     planifierRafraichissement();
   });
 
@@ -61,22 +99,72 @@
       : lignesModifiees;
   });
 
+  const enSimulation = $derived(app.mode === 'simulation');
+  /** Identifiants des postes et lignes ajoutés par la simulation. */
+  const ajouts = $derived.by(() => {
+    const scenario = scenarioCourant();
+    return new Set([
+      ...scenario.postesAjoutes.map((p) => p.id),
+      ...scenario.lignesAjoutees.map((l) => l.id),
+    ]);
+  });
+  const emplacementsProposes = $derived(
+    enSimulation && app.simulation.outil === 'poste' && app.reseauBase
+      ? rechercherEmplacements(
+          emplacementsLibres(app.reseauBase, scenarioCourant()),
+          app.simulation.recherche,
+        )
+      : [],
+  );
+
+  /**
+   * Un clic sur le schéma : son effet dépend de l'outil de simulation actif. Un clic sur un
+   * poste qui n'a pas de sens pour l'outil (couper un poste réel, ajouter un poste) ouvre
+   * ses détails, comme en mode sélection.
+   */
   function surSelection(cible: Selection) {
-    if (app.mode === 'simulation' && cible.type === 'ligne') {
+    const outil = enSimulation ? app.simulation.outil : 'selection';
+    if (outil === 'couper' && cible.type === 'ligne') {
       basculerLigneSimulee(cible.id);
-      return;
+    } else if (outil === 'couper' && ajouts.has(cible.id)) {
+      retirerPosteSimule(cible.id);
+    } else if (outil === 'ligne' && cible.type === 'poste') {
+      choisirExtremite(cible.id);
+    } else if (outil === 'selection' || cible.type === 'poste') {
+      app.selection = cible;
     }
-    app.selection = cible;
+  }
+
+  function lireElementClique(evenement: MouseEvent): void {
+    const element = evenement.target;
+    if (!(element instanceof Element)) return;
+    lireElementAuClic(element);
   }
 </script>
 
-{#if !app.config || !app.reseau}
+<svelte:document onclick={lireElementClique} />
+
+{#if !sessionVerifiee}
+  <main class="accueil">
+    <p>{erreurSession ?? 'Vérification de la session…'}</p>
+    {#if erreurSession}
+      <button
+        onclick={() => {
+          sessionVerifiee = false;
+          void verifierSession();
+        }}>Réessayer</button
+      >
+    {/if}
+  </main>
+{:else if !authentifie}
+  <Connexion onConnect={connecter} />
+{:else if !app.config || !app.reseau}
   <main class="accueil">
     <p>{app.erreur ?? 'Chargement du réseau…'}</p>
   </main>
 {:else}
   <div class="page" class:mode-visualisation={app.mode === 'visualisation'}>
-    <EnTete />
+    <EnTete onDeconnexion={deconnecter} />
     {#if app.mode === 'visualisation'}
       <TableauDeBord config={app.config} reseau={app.reseau} instantInitial={app.instant} />
     {:else}
@@ -127,8 +215,16 @@
               lignesEnEvidence={lignesEvidence}
               selection={app.selection}
               onselection={surSelection}
+              outil={enSimulation ? app.simulation.outil : 'selection'}
+              ajouts={enSimulation ? ajouts : undefined}
+              emplacements={emplacementsProposes}
+              posteEnAttente={enSimulation ? app.simulation.posteEnAttente : null}
+              onemplacement={ajouterPosteSurEmplacement}
               bind:svg={svgPrincipal}
             />
+          {/if}
+          {#if enSimulation}
+            <OutilsCarte />
           {/if}
           {#if app.etat?.simulation}
             <div class="bandeau-simulation">Situation simulée — rien n'est enregistré</div>
@@ -205,7 +301,7 @@
   }
   .bandeau-simulation {
     position: absolute;
-    top: 8px;
+    bottom: 8px;
     left: 50%;
     transform: translateX(-50%);
     background: var(--comparaison);

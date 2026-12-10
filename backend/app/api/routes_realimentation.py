@@ -39,4 +39,6 @@ def realimentation(
         requete.poste_id,
         hors_service=requete.lignes_hors_service,
         en_service=requete.lignes_en_service,
+        postes_ajoutes=requete.postes_ajoutes,
+        lignes_ajoutees=requete.lignes_ajoutees,
     )

@@ -8,10 +8,10 @@ cause. Après une modification, relancez l'API (avec `--reload`, c'est automatiq
 | Fichier | Contenu |
 |---|---|
 | `application.yaml` | base de données, fuseau horaire, horloge figée, CORS, limites d'import, exports |
-| `reseau.yaml` | topologie : types de postes, niveaux de tension, postes, lignes, transformateurs |
+| `reseau.yaml` | topologie : types de postes, niveaux de tension, postes, lignes, transformateurs, emplacements de simulation |
 | `etats.yaml` | états possibles d'une ligne et leur style (couleur, motif de tirets) |
 | `couches.yaml` | couches du schéma, ordre et visibilité initiale |
-| `contraintes.yaml` | gravités, types, règles topologiques, textes importés, secours, règles métier |
+| `contraintes.yaml` | gravités, types, règles topologiques, textes importés, secours, règles de simulation, règles métier |
 | `imports.yaml` | formats des fichiers importés (un adaptateur par format), classeur EDF |
 
 ## Variables d'environnement
@@ -20,7 +20,17 @@ cause. Après une modification, relancez l'API (avec `--reload`, c'est automatiq
 |---|---|
 | `HTB_CONFIG_DIR` | dossier de configuration à utiliser à la place de `config/` |
 | `HTB_CHEMIN_BASE` | chemin du fichier SQLite (prioritaire sur `application.yaml`) |
+| `HTB_LOGIN_USERNAME` | nom d'utilisateur du compte de démonstration (`user` par défaut avec Docker Compose) |
+| `HTB_LOGIN_PASSWORD` | mot de passe du compte de démonstration (`1234` par défaut avec Docker Compose) |
+| `HTB_SESSION_SECRET` | secret de signature des sessions, au moins 32 octets (valeur factice par défaut avec Docker Compose) |
 | `HTB_JETON_IMPORT` | si définie, les imports via l'API exigent l'en-tête `X-Jeton-Import` |
+
+La démonstration utilise un seul compte, sans rôles ni création de compte. Le stockage des
+identifiants peut être étendu à plusieurs utilisateurs si nécessaire. `user` / `1234` et le secret
+par défaut de Docker Compose sont factices, à remplacer hors démonstration. Configurez les
+variables d'authentification avant le démarrage. Générez un secret avec
+`python -c 'import secrets; print(secrets.token_urlsafe(32))'` et conservez la même valeur lors
+des redémarrages pour garder les sessions actives.
 
 ## Recettes
 
@@ -74,6 +84,19 @@ resynchronisée au démarrage. Les coordonnées `x`, `y` sont celles du schéma 
 fichier GeoJSON est une `Feature` de type `Polygon` ou `MultiPolygon` en WGS84. Ses propriétés
 `attribution` et `source` alimentent le crédit de la carte. Relancer l’import du classeur
 projette le nouveau contour avec les postes et enregistre le résultat sous `reseau.fond_carte`.
+
+**Proposer des emplacements de nouveaux postes** (`reseau.yaml`, liste `emplacements`) :
+`{ id: E09, nom: MON VILLAGE, x: 500, y: 700, population: 300 }`. En simulation, l'outil
+« ajouter un poste » les affiche en transparence, avec une barre de recherche par nom ; un clic
+y crée un poste virtuel. Pour le classeur EDF, ce sont les **360 communes de Corse**
+(open data INSEE / IGN, `config/geographie/villages_corse.geojson`), téléchargées par
+`python scripts/telecharger_communes.py` depuis l'API Géo (geo.api.gouv.fr) et citées par
+`imports.yaml › reference_edf.emplacements_geographiques`. L'import du classeur les projette
+comme les postes (identifiant `C` + code INSEE ; une commune homonyme d'un poste est ignorée).
+
+**Règle « ne pas isoler une source »** (`contraintes.yaml`, section `simulation`) :
+`interdire_isolement_source: false` la désactive ; `message_source_isolee` est le texte du
+refus (`{id}`, `{nom}`). Une source est un poste dont le type a `est_source: true`.
 
 **Désactiver une analyse** (`contraintes.yaml`) : `actif: false` sous `poste_en_antenne`,
 `poste_hors_tension`, `contraintes_textuelles` ou `secours`.

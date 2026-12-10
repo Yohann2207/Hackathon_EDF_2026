@@ -106,6 +106,17 @@ def postes_alimentes(
     return postes_atteignables(construire_adjacence(postes, aretes), sources)
 
 
+def sources_isolees(
+    postes: Collection[str], aretes: Iterable[Arete], sources: Iterable[str]
+) -> set[str]:
+    """Sources qui ne sont plus reliées à aucun autre poste par des lignes en service.
+
+    Parcours en largeur depuis chaque source : elle est isolée si elle n'atteint qu'elle-même.
+    """
+    adjacence = construire_adjacence(postes, aretes)
+    return {source for source in sources if postes_atteignables(adjacence, [source]) == {source}}
+
+
 def _graphe_augmente(
     postes: Collection[str], aretes: Iterable[Arete], sources: Iterable[str]
 ) -> tuple[list[str], list[Arete]]:

@@ -11,9 +11,9 @@ jamais dans config/ ni dans data/.
    métier de contraintes.yaml, propres au réseau fictif, sont retirées) ;
 3. création de la base <sortie>/htb.sqlite et import de toutes les données.
 
-Les postes sources (production, interconnexion) ne figurent pas dans le classeur.
-Les fournir avec --sources pour activer l'analyse N-1. L'option --sources auto
-utilise les postes absents de la matrice des consommations comme hypothèse.
+Les postes sources (production, interconnexion) ne sont pas marqués dans le classeur :
+ce sont les postes absents de la matrice des consommations (règle confirmée par EDF,
+option --sources auto, par défaut). --sources permet aussi de les lister à la main.
 
 Usage (depuis la racine du dépôt) :
     python scripts/importer_reference_edf.py reseau_et_contraintes_reference.xlsx
@@ -160,8 +160,9 @@ def main(arguments: list[str] | None = None) -> int:
     analyseur.add_argument("--sortie", type=Path, default=DOSSIER_SORTIE_DEFAUT)
     analyseur.add_argument(
         "--sources",
-        default="aucune",
-        help="postes sources séparés par des virgules, « auto » (hypothèse) ou « aucune » (défaut)",
+        default="auto",
+        help="postes sources séparés par des virgules, « auto » (défaut : postes sans "
+        "consommation) ou « aucune »",
     )
     analyseur.add_argument(
         "--renommer",

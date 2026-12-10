@@ -29,6 +29,8 @@ from backend.app.models.domaine import (
     EtapeChemin,
     EtatLigne,
     EtatReseau,
+    LigneAjoutee,
+    PosteAjoute,
     PropositionRealimentation,
     Realimentation,
 )
@@ -37,7 +39,13 @@ from backend.app.services.chemins_realimentation import Chemin, Liaison, chemins
 from backend.app.services.contraintes import TextesParLigne
 from backend.app.services.etat import composer_etat_reseau, etats_lus_en_base, source_observee
 from backend.app.services.secours import ContexteSecours, contexte_secours
-from backend.app.services.simulation import ErreurSimulation, appliquer_scenario
+from backend.app.services.simulation import (
+    ANNOTATION_AJOUT,
+    ErreurSimulation,
+    _etat_simule,
+    appliquer_scenario,
+    etendre_reseau,
+)
 from backend.app.services.topologie import Arete, postes_alimentes
 
 
@@ -79,6 +87,8 @@ def proposer_realimentation(
     *,
     hors_service: Collection[str] = (),
     en_service: Collection[str] = (),
+    postes_ajoutes: Sequence[PosteAjoute] = (),
+    lignes_ajoutees: Sequence[LigneAjoutee] = (),
 ) -> Realimentation:
     """Chemins pour réalimenter ``poste_id`` à l'instant, après application du scénario.
 
@@ -86,7 +96,9 @@ def proposer_realimentation(
         ErreurSimulation: poste ou ligne inconnus, scénario incohérent, instant non couvert
             ou sources d'énergie non renseignées.
     """
-    reseau = configuration.reseau
+    # Les ouvrages ajoutés par la simulation font partie du réseau étudié.
+    reseau = etendre_reseau(configuration.reseau, postes_ajoutes, lignes_ajoutees)
+    configuration = configuration.model_copy(update={"reseau": reseau})
     if poste_id not in reseau.postes_par_id:
         raise ErreurSimulation(f"Poste inconnu : {poste_id}.")
     if not reseau.ids_sources:
@@ -95,10 +107,16 @@ def proposer_realimentation(
         raise ErreurSimulation("Aucune donnée d'état à cet instant.")
 
     reels = etats_lus_en_base(connexion, configuration, instant, maintenant)
+    ajoutees = [
+        _etat_simule(
+            ligne.id, configuration.etats.etat_par_defaut, configuration.etats, ANNOTATION_AJOUT
+        )
+        for ligne in lignes_ajoutees
+    ]
     etats = appliquer_scenario(
-        reels, configuration, hors_service=hors_service, en_service=en_service
+        [*reels, *ajoutees], configuration, hors_service=hors_service, en_service=en_service
     )
-    simulation = bool(hors_service or en_service)
+    simulation = bool(hors_service or en_service or postes_ajoutes or lignes_ajoutees)
     liaisons = _liaisons(etats, configuration)
     alimentes = _postes_alimentes(liaisons, configuration)
     if poste_id in alimentes:

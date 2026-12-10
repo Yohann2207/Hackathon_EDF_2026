@@ -6,7 +6,20 @@
  * (déplacement rapide sur la frise), pour n'afficher que la dernière réponse.
  */
 
-import { api, messageErreur } from './api';
+import { api, ErreurApi, messageErreur } from './api';
+import { annuler, enregistrer, nouvelHistorique, retablir, type Historique } from './historique';
+import {
+  ajouterLigne,
+  ajouterPoste,
+  basculerLigne,
+  etendreReseau,
+  refusIsolement,
+  requeteSimulation,
+  retirerPoste,
+  scenarioVide,
+  type OutilCarte,
+  type Scenario,
+} from './scenario';
 import { decaler, heurePleine } from './temps';
 import type {
   ConfigPublique,
@@ -36,6 +49,9 @@ const FENETRE_EVENEMENTS_JOURS = 180;
 
 export const app = $state({
   config: null as ConfigPublique | null,
+  /** Réseau réel, tel que décrit par la configuration. */
+  reseauBase: null as Reseau | null,
+  /** Réseau dessiné : le réseau réel, complété en simulation par les ouvrages ajoutés. */
   reseau: null as Reseau | null,
   /** Instant observé (« AAAA-MM-JJTHH:MM »). */
   instant: '',
@@ -54,8 +70,17 @@ export const app = $state({
     etat2: null as EtatReseau | null,
   },
   simulation: {
-    horsService: [] as string[],
-    enService: [] as string[],
+    /** Scénario courant (historique.present), avec annuler / rétablir. */
+    historique: nouvelHistorique(scenarioVide()) as Historique<Scenario>,
+    /** Dernier historique accepté par le serveur (restauré si une action est refusée). */
+    accepte: nouvelHistorique(scenarioVide()) as Historique<Scenario>,
+    outil: 'couper' as OutilCarte,
+    /** Mode « ajouter une ligne » : premier poste choisi. */
+    posteEnAttente: null as string | null,
+    /** Outil « ajouter un poste » : nom de commune saisi dans la barre de recherche. */
+    recherche: '',
+    /** Dernier refus (règle d'exploitation ou erreur du serveur). */
+    message: null as string | null,
   },
   /** Recherche d'un chemin de réalimentation (valable pour la situation affichée). */
   realimentation: {
@@ -88,6 +113,7 @@ export async function initialiser(): Promise<void> {
   try {
     const [config, reseau] = await Promise.all([api.config(), api.reseau()]);
     app.config = config;
+    app.reseauBase = reseau;
     app.reseau = reseau;
     app.couches = Object.fromEntries(config.couches.map((c) => [c.id, c.visible_par_defaut]));
     const maintenant = heurePleine(config.maintenant);
@@ -128,18 +154,16 @@ async function rafraichir(): Promise<void> {
     app.transits = null;
   }
   app.chargement = true;
+  const historique = app.simulation.historique;
+  const simulation = app.mode === 'simulation' && dateCouverte(t, app.config);
   try {
-    app.etat =
-      app.mode === 'simulation' && dateCouverte(t, app.config)
-        ? await api.simulation(
-            {
-              instant: t,
-              lignes_hors_service: [...app.simulation.horsService],
-              lignes_en_service: [...app.simulation.enService],
-            },
-            signal,
-          )
-        : await api.etat(t, signal);
+    if (simulation) {
+      const corps = requeteSimulation($state.snapshot(historique.present), t);
+      app.etat = await api.simulation(corps, signal);
+      app.simulation.accepte = historique;
+    } else {
+      app.etat = await api.etat(t, signal);
+    }
     app.transits = app.couches.transits ? await api.transits(t, signal) : null;
     if (app.mode === 'comparaison' && app.comparaison.instant2) {
       const t2 = app.comparaison.instant2;
@@ -150,7 +174,12 @@ async function rafraichir(): Promise<void> {
     await chargerEvenementsSiBesoin(t);
     app.erreur = null;
   } catch (erreur) {
-    if (!signal.aborted) app.erreur = messageErreur(erreur);
+    if (signal.aborted) return;
+    if (simulation && erreur instanceof ErreurApi && erreur.statut === 422) {
+      refuserScenario(erreur.message);
+    } else {
+      app.erreur = messageErreur(erreur);
+    }
   } finally {
     if (!signal.aborted) app.chargement = false;
   }
@@ -182,35 +211,129 @@ export function revenirAMaintenant(): void {
   if (app.config) app.instant = heurePleine(app.config.maintenant);
 }
 
-/**
- * Simulation : bascule une ligne. Une ligne en service est mise hors service ; une ligne
- * réellement hors service est remise en service ; une ligne déjà simulée retrouve son état réel.
- */
-export function basculerLigneSimulee(ligneId: string): void {
-  const { horsService, enService } = app.simulation;
-  for (const liste of [horsService, enService]) {
-    const position = liste.indexOf(ligneId);
-    if (position >= 0) {
-      liste.splice(position, 1);
-      return;
-    }
-  }
-  const etat = app.etat?.lignes.find((l) => l.ligne_id === ligneId);
-  if (etat && app.etat?.instant.slice(0, 16) === app.instant) {
-    (etat.en_service ? horsService : enService).push(ligneId);
-  }
+// --- Simulation interactive -------------------------------------------------------------------
+
+/** Scénario de simulation en cours. */
+export function scenarioCourant(): Scenario {
+  return app.simulation.historique.present;
 }
 
-/** Vide le scénario de simulation. */
+/** Remplace l'historique du scénario et met à jour le réseau dessiné. */
+function definirHistorique(historique: Historique<Scenario>): void {
+  app.simulation.historique = historique;
+  app.reseau = reseauAffiche();
+}
+
+function reseauAffiche(): Reseau | null {
+  if (!app.reseauBase || app.mode !== 'simulation') return app.reseauBase;
+  return etendreReseau(app.reseauBase, scenarioCourant());
+}
+
+/** Applique une transition si elle respecte les règles (pré-contrôle local). */
+function transition(suivant: Historique<Scenario>): boolean {
+  if (!app.reseauBase || !app.config) return false;
+  const refus = refusIsolement(
+    app.reseauBase,
+    app.config,
+    app.etat,
+    scenarioCourant(),
+    suivant.present,
+  );
+  app.simulation.message = refus;
+  if (refus) return false;
+  definirHistorique(suivant);
+  return true;
+}
+
+/** Nouvelle action de simulation (annulable). */
+function agir(suivant: Scenario): boolean {
+  return transition(enregistrer(app.simulation.historique, suivant));
+}
+
+/** Le serveur a refusé le scénario : retour au dernier scénario accepté. */
+function refuserScenario(message: string): void {
+  const accepte = app.simulation.accepte;
+  const identique =
+    JSON.stringify($state.snapshot(accepte.present)) ===
+    JSON.stringify($state.snapshot(scenarioCourant()));
+  // Un scénario déjà accepté peut devenir invalide à un autre instant : on repart de zéro.
+  definirHistorique(identique ? nouvelHistorique(scenarioVide()) : accepte);
+  app.simulation.accepte = app.simulation.historique;
+  app.simulation.message = message;
+}
+
+export function annulerSimulation(): void {
+  transition(annuler(app.simulation.historique));
+}
+
+export function retablirSimulation(): void {
+  transition(retablir(app.simulation.historique));
+}
+
+/** Vide le scénario (action elle-même annulable). */
 export function reinitialiserSimulation(): void {
-  app.simulation.horsService.splice(0);
-  app.simulation.enService.splice(0);
+  agir(scenarioVide());
+}
+
+export function choisirOutil(outil: OutilCarte): void {
+  app.simulation.outil = outil;
+  app.simulation.posteEnAttente = null;
+  app.simulation.recherche = '';
+  app.selection = null;
+}
+
+export function effacerMessageSimulation(): void {
+  app.simulation.message = null;
+}
+
+/**
+ * Coupe une ligne en service, remet en service une ligne réellement hors service, rend son
+ * état réel à une ligne déjà simulée, ou retire une ligne ajoutée.
+ */
+export function basculerLigneSimulee(ligneId: string): void {
+  if (!app.etat || app.etat.instant.slice(0, 16) !== app.instant) {
+    app.simulation.message = 'Situation en cours de calcul : réessayez dans un instant.';
+    return;
+  }
+  const etat = app.etat.lignes.find((l) => l.ligne_id === ligneId);
+  if (!etat) {
+    app.simulation.message =
+      'Aucun état connu à cette date : choisissez une date couverte par les données.';
+    return;
+  }
+  agir(basculerLigne(scenarioCourant(), ligneId, etat.en_service));
+}
+
+/** Retire un ouvrage ajouté (poste et ses lignes). */
+export function retirerPosteSimule(posteId: string): void {
+  agir(retirerPoste(scenarioCourant(), posteId));
+}
+
+/** Mode « ajouter une ligne » : premier clic = départ, second clic = arrivée. */
+export function choisirExtremite(posteId: string): void {
+  const depart = app.simulation.posteEnAttente;
+  if (!depart || !app.config) {
+    app.simulation.posteEnAttente = posteId;
+    return;
+  }
+  app.simulation.posteEnAttente = null;
+  if (depart !== posteId) agir(ajouterLigne(scenarioCourant(), depart, posteId, app.config));
+}
+
+/** Mode « ajouter un poste » : crée un poste sur l'emplacement cliqué. */
+export function ajouterPosteSurEmplacement(emplacementId: string): void {
+  const emplacement = app.reseauBase?.emplacements.find((e) => e.id === emplacementId);
+  if (emplacement && app.config && agir(ajouterPoste(scenarioCourant(), emplacement, app.config))) {
+    app.simulation.recherche = '';
+  }
 }
 
 /** Change de mode (la fenêtre de détail ouverte est refermée). */
 export function changerMode(mode: Mode): void {
   app.mode = mode;
   app.selection = null;
+  app.simulation.posteEnAttente = null;
+  app.reseau = reseauAffiche();
 }
 
 /** Oublie le chemin de réalimentation affiché. */
@@ -237,13 +360,10 @@ export async function chercherRealimentation(posteId: string): Promise<void> {
   const { signal } = controleurRealimentation;
   Object.assign(app.realimentation, { posteId, chargement: true });
   try {
+    // Hors simulation, la situation de départ est la situation réelle (scénario vide).
+    const scenario = app.mode === 'simulation' ? scenarioCourant() : scenarioVide();
     const resultat = await api.realimentation(
-      {
-        poste_id: posteId,
-        instant: app.instant,
-        lignes_hors_service: app.mode === 'simulation' ? [...app.simulation.horsService] : [],
-        lignes_en_service: app.mode === 'simulation' ? [...app.simulation.enService] : [],
-      },
+      { ...requeteSimulation($state.snapshot(scenario), app.instant), poste_id: posteId },
       signal,
     );
     if (!signal.aborted) app.realimentation.resultat = resultat;
@@ -255,18 +375,22 @@ export async function chercherRealimentation(posteId: string): Promise<void> {
 }
 
 /**
- * Applique les manœuvres d'une proposition au scénario de simulation : chaque ligne à fermer
- * est remise en service (ou retirée de la liste des lignes simulées hors service).
+ * Applique les manœuvres d'une proposition au scénario de simulation (action annulable) :
+ * chaque ligne à fermer est remise en service, ou retrouve son état réel si le scénario
+ * l'avait coupée.
  */
 export function appliquerProposition(proposition: { lignes_a_fermer: string[] }): void {
-  if (app.mode !== 'simulation') {
-    reinitialiserSimulation(); // le chemin a été calculé sur la situation réelle
-    changerMode('simulation');
-  }
-  const { horsService, enService } = app.simulation;
-  for (const ligne of proposition.lignes_a_fermer) {
-    const position = horsService.indexOf(ligne);
-    if (position >= 0) horsService.splice(position, 1);
-    else if (!enService.includes(ligne)) enService.push(ligne);
-  }
+  const depart = app.mode === 'simulation' ? scenarioCourant() : scenarioVide();
+  const suivant = {
+    ...depart,
+    horsService: depart.horsService.filter((l) => !proposition.lignes_a_fermer.includes(l)),
+    enService: [
+      ...depart.enService,
+      ...proposition.lignes_a_fermer.filter(
+        (l) => !depart.horsService.includes(l) && !depart.enService.includes(l),
+      ),
+    ],
+  };
+  if (app.mode !== 'simulation') changerMode('simulation');
+  agir(suivant);
 }

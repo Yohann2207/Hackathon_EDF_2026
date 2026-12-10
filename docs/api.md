@@ -2,6 +2,8 @@
 
 Toutes les routes sont préfixées par `/api`. La documentation interactive, générée
 automatiquement avec tous les schémas, est sur **`/api/docs`**.
+Toutes les routes de l'API et la documentation exigent une session, à l'exception de la connexion,
+de la vérification de session et du contrôle de santé. La session est un cookie HTTP-only.
 
 Les dates s'écrivent en ISO 8601, en **heure locale sans fuseau** (`2026-12-10T14:00`). Une date
 qui précise un fuseau (`…Z`, `…+01:00`) est convertie dans le fuseau configuré. Quand `t` est
@@ -9,13 +11,16 @@ omis, la situation calculée est celle de **maintenant**.
 
 | Méthode et route | Rôle |
 |---|---|
+| `POST /api/auth/login` | ouvrir une session avec `{ "username": "...", "mot_de_passe": "..." }` |
+| `GET /api/auth/session` | indiquer si une session est active |
+| `POST /api/auth/logout` | fermer la session |
 | `GET /api/sante` | contrôle de vie : statut, version, maintenant |
 | `GET /api/config` | paramètres d'affichage : états, couches, types de postes, gravités, plages de données |
 | `GET /api/reseau` | topologie, tracés schématiques et fond de carte éventuel |
 | `GET /api/etat?t=` | situation à `t` : état des lignes, contraintes, risques N-1, secours |
 | `GET /api/diff?t1=&t2=` | différences entre deux instants |
 | `POST /api/realimentation` | chemins pour réalimenter un poste hors tension (lignes à fermer, manœuvres, contraintes, surcharges) |
-| `POST /api/simulation` | situation à `t` après des mises hors service ou remises en service virtuelles |
+| `POST /api/simulation` | situation à `t` après des coupures, remises en service et ajouts virtuels d'ouvrages |
 | `GET /api/transits?t=` | dernière mesure de transit de chaque ligne (validité configurable) |
 | `GET /api/evenements?debut=&fin=` | travaux et états spéciaux sur un intervalle (≤ 400 jours) |
 | `GET /api/visualisation?debut=&fin=` | profils de consommation hebdomadaires et événements classés sur un intervalle (≤ 1 830 jours) |
@@ -88,12 +93,28 @@ Origines possibles d'une contrainte : `regle` (règle de `contraintes.yaml`), `t
 ### `POST /api/simulation`
 
 ```json
-{ "instant": "2026-12-10T10:00", "lignes_hors_service": ["L02"], "lignes_en_service": [] }
+{
+  "instant": "2026-12-10T10:00",
+  "lignes_hors_service": ["L12"],
+  "lignes_en_service": [],
+  "postes_ajoutes": [{ "id": "SIM-P1", "emplacement_id": "E06", "type": "poste_source", "tension_kv": 90 }],
+  "lignes_ajoutees": [
+    { "id": "SIM-L1", "poste_a": "P04", "poste_b": "SIM-P1", "tension_kv": 90 },
+    { "id": "SIM-L2", "poste_a": "SIM-P1", "poste_b": "P11", "tension_kv": 90 }
+  ]
+}
 ```
 
 Réponse au même format que `/api/etat`, avec `"simulation": true` et `"source": "simulation"`
-pour les lignes concernées. Pour simuler la perte d'un **second ouvrage**, citez les deux
-lignes. Une ligne inconnue, ou citée dans les deux listes, renvoie une erreur `422`.
+pour les lignes concernées (y compris les lignes ajoutées). Les postes ajoutés prennent la
+position et le nom de leur emplacement (`GET /api/reseau` › `emplacements`) ; `type` et
+`tension_kv` sont facultatifs (par défaut : premier type non source, plus petite tension).
+Pour simuler la perte d'un **second ouvrage**, citez les deux lignes.
+
+Erreurs `422` : ligne ou poste inconnu, ligne citée dans les deux listes, emplacement inconnu
+ou déjà occupé, identifiant en double, et **source isolée** : une action qui laisserait une
+source reliée à aucun autre poste est refusée (règle `contraintes.yaml › simulation`). Une
+source déjà isolée dans la situation réelle ne bloque pas la simulation.
 
 ### `POST /api/realimentation`
 
@@ -147,7 +168,7 @@ d'énergie renseignée (l'analyse du réseau en dépend).
 | Code | Cas |
 |---|---|
 | 200 | succès |
-| 401 | import sans le jeton attendu (si `HTB_JETON_IMPORT` est défini) |
+| 401 | session absente/invalide, identifiants invalides ou import sans le jeton attendu |
 | 404 | poste inconnu |
 | 413 / 415 | fichier trop volumineux / extension refusée |
 | 422 | paramètre invalide, fichier refusé, scénario de simulation incohérent, intervalle trop long |
