@@ -12,7 +12,6 @@ RUN npm run build
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    HTB_CHEMIN_BASE=/var/lib/htb/htb.sqlite \
     MPLCONFIGDIR=/tmp/matplotlib
 WORKDIR /app
 
@@ -22,18 +21,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ backend/
 COPY config/ config/
 COPY scripts/ scripts/
-COPY data/demo/ data/demo/
 COPY --from=front /front/dist frontend/dist
 
-# Utilisateur sans privilèges ; seule la base (volume) est accessible en écriture.
-RUN useradd --create-home --uid 1000 htb \
-    && mkdir -p /var/lib/htb \
-    && chown htb /var/lib/htb
+RUN useradd --create-home --uid 1000 htb
 USER htb
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/sante')"
 
-# Au premier démarrage, la base de démonstration est créée ; ensuite, elle est conservée.
-CMD ["sh", "-c", "python scripts/preparer_demo.py --si-absente && exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "scripts/demarrer_docker.sh"]

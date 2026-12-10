@@ -122,9 +122,10 @@ alphabétique est l'ordre chronologique. Le schéma complet est dans
 
 - **Local** : `uvicorn backend.app.main:app` pour l'API, `npm run dev` pour le front (les appels
   `/api` passent par le proxy de Vite).
-- **Serveur Linux** : `docker compose up -d --build`. L'image, construite en deux étapes,
-  compile le front puis l'embarque : l'API le sert à la racine. La configuration est montée en
-  lecture seule et la base est un volume.
+- **Docker** : `docker compose up -d --build`. L’image compile le front et l’API le sert à la
+  racine. Le conteneur monte le dossier local `prive/`, importe le classeur EDF au premier
+  lancement et conserve la base générée pour les démarrages suivants. Le port 8011 est
+  accessible en local.
 
 ## Sécurité
 

@@ -1,21 +1,14 @@
-# Déploiement sur un serveur Linux : docker compose up -d --build
-# Application : http://<serveur>:8000/   —   API documentée : http://<serveur>:8000/api/docs
-
 services:
   htb:
     build: .
-    image: reseau-htb:latest
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8011:8000"
     environment:
-      # Jeton exigé pour les imports via l'API (vide : pas de jeton).
       HTB_JETON_IMPORT: ${HTB_JETON_IMPORT:-}
     volumes:
-      # Paramétrage modifiable sans reconstruire l'image (redémarrer le service après modification).
-      - ./config:/app/config:ro
-      # Base SQLite persistante.
-      - donnees:/var/lib/htb
+      - type: bind
+        source: ./prive
+        target: /app/prive
+        bind:
+          create_host_path: false
     restart: unless-stopped
-
-volumes:
-  donnees:

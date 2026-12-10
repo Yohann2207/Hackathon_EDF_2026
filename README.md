@@ -50,16 +50,18 @@ cd frontend && npm install && npm run dev
 Toutes les commandes se lancent **depuis la racine du dépôt**. Les scripts acceptent aussi la
 forme `python -m scripts.preparer_demo`.
 
-## Déploiement avec Docker (serveur Linux)
+## Lancement local avec Docker
+
+Déposez le fichier fourni par EDF dans `prive/sources/reseau_et_contraintes_reference.xlsx`
+et lancez Compose depuis la racine du dépôt.
 
 ```bash
-docker compose up -d --build      # http://<serveur>:8000/ ; API documentée : /api/docs
+docker compose up -d --build
 ```
 
-L'image compile le front et l'embarque : l'API le sert à la racine. Au premier démarrage, la
-base de démonstration est créée dans un volume. Le dossier `config/` est monté en lecture seule,
-ce qui permet de modifier le paramétrage sans reconstruire l'image (relancer le service).
-Définissez `HTB_JETON_IMPORT` pour protéger les imports.
+Le conteneur compile le front à la construction et importe le classeur au premier démarrage.
+Il conserve la configuration et la base EDF dans `prive/reference_edf/` pour les prochains
+lancements. Ouvrez [la carte sur localhost:8011](http://127.0.0.1:8011/).
 
 ## Scripts
 
@@ -79,21 +81,18 @@ importé et toutes ses erreurs sont listées, ligne par ligne.
 
 ### Utiliser le classeur de référence EDF
 
-Après l’import, lancez le profil Docker EDF avec
-`docker compose -p htb-edf -f docker-compose.edf.yml up -d --build`.
-La carte est accessible sur [localhost:8011](http://127.0.0.1:8011/). Le conteneur monte
-la configuration et la base locales au démarrage.
-
-Extrayez le fichier `reseau_et_contraintes_reference.xlsx` du ZIP EDF. L’import crée
-la configuration et la base dans `prive/reference_edf/`, ignoré par git.
+Pour préparer la base manuellement, par exemple pour un lancement sans Docker, installez les
+dépendances Python du projet et importez le classeur depuis la racine du dépôt. Cette commande
+permet aussi de régénérer une ancienne configuration EDF.
 
 ```bash
 python scripts/importer_reference_edf.py chemin/vers/reseau_et_contraintes_reference.xlsx
-# bash :
-HTB_CONFIG_DIR=prive/reference_edf/config uvicorn backend.app.main:app --reload
-# PowerShell :
-$env:HTB_CONFIG_DIR="prive/reference_edf/config"; uvicorn backend.app.main:app --reload
 ```
+
+L’import crée la configuration et la base SQLite dans `prive/reference_edf/`, ignoré par Git.
+Pour Docker, suivez le [lancement local avec Docker](#lancement-local-avec-docker).
+Sans Docker, lancez `python -m uvicorn backend.app.main:app --port 8010`
+et ouvrez [localhost:8010](http://127.0.0.1:8010/).
 
 Le fond de carte utilise le contour **IGN Admin Express**, diffusé par data.gouv.fr en version
 2026 généralisée à 100 m. Les postes sont projetés à partir des coordonnées du classeur. Les
