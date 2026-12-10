@@ -13,13 +13,22 @@ from backend.app.models.config import (
     DefinitionEtat,
     Gravite,
     NiveauTension,
+    ReglesSimulation,
     TypeContrainte,
     TypePoste,
 )
-from backend.app.models.domaine import ModeleDomaine
+from backend.app.models.domaine import (
+    ConsommationPoste,
+    LigneAjoutee,
+    ModeleDomaine,
+    PeriodeEtat,
+    PosteAjoute,
+)
 
 #: Nombre maximal de lignes citées dans une simulation (garde-fou).
 MAX_LIGNES_SIMULEES = 200
+#: Nombre maximal de postes ajoutés dans une simulation (garde-fou).
+MAX_POSTES_AJOUTES = 100
 
 
 class Sante(ModeleDomaine):
@@ -57,6 +66,29 @@ class ConfigPublique(ModeleDomaine):
     periodes: PlageDonnees
     transits: PlageDonnees
     couverture_reference: CouvertureReference | None = None
+    regles_simulation: ReglesSimulation = Field(default_factory=ReglesSimulation)
+
+
+class EvenementVisualisation(PeriodeEtat):
+    """Événement classé selon le motif connu dans sa source."""
+
+    categorie: Literal["consignation", "indisponibilite", "etat_special"]
+
+
+class PlageHorsService(ModeleDomaine):
+    """Intervalle `[debut, fin[` où une ligne est déclarée hors service."""
+
+    ligne_id: str
+    debut: datetime
+    fin: datetime
+
+
+class DonneesVisualisation(ModeleDomaine):
+    """Mesures de référence et événements du tableau de bord."""
+
+    consommations: list[ConsommationPoste]
+    evenements: list[EvenementVisualisation]
+    plages_hors_service: list[PlageHorsService]
 
 
 class RequeteSimulation(BaseModel):
@@ -77,6 +109,22 @@ class RequeteSimulation(BaseModel):
         max_length=MAX_LIGNES_SIMULEES,
         description="Lignes à remettre virtuellement en service (ex. : chantier annulé).",
     )
+    postes_ajoutes: list[PosteAjoute] = Field(
+        default_factory=list,
+        max_length=MAX_POSTES_AJOUTES,
+        description="Postes créés virtuellement sur des emplacements fixes.",
+    )
+    lignes_ajoutees: list[LigneAjoutee] = Field(
+        default_factory=list,
+        max_length=MAX_LIGNES_SIMULEES,
+        description="Lignes créées virtuellement entre deux postes.",
+    )
+
+
+class RequeteRealimentation(RequeteSimulation):
+    """Corps de ``POST /api/realimentation`` : scénario de simulation et poste à réalimenter."""
+
+    poste_id: str = Field(description="Poste privé d'alimentation à réalimenter.")
 
 
 class ErreurDetaillee(ModeleDomaine):

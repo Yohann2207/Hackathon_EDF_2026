@@ -60,6 +60,14 @@ secours:
   gravite: critique
   message: "Secours partiel pour {nom} ({id}) : {consommation} MW à reprendre, {reprise} MW possibles, déficit de {deficit} MW."
 
+# Règles vérifiées avant d'accepter une action de simulation (coupure, ajout…).
+# Une source (poste de type « est_source ») est reliée par plusieurs lignes pour ne jamais
+# être isolée : couper toutes ses lignes est refusé. Créer d'abord un autre chemin, puis
+# couper, reste possible. Variables du message : {id}, {nom}.
+simulation:
+  interdire_isolement_source: true
+  message_source_isolee: "Action refusée : la source {nom} ({id}) ne serait plus reliée à aucun poste. Créez d'abord un autre chemin."
+
 # Règles métier. Une règle se déclenche quand TOUTES les lignes de « si.lignes »
 # sont dans l'un des états de « si.etats ». Chaque impact cible des lignes et/ou des postes.
 regles:

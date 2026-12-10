@@ -6,9 +6,13 @@
 import type {
   ConfigPublique,
   DiffReseau,
+  DonneesVisualisation,
   EtatReseau,
+  LigneAjoutee,
   PeriodeEtat,
+  PosteAjoute,
   RapportImport,
+  Realimentation,
   Reseau,
   SchemaPoste,
   TransitsReseau,
@@ -66,10 +70,16 @@ export interface RequeteSimulation {
   instant: string;
   lignes_hors_service: string[];
   lignes_en_service: string[];
+  postes_ajoutes: PosteAjoute[];
+  lignes_ajoutees: LigneAjoutee[];
 }
 
 export interface EtatAuthentification {
   authentifie: boolean;
+}
+
+export interface RequeteRealimentation extends RequeteSimulation {
+  poste_id: string;
 }
 
 export const api = {
@@ -91,6 +101,8 @@ export const api = {
     obtenir<TransitsReseau>('/transits', { t }, signal),
   evenements: (debut: string, fin: string, signal?: AbortSignal) =>
     obtenir<PeriodeEtat[]>('/evenements', { debut, fin }, signal),
+  visualisation: (debut: string, fin: string, signal?: AbortSignal) =>
+    obtenir<DonneesVisualisation>('/visualisation', { debut, fin }, signal),
   schemaPoste: (posteId: string, t: string) =>
     obtenir<SchemaPoste>(`/postes/${encodeURIComponent(posteId)}/schema`, { t }),
 
@@ -101,6 +113,14 @@ export const api = {
       body: JSON.stringify(corps),
       signal,
     }).then((r) => lire<EtatReseau>(r)),
+
+  realimentation: (corps: RequeteRealimentation, signal?: AbortSignal) =>
+    fetch(url('/realimentation'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps),
+      signal,
+    }).then((r) => lire<Realimentation>(r)),
 
   importer: (type: TypeImport, fichier: File, jeton?: string) => {
     const donnees = new FormData();

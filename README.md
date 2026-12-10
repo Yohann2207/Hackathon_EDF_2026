@@ -17,7 +17,9 @@ deux situations, de simuler des consignations et de repérer les risques **N-1**
 | Comparaison de deux instants (lignes modifiées, contraintes apparues ou disparues) | `GET /api/diff` |
 | Contraintes : règles métier, postes hors tension ou en antenne, textes importés | `config/contraintes.yaml` |
 | **Analyse N-1** : lignes critiques et postes qu'elles couperaient | `risques_n1` dans `/api/etat` |
-| **Simulation** : lignes mises hors service virtuellement, perte d'un second ouvrage | `POST /api/simulation` |
+| **Simulation interactive** sur la carte : couper une ligne, tirer une ligne, créer un poste sur l'une des 360 communes de Corse (recherche par nom, open data INSEE / IGN), annuler / rétablir ; refus d'isoler une source | `POST /api/simulation` |
+| **Visualisation** : consommations par poste, mesures simulées par ligne et chronologie des événements | Onglet **Visualisation**, `GET /api/visualisation` |
+| **Réalimentation** : chemin automatique pour remettre un poste hors tension (lignes à fermer, manœuvres, contraintes, surcharges) | Panneau **Réalimentation**, `POST /api/realimentation` |
 | **Secours** : consommation du poste coupé comparée à sa capacité de reprise | `secours` dans `/api/etat` |
 | Sous-schéma unifilaire d'un poste | `GET /api/postes/{id}/schema` |
 | Connexion par nom d'utilisateur et mot de passe, sans rôles | `/api/auth/login` |
@@ -26,6 +28,15 @@ deux situations, de simuler des consignations et de repérer les risques **N-1**
 | Paramétrage sans toucher au code | `config/*.yaml` |
 
 La documentation interactive de l'API se trouve sur http://localhost:8000/api/docs une fois le serveur lancé.
+
+L’onglet **Visualisation** filtre les données par poste, ligne, période et type d’événement.
+Le curseur horaire sélectionne la semaine ISO du profil de consommation et l’instant des
+mesures simulées. Les courbes et le graphique des événements suivent le même curseur.
+Cliquez dans une courbe ou sur une colonne d’événements pour changer d’instant.
+Le graphique indique les débuts d’événements par intervalle et le nombre actif au curseur.
+Les consignations correspondent aux travaux qui chevauchent la période.
+Le classeur EDF ne renseigne pas les motifs des indisponibilités historiques. Le tableau de
+bord affiche ces indisponibilités et laisse le compteur d’incidents indéterminé.
 
 ## Démarrage rapide (sans Docker)
 

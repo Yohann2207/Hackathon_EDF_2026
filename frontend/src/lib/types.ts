@@ -65,6 +65,7 @@ export interface ConfigPublique {
   periodes: PlageDonnees;
   transits: PlageDonnees;
   couverture_reference: CouvertureReference | null;
+  regles_simulation: { interdire_isolement_source: boolean; message_source_isolee: string };
 }
 
 // --- Topologie (GET /api/reseau) ------------------------------------------------------------
@@ -112,6 +113,32 @@ export interface Reseau {
     source: string;
     polygones: Point[][][];
   } | null;
+  emplacements: Emplacement[];
+}
+
+/** Emplacement fixe (commune) où la simulation peut créer un poste. */
+export interface Emplacement {
+  id: string;
+  nom: string;
+  x: number;
+  y: number;
+  population: number | null;
+}
+
+// --- Ouvrages ajoutés par une simulation (POST /api/simulation) ----------------------------
+
+export interface PosteAjoute {
+  id: string;
+  emplacement_id: string;
+  type: string;
+  tension_kv: number;
+}
+
+export interface LigneAjoutee {
+  id: string;
+  poste_a: string;
+  poste_b: string;
+  tension_kv: number;
 }
 
 // --- Situation du réseau (GET /api/etat, POST /api/simulation) ----------------------------
@@ -167,6 +194,49 @@ export interface EtatReseau {
   secours: BilanSecours[];
 }
 
+// --- Réalimentation (POST /api/realimentation) --------------------------------------------
+
+export interface EtapeChemin {
+  ligne_id: string;
+  depuis: string;
+  vers: string;
+  a_fermer: boolean;
+  etat_actuel: string;
+  longueur_km: number | null;
+  transit_mw: number | null;
+  charge_estimee_mw: number | null;
+  capacite_mw: number | null;
+  surcharge: 'ok' | 'surcharge' | 'inconnue';
+}
+
+export interface ContrainteChemin {
+  contrainte: Contrainte;
+  nouvelle: boolean;
+}
+
+export interface PropositionRealimentation {
+  rang: number;
+  postes: string[];
+  source_id: string;
+  etapes: EtapeChemin[];
+  lignes_a_fermer: string[];
+  manoeuvres: number;
+  longueur_km: number;
+  postes_realimentes: string[];
+  postes_restant_hors_tension: string[];
+  charge_reprise_mw: number | null;
+  contraintes: ContrainteChemin[];
+  surcharges: string[];
+}
+
+export interface Realimentation {
+  instant: string;
+  poste_id: string;
+  simulation: boolean;
+  statut: 'deja_alimente' | 'chemin_trouve' | 'aucun_chemin';
+  propositions: PropositionRealimentation[];
+}
+
 export interface ChangementLigne {
   ligne_id: string;
   avant: EtatLigne;
@@ -204,6 +274,18 @@ export interface PeriodeEtat {
   annotation: string | null;
   reference: string | null;
   source: 'historique' | 'previsionnel';
+}
+
+export type CategorieEvenement = 'consignation' | 'indisponibilite' | 'etat_special';
+
+export interface EvenementVisualisation extends PeriodeEtat {
+  categorie: CategorieEvenement;
+}
+
+export interface DonneesVisualisation {
+  consommations: { poste_id: string; semaine: number; valeur_mw: number }[];
+  evenements: EvenementVisualisation[];
+  plages_hors_service: { ligne_id: string; debut: string; fin: string }[];
 }
 
 // --- Sous-schéma d'un poste (GET /api/postes/{id}/schema) ---------------------------------

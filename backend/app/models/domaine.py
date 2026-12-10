@@ -12,7 +12,15 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from backend.app.models.config import FondCarte, Ligne, Poste, Transformateur
+from backend.app.models.config import (
+    MOTIF_IDENTIFIANT,
+    Emplacement,
+    FondCarte,
+    Ligne,
+    Poste,
+    Saison,
+    Transformateur,
+)
 
 
 class ModeleDomaine(BaseModel):
@@ -130,6 +138,65 @@ class BilanSecours(ModeleDomaine):
     statut: Literal["couvert", "partiel", "aucun", "inconnu"]
 
 
+class SemaineSecours(ModeleDomaine):
+    """Condition d'activation d'une liaison de secours pour une semaine de l'année."""
+
+    semaine: int = Field(ge=1, le=53)
+    saison: Saison
+    consommation_mw: float | None = Field(description="Consommation de référence de la semaine.")
+    reprise_mw: float | None = Field(description="Capacité de reprise de la saison.")
+    deficit_mw: float | None = Field(description="Consommation non reprise (0 si couverte).")
+    statut: Literal["couvert", "partiel", "aucun", "inconnu"]
+    activable: bool = Field(
+        description="True si la liaison de secours reprend toute la consommation de la semaine."
+    )
+
+
+class LiaisonSecours(ModeleDomaine):
+    """Moyens de secours d'un poste (« sous-lignes ») : réseau de tension inférieure (HTA)
+    qui peut reprendre tout ou partie de sa charge si son alimentation HTB est perdue.
+
+    Le classeur EDF fournit, par poste, la capacité de reprise par saison (« reprise N-2
+    limite ») et la consommation de chaque semaine ; il ne précise pas depuis quels postes
+    voisins le secours est réalimenté.
+    """
+
+    id: str = Field(description="Identifiant de la liaison : SEC-<poste>.")
+    poste_id: str
+    nom_poste: str
+    postes_secours: list[str] = Field(
+        description="Postes d'où vient le secours (vide si l'origine reste à confirmer)."
+    )
+    origine: Literal["renseignee", "deduite", "a_confirmer"] = Field(
+        description="renseignee : donnée EDF ; deduite : unique voisin HTB du poste ; "
+        "a_confirmer : plusieurs voisins possibles (voir candidats)."
+    )
+    candidats: list[str] = Field(
+        description="Voisins HTB du poste, du plus proche au plus éloigné (si à confirmer)."
+    )
+    reprise_mw: dict[Saison, float]
+    semaines: list[SemaineSecours]
+    semaines_activables: int = Field(description="Nombre de semaines où le secours suffit.")
+
+
+class EvaluationSecours(ModeleDomaine):
+    """Activation de la liaison de secours d'un poste à un instant donné."""
+
+    instant: datetime
+    liaison_id: str
+    poste_id: str
+    alimente: bool | None = Field(
+        description="Le poste est-il encore alimenté par le réseau HTB à cet instant ? "
+        "None si l'état du réseau n'est pas connu à cet instant."
+    )
+    secours_necessaire: bool = Field(description="True si le poste est hors tension.")
+    postes_secours: list[str] = Field(description="Postes d'où vient le secours (si connus).")
+    postes_secours_alimentes: bool | None = Field(
+        description="Les postes de secours sont-ils alimentés à cet instant ? None si inconnu."
+    )
+    semaine: SemaineSecours
+
+
 class RisqueN1(ModeleDomaine):
     """Ligne en service dont la perte couperait l'alimentation d'un ou plusieurs postes."""
 
@@ -160,6 +227,69 @@ class EtatReseau(ModeleDomaine):
     secours: list[BilanSecours] = Field(
         default_factory=list, description="Bilan de secours des postes hors tension."
     )
+
+
+# =============================================================================
+# Réalimentation d'un poste
+# =============================================================================
+
+
+class EtapeChemin(ModeleDomaine):
+    """Ligne empruntée par un chemin de réalimentation, dans le sens de l'alimentation."""
+
+    ligne_id: str
+    depuis: str = Field(description="Poste du côté alimenté.")
+    vers: str = Field(description="Poste du côté à réalimenter.")
+    a_fermer: bool = Field(description="True si la ligne est hors service : manœuvre nécessaire.")
+    etat_actuel: str
+    longueur_km: float | None = None
+    transit_mw: float | None = Field(
+        default=None, description="Transit mesuré (valeur absolue), s'il est connu."
+    )
+    charge_estimee_mw: float | None = Field(
+        default=None,
+        description="Transit mesuré (s'il existe) + puissance reprise : charge estimée.",
+    )
+    capacite_mw: float | None = None
+    surcharge: Literal["ok", "surcharge", "inconnue"]
+
+
+class ContrainteChemin(ModeleDomaine):
+    """Contrainte à respecter en appliquant un chemin."""
+
+    contrainte: Contrainte
+    nouvelle: bool = Field(description="True si la contrainte n'existe pas avant les manœuvres.")
+
+
+class PropositionRealimentation(ModeleDomaine):
+    """Un chemin de réalimentation et son évaluation."""
+
+    rang: int = Field(description="1 = proposition recommandée.")
+    postes: list[str] = Field(description="Postes traversés, de la source au poste visé.")
+    source_id: str = Field(description="Poste déjà alimenté d'où part le chemin.")
+    etapes: list[EtapeChemin]
+    lignes_a_fermer: list[str]
+    manoeuvres: int
+    longueur_km: float
+    postes_realimentes: list[str] = Field(
+        description="Tous les postes qui retrouvent l'alimentation grâce aux manœuvres."
+    )
+    postes_restant_hors_tension: list[str]
+    charge_reprise_mw: float | None = Field(
+        description="Consommation (connue) des postes réalimentés."
+    )
+    contraintes: list[ContrainteChemin]
+    surcharges: list[str] = Field(description="Lignes du chemin dont la capacité est dépassée.")
+
+
+class Realimentation(ModeleDomaine):
+    """Résultat de la recherche d'un chemin de réalimentation pour un poste."""
+
+    instant: datetime
+    poste_id: str
+    simulation: bool = Field(description="True si le scénario de simulation a été appliqué.")
+    statut: Literal["deja_alimente", "chemin_trouve", "aucun_chemin"]
+    propositions: list[PropositionRealimentation] = Field(default_factory=list)
 
 
 class ChangementLigne(ModeleDomaine):
@@ -233,6 +363,42 @@ class Reseau(ModeleDomaine):
     lignes: list[LigneTracee]
     transformateurs: list[Transformateur]
     fond_carte: FondCarte | None = None
+    emplacements: list[Emplacement] = Field(
+        default_factory=list, description="Emplacements où la simulation peut créer un poste."
+    )
+
+
+# =============================================================================
+# Ouvrages ajoutés par une simulation
+# =============================================================================
+
+
+class PosteAjoute(ModeleDomaine):
+    """Poste créé virtuellement sur un emplacement fixe de reseau.yaml."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str = Field(pattern=MOTIF_IDENTIFIANT, max_length=40)
+    emplacement_id: str = Field(description="Emplacement (village) où le poste est créé.")
+    type: str | None = Field(
+        default=None, description="Type de poste (par défaut : premier type non source)."
+    )
+    tension_kv: int | None = Field(
+        default=None, gt=0, description="Tension (par défaut : le plus petit niveau déclaré)."
+    )
+
+
+class LigneAjoutee(ModeleDomaine):
+    """Ligne créée virtuellement entre deux postes (existants ou ajoutés)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str = Field(pattern=MOTIF_IDENTIFIANT, max_length=40)
+    poste_a: str
+    poste_b: str
+    tension_kv: int | None = Field(
+        default=None, gt=0, description="Tension (par défaut : le plus petit niveau déclaré)."
+    )
 
 
 # =============================================================================

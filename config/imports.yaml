@@ -122,3 +122,10 @@ reference_edf:
   hauteur_schema: 1300
   # Contour public, projeté dans le même repère que les positions du classeur.
   fond_geographique: config/geographie/corse.geojson
+  # Communes de Corse (open data INSEE / IGN, scripts/telecharger_communes.py) proposées
+  # comme emplacements de nouveaux postes dans la simulation. Points GeoJSON avec les
+  # propriétés nom, code, population. Une commune homonyme d'un poste existant est ignorée.
+  emplacements_geographiques: config/geographie/villages_corse.geojson
+  # Distance minimale (unités du schéma) entre deux postes : des postes très proches sont
+  # légèrement écartés pour que leurs symboles et leurs noms restent lisibles (0 : aucun).
+  ecart_min_postes: 40

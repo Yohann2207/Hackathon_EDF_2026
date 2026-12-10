@@ -13,6 +13,7 @@
     { id: 'exploration', libelle: 'Exploration', aide: 'Naviguer dans le temps' },
     { id: 'comparaison', libelle: 'Comparaison', aide: 'Comparer deux instants' },
     { id: 'simulation', libelle: 'Simulation', aide: 'Consigner des lignes virtuellement' },
+    { id: 'visualisation', libelle: 'Visualisation', aide: 'Ouvrir le tableau de bord' },
   ];
 
   function basculerTheme(evenement: Event): void {
@@ -98,7 +99,7 @@
   </div>
   <OptionsAccessibilite />
 </dialog>
-{#if app.erreur}
+{#if app.erreur && app.mode !== 'visualisation'}
   <div class="erreur" role="alert">{app.erreur}</div>
 {/if}
 
@@ -107,6 +108,7 @@
     position: relative;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 16px;
   }
   .menu-conteneur {
@@ -234,6 +236,7 @@
   }
   .modes {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
   }
   .chargement {

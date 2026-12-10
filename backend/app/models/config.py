@@ -143,6 +143,18 @@ class ParametresExports(ModeleConfig):
     heure_rapport: time = time(12, 0)
 
 
+class ParametresRealimentation(ModeleConfig):
+    """Recherche automatique d'un chemin de réalimentation."""
+
+    propositions_max: int = Field(default=3, ge=1, le=10)
+    longueur_defaut_km: float = Field(
+        default=10.0,
+        gt=0,
+        description="Longueur supposée d'une ligne dont la longueur est inconnue (départage "
+        "les chemins qui demandent autant de manœuvres).",
+    )
+
+
 class ParametresFront(ModeleConfig):
     """Front compilé servi par le backend."""
 
@@ -165,6 +177,7 @@ class ConfigApplication(ModeleConfig):
     api: ParametresApi = Field(default_factory=ParametresApi)
     televersement: ParametresTeleversement = Field(default_factory=ParametresTeleversement)
     exports: ParametresExports = Field(default_factory=ParametresExports)
+    realimentation: ParametresRealimentation = Field(default_factory=ParametresRealimentation)
 
 
 # =============================================================================
@@ -189,6 +202,12 @@ class NiveauTension(ModeleConfig):
 
     libelle: str
     epaisseur: float = Field(gt=0)
+    capacite_mw: float | None = Field(
+        default=None,
+        gt=0,
+        description="Capacité de transit par défaut des lignes de ce niveau (recherche de "
+        "réalimentation : détection des surcharges). Absente : surcharge non évaluée.",
+    )
 
 
 class Poste(ModeleConfig):
@@ -207,6 +226,11 @@ class Poste(ModeleConfig):
         default_factory=dict,
         description="Puissance que le secours peut reprendre si le poste perd son alimentation.",
     )
+    secours_depuis: list[str] = Field(
+        default_factory=list,
+        description="Postes qui réalimentent ce poste par le réseau HTA (liaisons de secours). "
+        "Vide : déduit de la topologie quand le poste n'a qu'un voisin HTB.",
+    )
 
     @model_validator(mode="after")
     def _verifier_position(self) -> Poste:
@@ -224,6 +248,11 @@ class Ligne(ModeleConfig):
     poste_b: str
     tension_kv: int = Field(gt=0)
     longueur_km: float | None = Field(default=None, gt=0)
+    capacite_mw: float | None = Field(
+        default=None,
+        gt=0,
+        description="Capacité de transit de la ligne ; à défaut, celle de son niveau de tension.",
+    )
     via: list[tuple[float, float]] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -242,6 +271,16 @@ class Transformateur(ModeleConfig):
     primaire_kv: int = Field(gt=0)
     secondaire_kv: int = Field(gt=0)
     puissance_mva: float = Field(gt=0)
+
+
+class Emplacement(ModeleConfig):
+    """Emplacement fixe (village candidat) où la simulation peut créer un nouveau poste."""
+
+    id: str = Field(pattern=MOTIF_IDENTIFIANT)
+    nom: str = Field(min_length=1)
+    x: float
+    y: float
+    population: int | None = Field(default=None, ge=0, description="Pour trier la recherche.")
 
 
 class FondCarte(ModeleConfig):
@@ -263,6 +302,10 @@ class ConfigReseau(ModeleConfig):
     postes: list[Poste] = Field(min_length=1)
     lignes: list[Ligne]
     transformateurs: list[Transformateur] = Field(default_factory=list)
+    emplacements: list[Emplacement] = Field(
+        default_factory=list,
+        description="Emplacements fixes proposés pour ajouter un poste en simulation.",
+    )
 
     @model_validator(mode="after")
     def _verifier_coherence(self) -> ConfigReseau:
@@ -271,6 +314,7 @@ class ConfigReseau(ModeleConfig):
             ("postes", [p.id for p in self.postes]),
             ("lignes", [ligne.id for ligne in self.lignes]),
             ("transformateurs", [t.id for t in self.transformateurs]),
+            ("emplacements", [e.id for e in self.emplacements]),
         ):
             if doublons := _doublons(identifiants):
                 erreurs.append(f"identifiants de {famille} en double : {', '.join(doublons)}")
@@ -285,6 +329,10 @@ class ConfigReseau(ModeleConfig):
                     erreurs.append(f"ligne {ligne.id} : poste inconnu {extremite!r}")
             if ligne.tension_kv not in self.niveaux_tension:
                 erreurs.append(f"ligne {ligne.id} : tension {ligne.tension_kv} kV non déclarée")
+        for poste in self.postes:
+            for secours in poste.secours_depuis:
+                if secours not in postes or secours == poste.id:
+                    erreurs.append(f"poste {poste.id} : poste de secours invalide {secours!r}")
         for transfo in self.transformateurs:
             if transfo.poste_id not in postes:
                 erreurs.append(f"transformateur {transfo.id} : poste inconnu {transfo.poste_id!r}")
@@ -306,6 +354,11 @@ class ConfigReseau(ModeleConfig):
     def ids_sources(self) -> frozenset[str]:
         """Postes sources d'énergie (centrales, interconnexions)."""
         return frozenset(p.id for p in self.postes if self.types_postes[p.type].est_source)
+
+    @cached_property
+    def emplacements_par_id(self) -> dict[str, Emplacement]:
+        """Emplacements de simulation indexés par identifiant."""
+        return {emplacement.id: emplacement for emplacement in self.emplacements}
 
     def lignes_du_poste(self, poste_id: str) -> list[Ligne]:
         """Lignes raccordées à un poste."""
@@ -515,6 +568,19 @@ class Regle(ModeleConfig):
 _AvecTypeEtGravite = RegleTopologique | ParametresContraintesTextuelles | ParametresSecours | Impact
 
 
+class ReglesSimulation(ModeleConfig):
+    """Règles d'exploitation vérifiées avant d'accepter un scénario de simulation."""
+
+    interdire_isolement_source: bool = Field(
+        default=True,
+        description="Refuser une action qui laisserait une source reliée à aucun autre poste.",
+    )
+    message_source_isolee: str = Field(
+        default="Action refusée : la source {nom} ({id}) serait isolée du réseau.",
+        description="Message de refus. Variables : {id}, {nom}.",
+    )
+
+
 class ConfigContraintes(ModeleConfig):
     """Contenu de ``contraintes.yaml`` : catalogues et règles d'impact."""
 
@@ -523,6 +589,7 @@ class ConfigContraintes(ModeleConfig):
     regles_topologiques: ReglesTopologiques
     contraintes_textuelles: ParametresContraintesTextuelles | None = None
     secours: ParametresSecours | None = None
+    simulation: ReglesSimulation = Field(default_factory=ReglesSimulation)
     regles: list[Regle] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -665,8 +732,14 @@ class ConfigReferenceEdf(ModeleConfig):
     etat_indisponible: str = "consignee"
     hauteur_schema: float = Field(default=1300.0, gt=0)
     fond_geographique: Path | None = None
+    emplacements_geographiques: Path | None = None
+    ecart_min_postes: float = Field(
+        default=40.0,
+        ge=0,
+        description="Distance minimale (unités du schéma) entre deux postes projetés.",
+    )
 
-    @field_validator("fond_geographique")
+    @field_validator("fond_geographique", "emplacements_geographiques")
     @classmethod
     def _resoudre_fond(cls, chemin: Path | None, info: ValidationInfo) -> Path | None:
         return _resoudre_depuis_racine(chemin, info) if chemin is not None else None

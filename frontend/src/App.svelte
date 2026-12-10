@@ -8,21 +8,30 @@
   import Connexion from './components/Connexion.svelte';
   import EnTete from './components/EnTete.svelte';
   import FriseTemporelle from './components/FriseTemporelle.svelte';
+  import OutilsCarte from './components/OutilsCarte.svelte';
   import Legende from './components/Legende.svelte';
   import PanneauAlertes from './components/PanneauAlertes.svelte';
   import PanneauComparaison from './components/PanneauComparaison.svelte';
   import PanneauCouches from './components/PanneauCouches.svelte';
+  import PanneauRealimentation from './components/PanneauRealimentation.svelte';
   import PanneauSimulation from './components/PanneauSimulation.svelte';
   import PopupDetails from './components/PopupDetails.svelte';
   import Schema from './components/Schema.svelte';
   import SchemaPoste from './components/SchemaPoste.svelte';
+  import TableauDeBord from './components/TableauDeBord.svelte';
   import {
+    ajouterPosteSurEmplacement,
     app,
     basculerLigneSimulee,
+    basculerPosteHorsTension,
+    choisirExtremite,
     initialiser,
     planifierRafraichissement,
+    retirerPosteSimule,
+    scenarioCourant,
     type Selection,
   } from './lib/etat.svelte';
+  import { emplacementsLibres, rechercherEmplacements } from './lib/scenario';
   import { chargerPreferences, lireElementAuClic } from './lib/accessibilite.svelte';
   import { api, messageErreur } from './lib/api';
   import { formaterDateHeure } from './lib/temps';
@@ -62,6 +71,7 @@
       authentifie = false;
       app.config = null;
       app.reseau = null;
+      app.reseauBase = null;
     } catch (erreur) {
       app.erreur = messageErreur(erreur);
     }
@@ -70,13 +80,7 @@
   // Toute modification de l'instant, du mode, du second instant ou du scénario de
   // simulation relance le calcul de la situation (requêtes regroupées et annulables).
   $effect(() => {
-    void [
-      app.instant,
-      app.mode,
-      app.comparaison.instant2,
-      app.simulation.horsService.length,
-      app.simulation.enService.length,
-    ];
+    void [app.instant, app.mode, app.comparaison.instant2, app.simulation.historique];
     planifierRafraichissement();
   });
 
@@ -88,12 +92,50 @@
     ),
   );
 
+  // Lignes à mettre en évidence : modifiées (comparaison) ou composant le chemin de réalimentation.
+  const lignesEvidence = $derived.by(() => {
+    const proposition = app.realimentation.resultat?.propositions[app.realimentation.choix];
+    return proposition
+      ? new Set([...lignesModifiees, ...proposition.etapes.map((e) => e.ligne_id)])
+      : lignesModifiees;
+  });
+
+  const enSimulation = $derived(app.mode === 'simulation');
+  /** Identifiants des postes et lignes ajoutés par la simulation. */
+  const ajouts = $derived.by(() => {
+    const scenario = scenarioCourant();
+    return new Set([
+      ...scenario.postesAjoutes.map((p) => p.id),
+      ...scenario.lignesAjoutees.map((l) => l.id),
+    ]);
+  });
+  const emplacementsProposes = $derived(
+    enSimulation && app.simulation.outil === 'poste' && app.reseauBase
+      ? rechercherEmplacements(
+          emplacementsLibres(app.reseauBase, scenarioCourant()),
+          app.simulation.recherche,
+        )
+      : [],
+  );
+
+  /**
+   * Un clic sur le schéma : son effet dépend de l'outil de simulation actif. Un clic sur un
+   * poste qui n'a pas de sens pour l'outil (couper un poste réel, ajouter un poste) ouvre
+   * ses détails, comme en mode sélection.
+   */
   function surSelection(cible: Selection) {
-    if (app.mode === 'simulation' && cible.type === 'ligne') {
+    const outil = enSimulation ? app.simulation.outil : 'selection';
+    if (outil === 'couper' && cible.type === 'ligne') {
       basculerLigneSimulee(cible.id);
-      return;
+    } else if (outil === 'couper' && ajouts.has(cible.id)) {
+      retirerPosteSimule(cible.id);
+    } else if (outil === 'hors_tension' && cible.type === 'poste') {
+      basculerPosteHorsTension(cible.id);
+    } else if (outil === 'ligne' && cible.type === 'poste') {
+      choisirExtremite(cible.id);
+    } else if (outil === 'selection' || cible.type === 'poste') {
+      app.selection = cible;
     }
-    app.selection = cible;
   }
 
   function lireElementClique(evenement: MouseEvent): void {
@@ -109,7 +151,12 @@
   <main class="accueil">
     <p>{erreurSession ?? 'Vérification de la session…'}</p>
     {#if erreurSession}
-      <button onclick={() => { sessionVerifiee = false; void verifierSession(); }}>Réessayer</button>
+      <button
+        onclick={() => {
+          sessionVerifiee = false;
+          void verifierSession();
+        }}>Réessayer</button
+      >
     {/if}
   </main>
 {:else if !authentifie}
@@ -119,77 +166,90 @@
     <p>{app.erreur ?? 'Chargement du réseau…'}</p>
   </main>
 {:else}
-  <div class="page">
+  <div class="page" class:mode-visualisation={app.mode === 'visualisation'}>
     <EnTete onDeconnexion={deconnecter} />
-    <FriseTemporelle />
-    <div class="corps">
-      <aside class="panneau">
-        <PanneauCouches />
-        <Legende config={app.config} />
-        <BarreOutils svg={svgPrincipal} />
-      </aside>
+    {#if app.mode === 'visualisation'}
+      <TableauDeBord config={app.config} reseau={app.reseau} instantInitial={app.instant} />
+    {:else}
+      <FriseTemporelle />
+      <div class="corps">
+        <aside class="panneau">
+          <PanneauCouches />
+          <Legende config={app.config} />
+          <BarreOutils svg={svgPrincipal} />
+        </aside>
 
-      <!-- Un clic dans le vide referme la fenêtre de détail (Échap au clavier). -->
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-      <main class="centre" onclick={() => (app.selection = null)}>
-        {#if app.mode === 'comparaison' && app.comparaison.vue === 'cote-a-cote'}
-          <div class="cote-a-cote">
-            <figure>
-              <figcaption>{formaterDateHeure(app.instant)}</figcaption>
-              <Schema
-                reseau={app.reseau}
-                config={app.config}
-                etat={app.etat}
-                couches={app.couches}
-                lignesEnEvidence={lignesModifiees}
-                titre="Situation au premier instant"
-                bind:svg={svgPrincipal}
-              />
-            </figure>
-            <figure>
-              <figcaption>{formaterDateHeure(app.comparaison.instant2)}</figcaption>
-              <Schema
-                reseau={app.reseau}
-                config={app.config}
-                etat={app.comparaison.etat2}
-                couches={app.couches}
-                lignesEnEvidence={lignesModifiees}
-                titre="Situation au second instant"
-              />
-            </figure>
-          </div>
-        {:else}
-          <Schema
-            reseau={app.reseau}
-            config={app.config}
-            etat={app.etat}
-            couches={app.couches}
-            transits={app.transits}
-            lignesEnEvidence={lignesModifiees}
-            selection={app.selection}
-            onselection={surSelection}
-            bind:svg={svgPrincipal}
-          />
-        {/if}
-        {#if app.etat?.simulation}
-          <div class="bandeau-simulation">Situation simulée — rien n'est enregistré</div>
-        {/if}
-      </main>
-
-      <aside class="panneau">
-        {#if app.mode === 'comparaison'}
-          <PanneauComparaison />
-        {:else}
-          {#if app.mode === 'simulation'}
-            <PanneauSimulation />
+        <!-- Un clic dans le vide referme la fenêtre de détail (Échap au clavier). -->
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+        <main class="centre" onclick={() => (app.selection = null)}>
+          {#if app.mode === 'comparaison' && app.comparaison.vue === 'cote-a-cote'}
+            <div class="cote-a-cote">
+              <figure>
+                <figcaption>{formaterDateHeure(app.instant)}</figcaption>
+                <Schema
+                  reseau={app.reseau}
+                  config={app.config}
+                  etat={app.etat}
+                  couches={app.couches}
+                  lignesEnEvidence={lignesModifiees}
+                  titre="Situation au premier instant"
+                  bind:svg={svgPrincipal}
+                />
+              </figure>
+              <figure>
+                <figcaption>{formaterDateHeure(app.comparaison.instant2)}</figcaption>
+                <Schema
+                  reseau={app.reseau}
+                  config={app.config}
+                  etat={app.comparaison.etat2}
+                  couches={app.couches}
+                  lignesEnEvidence={lignesModifiees}
+                  titre="Situation au second instant"
+                />
+              </figure>
+            </div>
+          {:else}
+            <Schema
+              reseau={app.reseau}
+              config={app.config}
+              etat={app.etat}
+              couches={app.couches}
+              transits={app.transits}
+              lignesEnEvidence={lignesEvidence}
+              selection={app.selection}
+              onselection={surSelection}
+              outil={enSimulation ? app.simulation.outil : 'selection'}
+              ajouts={enSimulation ? ajouts : undefined}
+              emplacements={emplacementsProposes}
+              posteEnAttente={enSimulation ? app.simulation.posteEnAttente : null}
+              onemplacement={ajouterPosteSurEmplacement}
+              bind:svg={svgPrincipal}
+            />
           {/if}
-          <PanneauAlertes />
-        {/if}
-      </aside>
-    </div>
+          {#if enSimulation}
+            <OutilsCarte />
+          {/if}
+          {#if app.etat?.simulation}
+            <div class="bandeau-simulation">Situation simulée — rien n'est enregistré</div>
+          {/if}
+        </main>
+
+        <aside class="panneau">
+          {#if app.mode === 'comparaison'}
+            <PanneauComparaison />
+          {:else}
+            {#if app.mode === 'simulation'}
+              <PanneauSimulation />
+            {/if}
+            <PanneauRealimentation />
+            <PanneauAlertes />
+          {/if}
+        </aside>
+      </div>
+      <PopupDetails />
+      <SchemaPoste />
+    {/if}
   </div>
-  <PopupDetails />
-  <SchemaPoste />
 {/if}
 
 <style>
@@ -205,6 +265,9 @@
     gap: 8px;
     height: 100vh;
     padding: 8px 12px;
+  }
+  .page.mode-visualisation {
+    grid-template-rows: auto minmax(0, 1fr);
   }
   .corps {
     display: grid;
@@ -241,7 +304,7 @@
   }
   .bandeau-simulation {
     position: absolute;
-    top: 8px;
+    bottom: 8px;
     left: 50%;
     transform: translateX(-50%);
     background: var(--comparaison);

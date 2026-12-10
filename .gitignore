@@ -48,3 +48,5 @@ Thumbs.db
 /prive/**/*.sqlite-journal
 /prive/**/*.sqlite-shm
 /prive/**/*.sqlite-wal
+/prive/sources/renommages.txt
+/prive/sources/liaisons_secours.txt

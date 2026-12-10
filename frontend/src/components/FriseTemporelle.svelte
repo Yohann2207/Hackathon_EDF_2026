@@ -8,12 +8,7 @@
   import { lireTexteVocalement, preferences } from '../lib/accessibilite.svelte';
   import { styleEtat } from '../lib/couleurs';
   import { app, deplacer, revenirAMaintenant } from '../lib/etat.svelte';
-  import {
-    decaler,
-    ecartHeures,
-    formaterDateHeure,
-    formaterPeriode,
-  } from '../lib/temps';
+  import { decaler, ecartHeures, formaterDateHeure, formaterPeriode } from '../lib/temps';
 
   const config = $derived(app.config);
   const couverture = $derived(config?.couverture_reference);
@@ -77,10 +72,7 @@
           gauche,
           largeur: Math.min(
             100 - gauche,
-            Math.max(
-              0.25,
-              (ecartHeures(debutVisible, finVisible) / totalHeures) * 100,
-            ),
+            Math.max(0.25, (ecartHeures(debutVisible, finVisible) / totalHeures) * 100),
           ),
           couleur: styleEtat(config, e.etat, preferences.filtreDaltonisme).couleur,
           titre: `${e.ligne_id} — ${config.etats[e.etat]?.libelle ?? e.etat} ${formaterPeriode(e.debut, e.fin)}${e.annotation ? ` : ${e.annotation}` : ''}`,

@@ -254,6 +254,14 @@ def lire_consommations_semaine(connexion: sqlite3.Connection, semaine: int) -> d
     return {ligne["poste_id"]: ligne["valeur_mw"] for ligne in lignes}
 
 
+def lire_consommations(connexion: sqlite3.Connection) -> list[ConsommationPoste]:
+    """Profils hebdomadaires renseignés, avec les valeurs manquantes laissées absentes."""
+    lignes = connexion.execute(
+        "SELECT poste_id, semaine, valeur_mw FROM consommations_postes ORDER BY semaine, poste_id"
+    )
+    return [ConsommationPoste(**dict(ligne)) for ligne in lignes]
+
+
 # =============================================================================
 # Journal des imports
 # =============================================================================

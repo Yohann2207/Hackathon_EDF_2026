@@ -63,4 +63,8 @@ secours:
   gravite: critique
   message: 'Secours partiel pour {nom} ({id}) : {consommation} MW à reprendre, {reprise} MW possibles,
     déficit de {deficit} MW.'
+simulation:
+  interdire_isolement_source: true
+  message_source_isolee: 'Action refusée : la source {nom} ({id}) ne serait plus reliée à aucun poste.
+    Créez d''abord un autre chemin.'
 regles: []

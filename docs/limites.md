@@ -8,11 +8,30 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
   calcul de répartition des flux (*load flow*), ni de surcharge des lignes et des
   transformateurs, ni de tenue de tension. Une ligne « critique » coupe des postes, mais une
   surcharge consécutive à une perte n'est pas détectée.
+- **Réalimentation automatique** : plus court chemin pondéré (manœuvres, puis kilomètres) sur
+  la topologie. Toute ligne hors service est jugée refermable, sans vérifier qu'une consignation
+  pour travaux puisse être levée ; l'ordre des manœuvres n'est pas établi. La charge d'une ligne
+  est estimée (transit mesuré + puissance reprise, sans répartition des flux) et comparée à une
+  capacité qu'il faut renseigner (`capacite_mw`) ; sans elle, la surcharge est « inconnue ».
 - **Contraintes métier statiques.** Les règles « si ces lignes sont ouvertes, alors… » sont
   écrites à la main dans `contraintes.yaml`, et celles du dépôt sont fictives.
 - **Simulation au niveau des lignes uniquement.** On ne consigne ni disjoncteur ni jeu de
   barres : le sous-schéma d'un poste est généré (barres, départs, transformateurs) et non issu
   de données réelles.
+- **Carte légèrement schématisée.** Pour la lisibilité, les postes du classeur EDF distants de
+  moins de 40 unités (environ 5 km) sont écartés à l'import (`ecart_min_postes` dans
+  `imports.yaml`) : leur position affichée peut s'écarter de quelques kilomètres de la réalité.
+- **Liaisons de secours sans topologie.** Le classeur donne, par poste, la capacité de reprise
+  par saison et la consommation par semaine, mais pas les postes voisins qui réalimentent le
+  secours : les « sous-lignes » ne sont donc pas tracées sur la carte (`GET /api/secours`).
+- **Ouvrages ajoutés simplifiés.** Une ligne ajoutée est un tracé droit, sans longueur ni
+  capacité ; un poste ajouté n'a ni consommation ni transformateur. Ils servent à tester la
+  topologie (N-1, sources isolées), pas un dimensionnement. Les emplacements sont les centres
+  des 360 communes de Corse (open data INSEE / IGN), pas des terrains réellement disponibles ;
+  le réseau de démonstration, fictif, n'en a pas.
+- **Règle « source isolée » minimale.** Une source est refusée isolée si elle n'est plus reliée
+  à aucun autre poste ; une source reliée par une seule ligne reste acceptée (elle apparaît
+  alors dans l'analyse N-1).
 - **Secours** : comparaison simple de la consommation de la semaine à une capacité de reprise
   saisonnière, sans tenir compte de l'heure (pointe), du découpage de la charge ni des manœuvres
   HTA.

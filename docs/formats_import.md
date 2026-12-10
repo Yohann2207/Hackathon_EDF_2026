@@ -54,12 +54,21 @@ Conventions constatées dans le classeur :
   et l’annotation conserve l’heure de fin annoncée de l’événement quand ils concordent.
 - Le contrôle de cohérence compare les deux représentations dans les deux sens. Sur le
   classeur fourni, il ne relève **aucune** incohérence.
-- Un poste de la topologie est absent de la feuille `postes`. Il reste dans le référentiel
-  sans position. Les liaisons raccordées à ce poste n’ont pas de tracé sur la carte.
-  L’option `--renommer ANCIEN=NOUVEAU` remplace un identifiant partout dans l’import.
+- Une liaison du classeur cite un poste **resté en clair** (nom réel), absent de la feuille
+  `postes`. D’après l’équipe EDF, il s’agit d’un poste déjà anonymisé : le fichier local
+  `prive/sources/renommages.txt` (une ligne `ANCIEN=NOUVEAU`, ignoré par git pour ne jamais
+  versionner le nom réel) le ramène à son identifiant à chaque import, Docker compris.
+  Le renommage s’applique partout : postes, noms de lignes, tables horaires, événements et
+  texte des contraintes. L’option `--renommer ANCIEN=NOUVEAU` fait de même pour un import.
+  Sans ce fichier, le poste reste sans position et sa liaison n’a pas de tracé.
+- La feuille `contrainte_postes_antenne` donne la capacité de reprise du **secours HTA** de
+  chaque poste, mais pas toujours les postes d’où il vient. Le fichier local
+  `prive/sources/liaisons_secours.txt` (une ligne `Poste10=Poste24` ou `Poste10=Poste24,Poste43`,
+  ignoré par git) renseigne les réponses d’EDF ; à défaut, l’origine est déduite pour un poste
+  qui n’a qu’un voisin HTB et reste « à confirmer » sinon (`GET /api/secours`).
 - La tension de référence est réglable via `tension_kv` (90 kV par défaut).
-  L’analyse N-1 utilise les sources déclarées avec `--sources`. La valeur explicite
-  `auto` utilise les postes absents de la matrice des consommations comme hypothèse.
+  Les sources de l’analyse N-1 sont, par défaut (`--sources auto`), les postes absents de
+  la matrice des consommations, règle confirmée par EDF ; `--sources` permet de les lister.
 
 Le classeur contient des coordonnées GPS et un nom de poste en clair. Les fichiers issus de
 l’import sont enregistrés dans `prive/reference_edf/`.

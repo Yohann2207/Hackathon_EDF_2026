@@ -8,10 +8,10 @@ cause. Après une modification, relancez l'API (avec `--reload`, c'est automatiq
 | Fichier | Contenu |
 |---|---|
 | `application.yaml` | base de données, fuseau horaire, horloge figée, CORS, limites d'import, exports |
-| `reseau.yaml` | topologie : types de postes, niveaux de tension, postes, lignes, transformateurs |
+| `reseau.yaml` | topologie : types de postes, niveaux de tension, postes, lignes, transformateurs, emplacements de simulation |
 | `etats.yaml` | états possibles d'une ligne et leur style (couleur, motif de tirets) |
 | `couches.yaml` | couches du schéma, ordre et visibilité initiale |
-| `contraintes.yaml` | gravités, types, règles topologiques, textes importés, secours, règles métier |
+| `contraintes.yaml` | gravités, types, règles topologiques, textes importés, secours, règles de simulation, règles métier |
 | `imports.yaml` | formats des fichiers importés (un adaptateur par format), classeur EDF |
 
 ## Variables d'environnement
@@ -63,6 +63,18 @@ de `si.lignes` sont dans l'un des états de `si.etats` :
         message: "Transit limité à 90 MW sur la dorsale GREGALE - BORA."
 ```
 
+**Régler la réalimentation automatique** (`application.yaml`) :
+
+```yaml
+realimentation:
+  propositions_max: 3        # chemins proposés (le premier est recommandé)
+  longueur_defaut_km: 10     # longueur supposée d'une ligne sans longueur_km
+```
+
+Pour détecter les surcharges, renseignez une capacité en MW (`reseau.yaml`) : `capacite_mw`
+sur un niveau de tension (valeur par défaut de ses lignes) ou sur une ligne (prioritaire). Sans
+capacité, la surcharge reste « inconnue ».
+
 **Ajouter un poste ou une ligne** (`reseau.yaml`) : ajoutez-le à la liste. La base est
 resynchronisée au démarrage. Les coordonnées `x`, `y` sont celles du schéma (y vers le bas) ;
 `etiquette` place le nom (`droite`, `gauche`, `haut`, `bas`) ; `via` ajoute des coudes au tracé ;
@@ -72,6 +84,19 @@ resynchronisée au démarrage. Les coordonnées `x`, `y` sont celles du schéma 
 fichier GeoJSON est une `Feature` de type `Polygon` ou `MultiPolygon` en WGS84. Ses propriétés
 `attribution` et `source` alimentent le crédit de la carte. Relancer l’import du classeur
 projette le nouveau contour avec les postes et enregistre le résultat sous `reseau.fond_carte`.
+
+**Proposer des emplacements de nouveaux postes** (`reseau.yaml`, liste `emplacements`) :
+`{ id: E09, nom: MON VILLAGE, x: 500, y: 700, population: 300 }`. En simulation, l'outil
+« ajouter un poste » les affiche en transparence, avec une barre de recherche par nom ; un clic
+y crée un poste virtuel. Pour le classeur EDF, ce sont les **360 communes de Corse**
+(open data INSEE / IGN, `config/geographie/villages_corse.geojson`), téléchargées par
+`python scripts/telecharger_communes.py` depuis l'API Géo (geo.api.gouv.fr) et citées par
+`imports.yaml › reference_edf.emplacements_geographiques`. L'import du classeur les projette
+comme les postes (identifiant `C` + code INSEE ; une commune homonyme d'un poste est ignorée).
+
+**Règle « ne pas isoler une source »** (`contraintes.yaml`, section `simulation`) :
+`interdire_isolement_source: false` la désactive ; `message_source_isolee` est le texte du
+refus (`{id}`, `{nom}`). Une source est un poste dont le type a `est_source: true`.
 
 **Désactiver une analyse** (`contraintes.yaml`) : `actif: false` sous `poste_en_antenne`,
 `poste_hors_tension`, `contraintes_textuelles` ou `secours`.
