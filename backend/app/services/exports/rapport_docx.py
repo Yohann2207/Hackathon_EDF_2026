@@ -7,6 +7,7 @@ from datetime import date, datetime, time, timedelta
 from io import BytesIO
 
 from docx import Document
+from docx.document import Document as DocumentType
 from docx.shared import Inches, Pt, RGBColor
 
 from backend.app.models.config import Configuration
@@ -21,6 +22,21 @@ from backend.app.services.schema_poste import construire_schema_poste
 
 TYPE_MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 MAX_POSTES = 8
+
+
+def creer_document() -> DocumentType:
+    """Document Word vide, avec la mise en forme commune à tous les rapports."""
+    doc = Document()
+    for nom, taille in (("Normal", 12), ("Title", 18), ("Heading 1", 15), ("Heading 2", 13)):
+        police = doc.styles[nom].font
+        police.name = "Times New Roman"
+        police.size = Pt(taille)
+        police.color.rgb = RGBColor.from_string("000000")
+    doc.styles["Normal"].paragraph_format.line_spacing = 1.1
+    doc.styles["Normal"].paragraph_format.space_after = Pt(6)
+    section = doc.sections[0]
+    section.left_margin = section.right_margin = Inches(1)
+    return doc
 
 
 def generer_rapport(
@@ -40,16 +56,7 @@ def generer_rapport(
     postes = reseau.postes_par_id
     lignes = reseau.lignes_par_id
     dpi = configuration.application.exports.dpi_png
-    doc = Document()
-    for nom, taille in (("Normal", 12), ("Title", 18), ("Heading 1", 15), ("Heading 2", 13)):
-        police = doc.styles[nom].font
-        police.name = "Times New Roman"
-        police.size = Pt(taille)
-        police.color.rgb = RGBColor.from_string("000000")
-    doc.styles["Normal"].paragraph_format.line_spacing = 1.1
-    doc.styles["Normal"].paragraph_format.space_after = Pt(6)
-    section = doc.sections[0]
-    section.left_margin = section.right_margin = Inches(1)
+    doc = creer_document()
     doc.add_heading(f"Rapport d'exploitation du {jour:%d/%m/%Y}", level=0)
     doc.add_paragraph(f"{reseau.nom} · Situation à {instant:%H:%M}")
     if etat.temporalite is None:

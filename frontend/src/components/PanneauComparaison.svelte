@@ -3,12 +3,34 @@
   liste des lignes qui changent et des contraintes qui apparaissent ou disparaissent.
 -->
 <script lang="ts">
+  import { api, messageErreur } from '../lib/api';
   import { app } from '../lib/etat.svelte';
+  import { telecharger } from '../lib/export';
   import { decaler, formaterDateHeure } from '../lib/temps';
   import ListeContraintes from './ListeContraintes.svelte';
 
   const config = $derived(app.config);
   const diff = $derived(app.comparaison.diff);
+
+  let wordEnCours = $state(false);
+  let erreurWord = $state('');
+
+  /** Télécharge le résumé Word de la comparaison affichée. */
+  async function telechargerResume() {
+    const { instant } = app;
+    const { instant2 } = app.comparaison;
+    wordEnCours = true;
+    erreurWord = '';
+    try {
+      const document = await api.rapportComparaison(instant, instant2);
+      const nom = `comparaison_${instant.replace(/[:T]/g, '-')}_${instant2.replace(/[:T]/g, '-')}.docx`;
+      telecharger(document, nom);
+    } catch (erreur) {
+      erreurWord = messageErreur(erreur);
+    } finally {
+      wordEnCours = false;
+    }
+  }
 
   function libelleEtat(etat: string): string {
     return config?.etats[etat]?.libelle ?? etat;
@@ -51,6 +73,14 @@
   {#if diff?.donnees_disponibles === false}
     <p class="discret">La comparaison exige deux dates couvertes par le classeur.</p>
   {:else if diff}
+    <section>
+      <button class="word" disabled={wordEnCours} onclick={telechargerResume}>
+        {wordEnCours ? 'Résumé en cours…' : 'Télécharger le résumé (Word)'}
+      </button>
+      {#if erreurWord}
+        <p class="echec" role="alert">{erreurWord}</p>
+      {/if}
+    </section>
     <section>
       <h2>Lignes modifiées ({diff.changements.length})</h2>
       <p class="discret">
@@ -103,6 +133,13 @@
     flex-wrap: wrap;
     gap: 4px;
     margin-top: 6px;
+  }
+  .word {
+    width: 100%;
+  }
+  .echec {
+    color: #b3261e;
+    font-weight: 600;
   }
   ul {
     margin: 0;

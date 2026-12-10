@@ -82,6 +82,18 @@ export interface RequeteRealimentation extends RequeteSimulation {
   poste_id: string;
 }
 
+const TYPE_WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+/** Récupère un document Word produit par le serveur. */
+async function telechargerWord(adresse: string): Promise<Blob> {
+  const reponse = await fetch(adresse);
+  if (!reponse.ok) await lire<never>(reponse);
+  if (reponse.headers.get('Content-Type')?.split(';')[0] !== TYPE_WORD) {
+    throw new Error('Le serveur n’a pas renvoyé un document Word.');
+  }
+  return reponse.blob();
+}
+
 export const api = {
   session: () => obtenir<EtatAuthentification>('/auth/session'),
   connecter: (username: string, motDePasse: string) =>
@@ -134,17 +146,11 @@ export const api = {
 
   /** Adresse d'un export produit par le serveur (image du schéma ou rapport Word). */
   urlExport: (format: 'svg' | 'png' | 'pdf', t: string) => url(`/export/${format}`, { t }),
-  rapportWord: async (jour: string, heure: string): Promise<Blob> => {
-    const reponse = await fetch(url('/export/docx', { jour, heure }));
-    if (!reponse.ok) await lire<never>(reponse);
-    if (
-      reponse.headers.get('Content-Type')?.split(';')[0] !==
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    ) {
-      throw new Error('Le serveur n’a pas renvoyé un document Word.');
-    }
-    return reponse.blob();
-  },
+  rapportWord: (jour: string, heure: string): Promise<Blob> =>
+    telechargerWord(url('/export/docx', { jour, heure })),
+  /** Résumé Word de la comparaison de deux instants. */
+  rapportComparaison: (t1: string, t2: string): Promise<Blob> =>
+    telechargerWord(url('/export/comparaison', { t1, t2 })),
 };
 
 /** Message lisible pour n'importe quelle erreur. */

@@ -6,7 +6,7 @@ bibliothèques manquent, seules ces routes répondent « 501 », le reste de l'A
 
 from __future__ import annotations
 
-from datetime import date, time
+from datetime import date, datetime, time
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
@@ -53,6 +53,30 @@ def rapport_word(
     heure_rapport = heure or configuration.application.exports.heure_rapport
     contenu = generer_rapport(connexion, configuration, jour, heure_rapport, maintenant)
     return _piece_jointe(contenu, TYPE_MIME_DOCX, f"rapport_reseau_{jour:%Y-%m-%d}.docx")
+
+
+@routeur.get("/export/comparaison", summary="Rapport Word de la comparaison de deux instants")
+def rapport_comparaison(
+    t1: Annotated[datetime, Query(description="Premier instant (ISO 8601, heure locale).")],
+    t2: Annotated[datetime, Query(description="Second instant (ISO 8601, heure locale).")],
+    configuration: ConfigurationDep,
+    connexion: ConnexionDep,
+    maintenant: MaintenantDep,
+) -> Response:
+    """Synthèse des écarts entre les situations à ``t1`` et ``t2`` : lignes modifiées,
+    contraintes et risques N-1 apparus ou disparus, avec les deux schémas."""
+    try:
+        from backend.app.services.exports.rapport_comparaison import (
+            TYPE_MIME_DOCX,
+            generer_rapport_comparaison,
+        )
+    except ImportError as erreur:
+        raise HTTPException(NON_IMPLEMENTE, f"Export Word indisponible : {erreur}") from erreur
+    debut = normaliser(t1, configuration, maintenant)
+    fin = normaliser(t2, configuration, maintenant)
+    contenu = generer_rapport_comparaison(connexion, configuration, debut, fin, maintenant)
+    nom = f"comparaison_{debut:%Y-%m-%d_%Hh%M}_{fin:%Y-%m-%d_%Hh%M}.docx"
+    return _piece_jointe(contenu, TYPE_MIME_DOCX, nom)
 
 
 @routeur.get("/export/{format_image}", summary="Schéma du réseau en SVG, PNG ou PDF")

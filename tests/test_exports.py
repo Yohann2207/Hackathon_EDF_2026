@@ -14,6 +14,7 @@ pytest.importorskip("docx")
 from backend.app.db import depot
 from backend.app.models.config import Configuration
 from backend.app.services.etat import etat_reseau_a
+from backend.app.services.exports.rapport_comparaison import generer_rapport_comparaison
 from backend.app.services.exports.rapport_docx import generer_rapport
 from backend.app.services.exports.rendu import (
     dessiner_reseau,
@@ -87,3 +88,39 @@ def test_rapport_word_d_une_journee(
     assert "Élagage" in texte  # tableau des travaux
     assert "TRAMONTANE (P01) est hors tension" in texte  # contraintes de la journée
     assert len(images) >= 2  # schéma du réseau + sous-schémas des postes concernés
+
+
+def lire_document(contenu: bytes) -> str:
+    with zipfile.ZipFile(io.BytesIO(contenu)) as archive:
+        return archive.read("word/document.xml").decode()
+
+
+def test_rapport_word_de_comparaison(
+    connexion_avec_travaux: sqlite3.Connection, configuration: Configuration
+) -> None:
+    contenu = generer_rapport_comparaison(
+        connexion_avec_travaux,
+        configuration,
+        date("2026-12-01T07:00"),  # avant les travaux
+        date("2026-12-01T10:00"),  # pendant les travaux
+        MAINTENANT,
+    )
+    texte = lire_document(contenu)
+    assert "Comparaison de deux situations du réseau" in texte
+    assert "01/12/2026 à 07:00" in texte and "01/12/2026 à 10:00" in texte
+    assert "Lignes modifiées (2)" in texte
+    assert "Élagage" in texte  # annotation de la ligne consignée
+    assert "TRAMONTANE (P01) est hors tension" in texte  # contrainte apparue
+    assert "Nouveaux risques en B" in texte
+
+
+def test_rapport_de_comparaison_sans_difference(
+    connexion: sqlite3.Connection, configuration: Configuration
+) -> None:
+    texte = lire_document(
+        generer_rapport_comparaison(
+            connexion, configuration, date("2026-12-01T07:00"), date("2026-12-01T08:00"), MAINTENANT
+        )
+    )
+    assert "Aucune ligne ne change d'état." in texte
+    assert "Aucune contrainte n'apparaît." in texte

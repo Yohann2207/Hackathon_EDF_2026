@@ -30,6 +30,7 @@ omis, la situation calculée est celle de **maintenant**.
 | `GET /api/postes/{id}/schema?t=` | sous-schéma unifilaire d'un poste, disposition prête à dessiner |
 | `GET /api/export/{svg,png,pdf}?t=&transits=` | schéma du réseau (rendu serveur) |
 | `GET /api/export/docx?jour=&heure=` | rapport Word d'une journée |
+| `GET /api/export/comparaison?t1=&t2=` | résumé Word de la comparaison de deux instants (écarts, deux schémas, contraintes et risques N-1 apparus ou disparus) |
 | `POST /api/import/{historique,travaux,transits,consommations}` | import d'un fichier (multipart, champ `fichier`) |
 | `GET /api/imports` | journal des derniers imports |
 

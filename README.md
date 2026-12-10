@@ -14,7 +14,7 @@ deux situations, de simuler des consignations et de repérer les risques **N-1**
 |---|---|
 | État de chaque ligne à un instant (sous tension, consignée, état spécial) | `GET /api/etat?t=…` |
 | Historique avant « maintenant », programme prévisionnel après | `backend/app/services/etat.py` |
-| Comparaison de deux instants (lignes modifiées, contraintes apparues ou disparues) | `GET /api/diff` |
+| Comparaison de deux instants (lignes modifiées, contraintes apparues ou disparues), avec **résumé Word** téléchargeable | `GET /api/diff`, `GET /api/export/comparaison` |
 | Contraintes : règles métier, postes hors tension ou en antenne, textes importés | `config/contraintes.yaml` |
 | **Analyse N-1** : lignes critiques et postes qu'elles couperaient | `risques_n1` dans `/api/etat` |
 | **Simulation interactive** sur la carte : couper une ligne, tirer une ligne, créer un poste sur l'une des 360 communes de Corse (recherche par nom, open data INSEE / IGN), annuler / rétablir ; refus d'isoler une source | `POST /api/simulation` |

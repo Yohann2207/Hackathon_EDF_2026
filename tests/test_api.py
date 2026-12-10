@@ -266,3 +266,21 @@ def test_un_intervalle_trop_long_est_refuse(client: TestClient) -> None:
         "/api/contraintes/fenetres", params={"debut": "2030-01-01T00:00", "fin": "2030-06-01T00:00"}
     )
     assert reponse.status_code == 422
+
+
+def test_export_word_de_comparaison(client: TestClient) -> None:
+    reponse = client.get(
+        "/api/export/comparaison", params={"t1": "2026-12-10T10:00", "t2": "2026-12-11T10:00"}
+    )
+    assert reponse.status_code == 200
+    assert reponse.headers["content-type"].startswith(
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    )
+    assert (
+        "comparaison_2026-12-10_10h00_2026-12-11_10h00.docx"
+        in reponse.headers["content-disposition"]
+    )
+    assert reponse.content.startswith(b"PK")  # un .docx est une archive zip
+    assert (
+        client.get("/api/export/comparaison", params={"t1": "2026-12-10T10:00"}).status_code == 422
+    )
