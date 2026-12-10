@@ -62,7 +62,7 @@
 
   const COULEUR_EVIDENCE = '#6a4ce2';
   const COULEUR_RISQUE = '#fbb315';
-  const COULEUR_SELECTION = '#1f5fae';
+  const COULEUR_SELECTION = '#0059CF';
   const RAYON_POSTE = 9;
   const TAILLE_NOM_GEOGRAPHIQUE = 18;
 
