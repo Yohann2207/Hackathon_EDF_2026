@@ -492,13 +492,15 @@
     outline: none;
   }
   .outil-couper .ligne,
-  .outil-couper .poste {
+  .outil-couper .poste,
+  .outil-hors_tension .poste {
     cursor: crosshair;
   }
   .outil-ligne .poste {
     cursor: cell;
   }
   .outil-ligne .ligne,
+  .outil-hors_tension .ligne,
   .outil-poste .ligne {
     cursor: not-allowed;
   }

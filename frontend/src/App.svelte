@@ -23,6 +23,7 @@
     ajouterPosteSurEmplacement,
     app,
     basculerLigneSimulee,
+    basculerPosteHorsTension,
     choisirExtremite,
     initialiser,
     planifierRafraichissement,
@@ -128,6 +129,8 @@
       basculerLigneSimulee(cible.id);
     } else if (outil === 'couper' && ajouts.has(cible.id)) {
       retirerPosteSimule(cible.id);
+    } else if (outil === 'hors_tension' && cible.type === 'poste') {
+      basculerPosteHorsTension(cible.id);
     } else if (outil === 'ligne' && cible.type === 'poste') {
       choisirExtremite(cible.id);
     } else if (outil === 'selection' || cible.type === 'poste') {

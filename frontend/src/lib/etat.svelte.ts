@@ -13,6 +13,7 @@ import {
   ajouterPoste,
   basculerLigne,
   etendreReseau,
+  mettrePosteHorsTension,
   refusIsolement,
   requeteSimulation,
   retirerPoste,
@@ -302,6 +303,27 @@ export function basculerLigneSimulee(ligneId: string): void {
     return;
   }
   agir(basculerLigne(scenarioCourant(), ligneId, etat.en_service));
+}
+
+/**
+ * Outil « hors tension » : coupe toutes les lignes en service du poste, ou le remet sous
+ * tension s'il l'est déjà par le scénario. Une seule action, donc un seul « annuler ».
+ */
+export function basculerPosteHorsTension(posteId: string): void {
+  if (!app.etat || app.etat.instant.slice(0, 16) !== app.instant) {
+    app.simulation.message = 'Situation en cours de calcul : réessayez dans un instant.';
+    return;
+  }
+  const etat = app.etat;
+  const enService = (id: string) => etat.lignes.find((l) => l.ligne_id === id)?.en_service ?? false;
+  const lignes = app.reseau?.lignes ?? [];
+  const actuel = scenarioCourant();
+  const suivant = mettrePosteHorsTension(actuel, posteId, lignes, enService);
+  if (JSON.stringify(suivant) === JSON.stringify(actuel)) {
+    app.simulation.message = 'Ce poste n’a aucune ligne en service à couper.';
+    return;
+  }
+  agir(suivant);
 }
 
 /** Retire un ouvrage ajouté (poste et ses lignes). */
