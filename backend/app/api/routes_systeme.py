@@ -52,6 +52,7 @@ def configuration_publique(
         transits=PlageDonnees(debut=debut_transits, fin=fin_transits),
         couverture_reference=configuration.application.temps.couverture_reference,
         regles_simulation=configuration.contraintes.simulation,
+        sante_reseau=configuration.application.sante_reseau,
         liaisons=ParametresLiaisons(
             devise=configuration.couts.devise,
             types={nom: t.libelle for nom, t in configuration.couts.types_liaison.items()},

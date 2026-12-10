@@ -54,3 +54,14 @@ realimentation:
   # Longueur supposée (km) d'une ligne dont la longueur est inconnue : départage les chemins
   # qui demandent autant de manœuvres.
   longueur_defaut_km: 10
+
+sante_reseau:
+  # Jauge de santé du réseau (onglet Visualisation) : le score part de 100 et perd ces points
+  # pour chaque anomalie de la situation affichée (résultat borné entre 0 et 100).
+  penalite_poste_hors_tension: 25
+  penalite_risque_n1: 4
+  penalite_secours_insuffisant: 5
+  penalite_ligne_indisponible: 1.5
+  # Couleur de la jauge : score >= seuil_bon → bon ; >= seuil_vigilance → vigilance ; sinon critique.
+  seuil_bon: 80
+  seuil_vigilance: 50

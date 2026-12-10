@@ -158,6 +158,27 @@ class ParametresRealimentation(ModeleConfig):
     )
 
 
+class ParametresSanteReseau(ModeleConfig):
+    """Jauge de santé du réseau (onglet Visualisation) : score de 0 à 100.
+
+    Le score part de 100 et perd, pour chaque anomalie de la situation affichée, le nombre de
+    points indiqué ici. Les seuils fixent la couleur de la jauge (bon / vigilance / critique).
+    """
+
+    penalite_poste_hors_tension: float = Field(default=25.0, ge=0)
+    penalite_risque_n1: float = Field(default=4.0, ge=0)
+    penalite_secours_insuffisant: float = Field(default=5.0, ge=0)
+    penalite_ligne_indisponible: float = Field(default=1.5, ge=0)
+    seuil_bon: int = Field(default=80, ge=0, le=100)
+    seuil_vigilance: int = Field(default=50, ge=0, le=100)
+
+    @model_validator(mode="after")
+    def _seuils_ordonnes(self) -> ParametresSanteReseau:
+        if self.seuil_vigilance > self.seuil_bon:
+            raise ValueError("seuil_vigilance doit être inférieur ou égal à seuil_bon.")
+        return self
+
+
 class ParametresFront(ModeleConfig):
     """Front compilé servi par le backend."""
 
@@ -181,6 +202,7 @@ class ConfigApplication(ModeleConfig):
     televersement: ParametresTeleversement = Field(default_factory=ParametresTeleversement)
     exports: ParametresExports = Field(default_factory=ParametresExports)
     realimentation: ParametresRealimentation = Field(default_factory=ParametresRealimentation)
+    sante_reseau: ParametresSanteReseau = Field(default_factory=ParametresSanteReseau)
 
 
 # =============================================================================

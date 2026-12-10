@@ -93,6 +93,21 @@ realimentation:
   longueur_defaut_km: 10     # longueur supposée d'une ligne sans longueur_km
 ```
 
+### Jauge de santé du réseau
+
+La jauge de l'onglet Visualisation (score de 0 à 100) part de 100 et retire des points pour
+chaque anomalie de la situation affichée ; tout se règle dans `application.yaml` :
+
+```yaml
+sante_reseau:
+  penalite_poste_hors_tension: 25   # par poste hors tension
+  penalite_risque_n1: 4             # par ligne critique (risque N-1)
+  penalite_secours_insuffisant: 5   # par poste dont le secours est insuffisant
+  penalite_ligne_indisponible: 1.5  # par ligne hors service
+  seuil_bon: 80                     # score >= 80 : vert
+  seuil_vigilance: 50               # score >= 50 : orange, en dessous : rouge
+```
+
 Pour détecter les surcharges, renseignez une capacité en MW (`reseau.yaml`) : `capacite_mw`
 sur un niveau de tension (valeur par défaut de ses lignes) ou sur une ligne (prioritaire). Sans
 capacité, la surcharge reste « inconnue ».

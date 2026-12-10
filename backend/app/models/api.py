@@ -13,6 +13,7 @@ from backend.app.models.config import (
     DefinitionEtat,
     Gravite,
     NiveauTension,
+    ParametresSanteReseau,
     ReglesSimulation,
     StyleHta,
     TypeContrainte,
@@ -79,6 +80,10 @@ class ConfigPublique(ModeleDomaine):
     regles_simulation: ReglesSimulation = Field(default_factory=ReglesSimulation)
     liaisons: ParametresLiaisons = Field(
         description="Types de liaison proposés à la création d'une ligne (couts.yaml)."
+    )
+    sante_reseau: ParametresSanteReseau = Field(
+        default_factory=ParametresSanteReseau,
+        description="Pénalités et seuils de la jauge de santé du réseau (application.yaml).",
     )
 
 

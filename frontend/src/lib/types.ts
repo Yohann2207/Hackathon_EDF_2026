@@ -72,8 +72,20 @@ export interface ConfigPublique {
     message_source_isolee: string;
     catastrophes: TypeCatastrophe[];
   };
+  /** Pénalités et seuils de la jauge de santé du réseau (application.yaml). */
+  sante_reseau: ParametresSanteReseau;
   /** Types de liaison proposés à la création d'une ligne (le premier par défaut). */
   liaisons: { devise: string; types: Record<string, string>; coefficient_detour: number };
+}
+
+/** Paramètres de la jauge de santé du réseau. */
+export interface ParametresSanteReseau {
+  penalite_poste_hors_tension: number;
+  penalite_risque_n1: number;
+  penalite_secours_insuffisant: number;
+  penalite_ligne_indisponible: number;
+  seuil_bon: number;
+  seuil_vigilance: number;
 }
 
 /** Type de catastrophe naturelle simulable (contraintes.yaml › simulation › catastrophes). */

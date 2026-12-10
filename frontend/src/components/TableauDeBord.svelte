@@ -28,6 +28,7 @@
   } from '../lib/visualisation';
   import CourbeChronologique from './CourbeChronologique.svelte';
   import GraphiqueEvenements from './GraphiqueEvenements.svelte';
+  import JaugeSante from './JaugeSante.svelte';
   import Schema from './Schema.svelte';
 
   /** Couches de la mini-carte : l'essentiel, sans les noms ni les transits. */
@@ -438,6 +439,10 @@
     {#if chargement}
       <p class="discret chargement" role="status">Chargement des données de la période…</p>
     {/if}
+
+    <div class="carte">
+      <JaugeSante etat={etatAuCurseur} parametres={config.sante_reseau} />
+    </div>
 
     <section class="indicateurs" aria-label="Indicateurs">
       <article class="carte indicateur puissance">
