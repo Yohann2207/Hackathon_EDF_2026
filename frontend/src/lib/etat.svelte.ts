@@ -7,15 +7,19 @@
  */
 
 import { api, ErreurApi, messageErreur } from './api';
+import { evaluerImpact } from './catastrophe';
 import { annuler, enregistrer, nouvelHistorique, retablir, type Historique } from './historique';
 import {
   ajouterLigne,
   ajouterPoste,
   basculerLigne,
+  ajouterCatastrophe,
   etendreReseau,
+  lignesSinistrees,
   mettrePosteHorsTension,
   refusIsolement,
   requeteSimulation,
+  retirerCatastrophe,
   retirerPoste,
   scenarioVide,
   type OutilCarte,
@@ -30,6 +34,7 @@ import type {
   Realimentation,
   Reseau,
   TransitsReseau,
+  TypeCatastrophe,
 } from './types';
 
 export type Mode = 'exploration' | 'comparaison' | 'simulation' | 'visualisation';
@@ -75,6 +80,8 @@ export const app = $state({
     outil: 'couper' as OutilCarte,
     /** Mode « ajouter une ligne » : premier poste choisi. */
     posteEnAttente: null as string | null,
+    /** Outil « catastrophe » : type choisi et rayon de la zone d'effet (km). */
+    catastrophe: { type: '', rayonKm: 0 },
     /** Outil « ajouter un poste » : nom de commune saisi dans la barre de recherche. */
     recherche: '',
     /** Dernier refus (règle d'exploitation ou erreur du serveur). */
@@ -286,6 +293,10 @@ export function reinitialiserSimulation(): void {
 
 export function choisirOutil(outil: OutilCarte): void {
   app.simulation.outil = outil;
+  if (outil === 'catastrophe' && !typeCatastropheChoisi()) {
+    const premier = app.config?.regles_simulation.catastrophes[0];
+    if (premier) choisirTypeCatastrophe(premier.id);
+  }
   app.simulation.posteEnAttente = null;
   app.simulation.recherche = '';
   app.selection = null;
@@ -302,6 +313,11 @@ export function effacerMessageSimulation(): void {
 export function basculerLigneSimulee(ligneId: string): void {
   if (!app.etat || app.etat.instant.slice(0, 16) !== app.instant) {
     app.simulation.message = 'Situation en cours de calcul : réessayez dans un instant.';
+    return;
+  }
+  if (lignesSinistrees(scenarioCourant()).includes(ligneId)) {
+    app.simulation.message =
+      'Ligne mise hors service par une catastrophe : retirez la catastrophe.';
     return;
   }
   const etat = app.etat.lignes.find((l) => l.ligne_id === ligneId);
@@ -332,6 +348,53 @@ export function basculerPosteHorsTension(posteId: string): void {
     return;
   }
   agir(suivant);
+}
+
+/** Type de catastrophe actuellement choisi dans la barre d'outils. */
+export function typeCatastropheChoisi(): TypeCatastrophe | undefined {
+  return app.config?.regles_simulation.catastrophes.find(
+    (c) => c.id === app.simulation.catastrophe.type,
+  );
+}
+
+/** Choisit un type de catastrophe et reprend son rayon par défaut. */
+export function choisirTypeCatastrophe(id: string): void {
+  const type = app.config?.regles_simulation.catastrophes.find((c) => c.id === id);
+  if (!type) return;
+  app.simulation.catastrophe = { type: id, rayonKm: type.rayon_km_defaut };
+}
+
+/**
+ * Pose la catastrophe choisie au point cliqué (coordonnées du schéma). Les postes de la zone
+ * et les lignes qui la traversent, selon le type, sont mis hors service : une seule action,
+ * annulable. Sans ouvrage touché, rien n'est posé.
+ */
+export function placerCatastrophe(x: number, y: number): void {
+  const type = typeCatastropheChoisi();
+  if (!type || !app.reseauBase) return;
+  const rayonKm = app.simulation.catastrophe.rayonKm;
+  const impact = evaluerImpact(app.reseauBase, type, { x, y }, rayonKm);
+  if (!impact.lignes.length && !impact.postes.length) {
+    app.simulation.message = type.bande_littorale_km
+      ? 'Aucun ouvrage proche du rivage dans cette zone.'
+      : 'Aucun ouvrage dans cette zone.';
+    return;
+  }
+  agir(
+    ajouterCatastrophe(scenarioCourant(), {
+      type: type.id,
+      x,
+      y,
+      rayon_km: rayonKm,
+      postes: impact.postes,
+      lignes: impact.lignes,
+    }),
+  );
+}
+
+/** Retire une catastrophe : ses ouvrages retrouvent leur état. */
+export function retirerCatastropheSimulee(catastropheId: string): void {
+  agir(retirerCatastrophe(scenarioCourant(), catastropheId));
 }
 
 /** Retire un ouvrage ajouté (poste et ses lignes). */

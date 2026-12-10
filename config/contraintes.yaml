@@ -68,6 +68,47 @@ simulation:
   interdire_isolement_source: true
   message_source_isolee: "Action refusée : la source {nom} ({id}) ne serait plus reliée à aucun poste. Créez d'abord un autre chemin."
 
+  # Catastrophes naturelles simulables (outil « catastrophe » de la simulation). Une catastrophe
+  # est un cercle posé sur la carte :
+  #   touche_postes      les postes dans le cercle sont hors service, avec toutes leurs lignes ;
+  #   touche_lignes      les lignes dont le tracé traverse le cercle sont hors service ;
+  #   bande_littorale_km si renseigné, seuls les ouvrages à moins de cette distance du rivage
+  #                      sont touchés (risques littoraux ; exige le fond de carte).
+  # Les ouvrages touchés échappent à la règle « ne pas isoler une source ».
+  # Sans cette liste, les quatre catastrophes ci-dessous sont proposées par défaut.
+  catastrophes:
+    - id: inondation_torrentielle
+      libelle: Inondation torrentielle
+      description: "Crue soudaine : les postes en fond de vallée sont noyés."
+      couleur: "#2f7fc1"
+      rayon_km_defaut: 8
+      rayon_km_min: 2
+      rayon_km_max: 30
+      touche_postes: true
+      touche_lignes: false
+    - id: feu_foret
+      libelle: Feu de forêt
+      description: "Les lignes qui traversent la zone sont déclenchées, les postes évacués."
+      couleur: "#d9480f"
+      rayon_km_defaut: 10
+      rayon_km_min: 2
+      rayon_km_max: 40
+    - id: mouvement_terrain
+      libelle: Mouvement de terrain
+      description: "Glissement ou éboulement : pylônes et postes de la zone endommagés."
+      couleur: "#8d6e3f"
+      rayon_km_defaut: 4
+      rayon_km_min: 1
+      rayon_km_max: 15
+    - id: risque_littoral
+      libelle: Risque littoral
+      description: "Submersion marine ou érosion : ouvrages proches du rivage touchés."
+      couleur: "#17899b"
+      rayon_km_defaut: 15
+      rayon_km_min: 5
+      rayon_km_max: 60
+      bande_littorale_km: 3
+
 # Règles métier. Une règle se déclenche quand TOUTES les lignes de « si.lignes »
 # sont dans l'un des états de « si.etats ». Chaque impact cible des lignes et/ou des postes.
 regles:

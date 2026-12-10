@@ -112,21 +112,23 @@ def chemins_alternatifs(
     alimentes: Collection[str],
     liaisons: Iterable[Liaison],
     maximum: int,
+    interdites: Collection[str] = frozenset(),
 ) -> list[Chemin]:
     """Jusqu'à ``maximum`` chemins distincts (par leurs lignes à fermer), du moins coûteux
-    au plus coûteux."""
+    au plus coûteux. Les lignes ``interdites`` ne sont jamais empruntées."""
     liaisons = list(liaisons)
     en_service = {liaison.id: liaison.en_service for liaison in liaisons}
 
     def a_fermer(chemin: Chemin) -> frozenset[str]:
         return frozenset(ligne for ligne in chemin.lignes if not en_service[ligne])
 
-    premier = plus_court_chemin(cible, alimentes, liaisons)
+    base = frozenset(interdites)
+    premier = plus_court_chemin(cible, alimentes, liaisons, base)
     if premier is None:
         return []
     ordre = itertools.count()
     # File de candidats : (coût, rang d'insertion, chemin, lignes interdites pour l'obtenir)
-    candidats = [(premier.cout, next(ordre), premier, frozenset[str]())]
+    candidats = [(premier.cout, next(ordre), premier, base)]
     deja_vus: set[frozenset[str]] = set()
     retenus: list[Chemin] = []
     while candidats and len(retenus) < maximum:

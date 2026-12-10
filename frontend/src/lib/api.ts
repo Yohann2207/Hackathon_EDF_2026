@@ -70,6 +70,8 @@ export interface RequeteSimulation {
   instant: string;
   lignes_hors_service: string[];
   lignes_en_service: string[];
+  /** Lignes mises hors service par une catastrophe (échappent à la règle des sources). */
+  lignes_sinistrees: string[];
   postes_ajoutes: PosteAjoute[];
   lignes_ajoutees: LigneAjoutee[];
 }

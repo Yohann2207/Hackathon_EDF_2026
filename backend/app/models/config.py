@@ -568,6 +568,79 @@ class Regle(ModeleConfig):
 _AvecTypeEtGravite = RegleTopologique | ParametresContraintesTextuelles | ParametresSecours | Impact
 
 
+class TypeCatastrophe(ModeleConfig):
+    """Type de catastrophe naturelle simulable : zone d'effet et ouvrages qu'elle met hors service.
+
+    Une catastrophe est un cercle posé sur la carte. Elle met hors service les postes situés
+    dans le cercle (avec toutes leurs lignes) si ``touche_postes``, et les lignes dont le tracé
+    le traverse si ``touche_lignes``. Avec ``bande_littorale_km``, seuls les ouvrages situés à
+    moins de cette distance du rivage sont touchés (risques littoraux).
+    """
+
+    id: str = Field(pattern=MOTIF_IDENTIFIANT)
+    libelle: str = Field(min_length=1)
+    description: str = ""
+    couleur: str = Field(pattern=MOTIF_COULEUR)
+    rayon_km_defaut: float = Field(gt=0)
+    rayon_km_min: float = Field(gt=0)
+    rayon_km_max: float = Field(gt=0)
+    touche_postes: bool = True
+    touche_lignes: bool = True
+    bande_littorale_km: float | None = Field(default=None, gt=0)
+
+    @model_validator(mode="after")
+    def _rayons_coherents(self) -> TypeCatastrophe:
+        if not self.rayon_km_min <= self.rayon_km_defaut <= self.rayon_km_max:
+            raise ValueError(f"{self.id} : rayon_km_min <= rayon_km_defaut <= rayon_km_max attendu")
+        if not (self.touche_postes or self.touche_lignes):
+            raise ValueError(f"{self.id} : la catastrophe ne touche ni postes ni lignes")
+        return self
+
+
+def catastrophes_par_defaut() -> list[TypeCatastrophe]:
+    """Catastrophes proposées quand ``contraintes.yaml`` n'en déclare aucune."""
+    return [
+        TypeCatastrophe(
+            id="inondation_torrentielle",
+            libelle="Inondation torrentielle",
+            description="Crue soudaine : les postes en fond de vallée sont noyés.",
+            couleur="#2f7fc1",
+            rayon_km_defaut=8,
+            rayon_km_min=2,
+            rayon_km_max=30,
+            touche_lignes=False,
+        ),
+        TypeCatastrophe(
+            id="feu_foret",
+            libelle="Feu de forêt",
+            description="Les lignes qui traversent la zone sont déclenchées, les postes évacués.",
+            couleur="#d9480f",
+            rayon_km_defaut=10,
+            rayon_km_min=2,
+            rayon_km_max=40,
+        ),
+        TypeCatastrophe(
+            id="mouvement_terrain",
+            libelle="Mouvement de terrain",
+            description="Glissement ou éboulement : pylônes et postes de la zone endommagés.",
+            couleur="#8d6e3f",
+            rayon_km_defaut=4,
+            rayon_km_min=1,
+            rayon_km_max=15,
+        ),
+        TypeCatastrophe(
+            id="risque_littoral",
+            libelle="Risque littoral",
+            description="Submersion marine ou érosion : ouvrages proches du rivage touchés.",
+            couleur="#17899b",
+            rayon_km_defaut=15,
+            rayon_km_min=5,
+            rayon_km_max=60,
+            bande_littorale_km=3,
+        ),
+    ]
+
+
 class ReglesSimulation(ModeleConfig):
     """Règles d'exploitation vérifiées avant d'accepter un scénario de simulation."""
 
@@ -579,6 +652,17 @@ class ReglesSimulation(ModeleConfig):
         default="Action refusée : la source {nom} ({id}) serait isolée du réseau.",
         description="Message de refus. Variables : {id}, {nom}.",
     )
+    catastrophes: list[TypeCatastrophe] = Field(
+        default_factory=catastrophes_par_defaut,
+        description="Catastrophes naturelles que l'on peut simuler sur la carte.",
+    )
+
+    @model_validator(mode="after")
+    def _catastrophes_uniques(self) -> ReglesSimulation:
+        identifiants = [c.id for c in self.catastrophes]
+        if doublons := _doublons(identifiants):
+            raise ValueError(f"catastrophes en double : {', '.join(doublons)}")
+        return self
 
 
 class ConfigContraintes(ModeleConfig):

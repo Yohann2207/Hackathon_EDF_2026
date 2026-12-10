@@ -11,7 +11,9 @@
     annulerSimulation,
     app,
     choisirOutil,
+    choisirTypeCatastrophe,
     effacerMessageSimulation,
+    typeCatastropheChoisi,
     retablirSimulation,
   } from '../lib/etat.svelte';
   import { peutAnnuler, peutRetablir } from '../lib/historique';
@@ -26,6 +28,7 @@
     { id: 'selection', icone: '➤', libelle: 'Sélectionner (détails)' },
     { id: 'couper', icone: '✂', libelle: 'Couper / rétablir une ligne' },
     { id: 'hors_tension', icone: '⏻', libelle: 'Mettre un poste hors tension / le remettre' },
+    { id: 'catastrophe', icone: '🌪', libelle: 'Simuler une catastrophe naturelle' },
     { id: 'ligne', icone: '⟋', libelle: 'Ajouter une ligne (clic sur deux postes)' },
     { id: 'poste', icone: '⊕', libelle: 'Ajouter un poste sur un emplacement' },
   ];
@@ -54,6 +57,8 @@
         return 'Cliquez sur une ligne pour la couper (ou la rétablir), sur un poste ajouté pour le retirer.';
       case 'hors_tension':
         return 'Cliquez sur un poste pour couper toutes ses lignes (un second clic le remet sous tension).';
+      case 'catastrophe':
+        return 'Choisissez le type et le rayon, puis cliquez sur la carte pour poser la zone.';
       case 'ligne':
         return app.simulation.posteEnAttente
           ? "Cliquez sur le poste d'arrivée (Échap pour annuler)."
@@ -142,6 +147,35 @@
         </ul>
       {:else if app.simulation.recherche.trim()}
         <p class="vide">Aucune commune libre ne correspond.</p>
+      {/if}
+    </div>
+  {/if}
+  {#if app.simulation.outil === 'catastrophe'}
+    {@const choisi = typeCatastropheChoisi()}
+    <div class="catastrophe" role="group" aria-label="Catastrophe naturelle">
+      <div class="types">
+        {#each app.config?.regles_simulation.catastrophes ?? [] as type (type.id)}
+          <button
+            class:actif={choisi?.id === type.id}
+            aria-pressed={choisi?.id === type.id}
+            style:--couleur={type.couleur}
+            title={type.description}
+            onclick={() => choisirTypeCatastrophe(type.id)}>{type.libelle}</button
+          >
+        {/each}
+      </div>
+      {#if choisi}
+        <label class="rayon">
+          <span>Rayon de la zone : <strong>{app.simulation.catastrophe.rayonKm} km</strong></span>
+          <input
+            type="range"
+            min={choisi.rayon_km_min}
+            max={choisi.rayon_km_max}
+            step="1"
+            bind:value={app.simulation.catastrophe.rayonKm}
+          />
+        </label>
+        <small>{choisi.description}</small>
       {/if}
     </div>
   {/if}
@@ -250,6 +284,44 @@
     background: var(--accent-clair);
   }
   .recherche small {
+    color: var(--encre-secondaire);
+  }
+  .catastrophe {
+    display: grid;
+    gap: 6px;
+    width: 340px;
+    max-width: 100%;
+    padding: 8px;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+    font-size: 12px;
+  }
+  .types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .types button {
+    padding: 3px 8px;
+    font-size: 12px;
+    border: 2px solid var(--couleur);
+    background: var(--surface);
+    color: var(--encre);
+  }
+  .types button.actif {
+    background: var(--couleur);
+    color: #fff;
+  }
+  .rayon {
+    display: grid;
+    gap: 2px;
+  }
+  .rayon input {
+    width: 100%;
+  }
+  .catastrophe small {
     color: var(--encre-secondaire);
   }
   .refus {

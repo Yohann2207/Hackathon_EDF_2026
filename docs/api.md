@@ -108,6 +108,10 @@ Origines possibles d'une contrainte : `regle` (règle de `contraintes.yaml`), `t
 }
 ```
 
+`lignes_sinistrees` liste les lignes mises hors service par une catastrophe naturelle simulée :
+comme les coupures, mais elles peuvent isoler une source (une catastrophe ne se décide pas) et
+`/api/realimentation` ne les propose jamais à la fermeture.
+
 Réponse au même format que `/api/etat`, avec `"simulation": true` et `"source": "simulation"`
 pour les lignes concernées (y compris les lignes ajoutées). Les postes ajoutés prennent la
 position et le nom de leur emplacement (`GET /api/reseau` › `emplacements`) ; `type` et

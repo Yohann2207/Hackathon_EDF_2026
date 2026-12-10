@@ -8,6 +8,7 @@
     app,
     basculerLigneSimulee,
     reinitialiserSimulation,
+    retirerCatastropheSimulee,
     retirerPosteSimule,
     scenarioCourant,
   } from '../lib/etat.svelte';
@@ -21,6 +22,13 @@
       texte: 'remise en service',
       retirer: basculerLigneSimulee,
     })),
+    ...scenario.catastrophes.map((c) => ({
+      id: c.id,
+      texte: `${libelleCatastrophe(c.type)} (${c.rayon_km} km) : ${c.lignes.length} ligne(s) hors service${
+        c.postes.length ? `, ${c.postes.length} poste(s) touché(s)` : ''
+      }`,
+      retirer: retirerCatastropheSimulee,
+    })),
     ...scenario.postesAjoutes.map((p) => ({
       id: p.id,
       texte: 'poste ajouté',
@@ -32,6 +40,10 @@
       retirer: basculerLigneSimulee,
     })),
   ]);
+
+  function libelleCatastrophe(type: string): string {
+    return app.config?.regles_simulation.catastrophes.find((c) => c.id === type)?.libelle ?? type;
+  }
 
   function nom(id: string): string {
     const reseau = app.reseau;
@@ -51,7 +63,8 @@
     <p class="discret">
       Utilisez les outils sur la carte : ✂ couper une ligne, ⟋ tirer une ligne entre deux postes, ⊕
       créer un poste sur un emplacement, ↶ / ↷ annuler ou rétablir. Une action qui isolerait une
-      source est refusée : créez d'abord un autre chemin. Rien n'est enregistré.
+      source est refusée : créez d'abord un autre chemin. 🌪 simule une catastrophe naturelle
+      (inondation, feu de forêt, mouvement de terrain, risque littoral). Rien n'est enregistré.
     </p>
   {/if}
   {#if estVide(scenario)}
@@ -62,7 +75,13 @@
     <ul>
       {#each actions as action (action.id)}
         <li>
-          <span><strong>{nom(action.id)}</strong> : {action.texte}</span>
+          <span>
+            {#if action.id.startsWith('CAT-')}
+              <strong>{action.texte}</strong>
+            {:else}
+              <strong>{nom(action.id)}</strong> : {action.texte}
+            {/if}
+          </span>
           <button onclick={() => action.retirer(action.id)} aria-label="Retirer {nom(action.id)}"
             >×</button
           >
@@ -76,6 +95,9 @@
 <style>
   h2 {
     margin-top: 0;
+  }
+  section > button {
+    margin-bottom: 12px;
   }
   ul {
     list-style: none;

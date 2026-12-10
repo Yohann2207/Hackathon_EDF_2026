@@ -109,6 +109,12 @@ class RequeteSimulation(BaseModel):
         max_length=MAX_LIGNES_SIMULEES,
         description="Lignes à remettre virtuellement en service (ex. : chantier annulé).",
     )
+    lignes_sinistrees: list[str] = Field(
+        default_factory=list,
+        max_length=MAX_LIGNES_SIMULEES,
+        description="Lignes mises hors service par une catastrophe naturelle simulée : "
+        "contrairement à une coupure volontaire, elles peuvent isoler une source.",
+    )
     postes_ajoutes: list[PosteAjoute] = Field(
         default_factory=list,
         max_length=MAX_POSTES_AJOUTES,

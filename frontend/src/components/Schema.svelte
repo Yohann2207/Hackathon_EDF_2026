@@ -58,6 +58,10 @@
     /** Premier poste choisi pour une nouvelle ligne. */
     posteEnAttente?: string | null;
     onemplacement?: (emplacementId: string) => void;
+    /** Zones d'effet des catastrophes simulées (centre en coordonnées du schéma, rayon en unités). */
+    zones?: { id: string; x: number; y: number; rayon: number; couleur: string }[];
+    /** Clic sur la carte avec l'outil « catastrophe » : coordonnées du schéma. */
+    onfond?: (x: number, y: number) => void;
   }
 
   let {
@@ -76,6 +80,8 @@
     emplacements = [],
     posteEnAttente = null,
     onemplacement,
+    zones = [],
+    onfond,
   }: Props = $props();
 
   const COULEUR_EVIDENCE = '#6a4ce2';
@@ -94,6 +100,7 @@
   const TOLERANCE_CLIC_PX = 6;
 
   let transformation = $state('');
+  let groupe = $state<SVGGElement | undefined>();
 
   const fondSchema = $derived(preferences.theme === 'sombre' ? '#1b232c' : '#fbfbfc');
   const fondGeographique = $derived(preferences.theme === 'sombre' ? '#26363d' : '#f3f5eb');
@@ -196,6 +203,17 @@
     onemplacement?.(id);
   }
 
+  /** Clic sur la carte : convertit la position de la souris en coordonnées du schéma. */
+  function surClicCarte(evenement: MouseEvent) {
+    if (outil !== 'catastrophe' || !onfond || !groupe) return;
+    const matrice = groupe.getScreenCTM();
+    if (!matrice) return;
+    const point = new DOMPoint(evenement.clientX, evenement.clientY).matrixTransform(
+      matrice.inverse(),
+    );
+    onfond(point.x, point.y);
+  }
+
   function auClavier(evenement: KeyboardEvent, type: Cible['type'], id: string) {
     if (evenement.key === 'Enter' || evenement.key === ' ') {
       evenement.preventDefault();
@@ -220,9 +238,11 @@
   });
 </script>
 
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <svg
   bind:this={svg}
   class="schema outil-{outil}"
+  onclick={surClicCarte}
   style:background={fondSchema}
   viewBox="{vue.x} {vue.y} {vue.largeur} {vue.hauteur}"
   role="img"
@@ -230,7 +250,7 @@
   font-family="inherit"
 >
   <rect x={vue.x} y={vue.y} width={vue.largeur} height={vue.hauteur} fill={fondSchema} />
-  <g data-zoom transform={transformation}>
+  <g data-zoom transform={transformation} bind:this={groupe}>
     {#if couches.fond && fond}
       <g aria-hidden="true" pointer-events="none">
         {#each polygones as d (d)}
@@ -252,6 +272,20 @@
         stroke-linejoin="round"
       />
     {/if}
+
+    {#each zones as zone (zone.id)}
+      <circle
+        cx={zone.x}
+        cy={zone.y}
+        r={zone.rayon}
+        fill={zone.couleur}
+        fill-opacity="0.18"
+        stroke={zone.couleur}
+        stroke-width="3"
+        stroke-dasharray="10 6"
+        pointer-events="none"
+      />
+    {/each}
 
     {#if couches.risques}
       {#each lignes as ligne (ligne.id)}
@@ -490,6 +524,14 @@
   .emplacement {
     cursor: pointer;
     outline: none;
+  }
+  .outil-catastrophe {
+    cursor: crosshair;
+  }
+  /* Avec l'outil catastrophe, un clic sur un ouvrage atteint la carte (pose de la zone). */
+  .outil-catastrophe .ligne,
+  .outil-catastrophe .poste {
+    pointer-events: none;
   }
   .outil-couper .ligne,
   .outil-couper .poste,

@@ -8,6 +8,7 @@
  */
 
 import type { RequeteSimulation } from './api';
+import type { Catastrophe } from './catastrophe';
 import { sourcesIsolees, type Arete } from './graphe';
 import type {
   ConfigPublique,
@@ -25,16 +26,26 @@ export interface Scenario {
   enService: string[];
   postesAjoutes: PosteAjoute[];
   lignesAjoutees: LigneAjoutee[];
+  /** Catastrophes naturelles posées sur la carte (elles portent leurs lignes sinistrées). */
+  catastrophes: Catastrophe[];
 }
 
 /** Outils de la barre posée sur la carte. */
-export type OutilCarte = 'selection' | 'couper' | 'hors_tension' | 'ligne' | 'poste';
+export type OutilCarte =
+  'selection' | 'couper' | 'hors_tension' | 'catastrophe' | 'ligne' | 'poste';
 
 const PREFIXE_POSTE = 'SIM-P';
 const PREFIXE_LIGNE = 'SIM-L';
+const PREFIXE_CATASTROPHE = 'CAT-';
 
 export function scenarioVide(): Scenario {
-  return { horsService: [], enService: [], postesAjoutes: [], lignesAjoutees: [] };
+  return {
+    horsService: [],
+    enService: [],
+    postesAjoutes: [],
+    lignesAjoutees: [],
+    catastrophes: [],
+  };
 }
 
 export function estVide(s: Scenario): boolean {
@@ -42,8 +53,14 @@ export function estVide(s: Scenario): boolean {
     !s.horsService.length &&
     !s.enService.length &&
     !s.postesAjoutes.length &&
-    !s.lignesAjoutees.length
+    !s.lignesAjoutees.length &&
+    !s.catastrophes.length
   );
+}
+
+/** Lignes mises hors service par les catastrophes du scénario (sans doublon). */
+export function lignesSinistrees(s: Scenario): string[] {
+  return [...new Set(s.catastrophes.flatMap((c) => c.lignes))];
 }
 
 export function requeteSimulation(s: Scenario, instant: string): RequeteSimulation {
@@ -51,6 +68,7 @@ export function requeteSimulation(s: Scenario, instant: string): RequeteSimulati
     instant,
     lignes_hors_service: s.horsService,
     lignes_en_service: s.enService,
+    lignes_sinistrees: lignesSinistrees(s),
     postes_ajoutes: s.postesAjoutes,
     lignes_ajoutees: s.lignesAjoutees,
   };
@@ -119,6 +137,19 @@ export function mettrePosteHorsTension(
       suivant.horsService.includes(id) ? basculerLigne(suivant, id, false) : suivant,
     s,
   );
+}
+
+/** Pose une catastrophe : ses lignes sont mises hors service (annulable d'un seul coup). */
+export function ajouterCatastrophe(s: Scenario, catastrophe: Omit<Catastrophe, 'id'>): Scenario {
+  const id = prochainId(
+    PREFIXE_CATASTROPHE,
+    s.catastrophes.map((c) => c.id),
+  );
+  return { ...s, catastrophes: [...s.catastrophes, { ...catastrophe, id }] };
+}
+
+export function retirerCatastrophe(s: Scenario, catastropheId: string): Scenario {
+  return { ...s, catastrophes: s.catastrophes.filter((c) => c.id !== catastropheId) };
 }
 
 export function ajouterPoste(

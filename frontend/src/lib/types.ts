@@ -65,7 +65,25 @@ export interface ConfigPublique {
   periodes: PlageDonnees;
   transits: PlageDonnees;
   couverture_reference: CouvertureReference | null;
-  regles_simulation: { interdire_isolement_source: boolean; message_source_isolee: string };
+  regles_simulation: {
+    interdire_isolement_source: boolean;
+    message_source_isolee: string;
+    catastrophes: TypeCatastrophe[];
+  };
+}
+
+/** Type de catastrophe naturelle simulable (contraintes.yaml › simulation › catastrophes). */
+export interface TypeCatastrophe {
+  id: string;
+  libelle: string;
+  description: string;
+  couleur: string;
+  rayon_km_defaut: number;
+  rayon_km_min: number;
+  rayon_km_max: number;
+  touche_postes: boolean;
+  touche_lignes: boolean;
+  bande_littorale_km: number | null;
 }
 
 // --- Topologie (GET /api/reseau) ------------------------------------------------------------

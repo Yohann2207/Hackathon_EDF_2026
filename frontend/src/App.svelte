@@ -24,6 +24,7 @@
     app,
     basculerLigneSimulee,
     basculerPosteHorsTension,
+    placerCatastrophe,
     choisirExtremite,
     initialiser,
     planifierRafraichissement,
@@ -31,6 +32,7 @@
     scenarioCourant,
     type Selection,
   } from './lib/etat.svelte';
+  import { kmParUnite } from './lib/catastrophe';
   import { emplacementsLibres, rechercherEmplacements } from './lib/scenario';
   import { chargerPreferences, lireElementAuClic } from './lib/accessibilite.svelte';
   import { api, messageErreur } from './lib/api';
@@ -108,6 +110,19 @@
       ...scenario.postesAjoutes.map((p) => p.id),
       ...scenario.lignesAjoutees.map((l) => l.id),
     ]);
+  });
+  /** Zones d'effet des catastrophes du scénario, en unités du schéma. */
+  const zonesCatastrophes = $derived.by(() => {
+    if (!enSimulation || !app.reseauBase || !app.config) return [];
+    const echelle = kmParUnite(app.reseauBase);
+    const types = app.config.regles_simulation.catastrophes;
+    return scenarioCourant().catastrophes.map((c) => ({
+      id: c.id,
+      x: c.x,
+      y: c.y,
+      rayon: c.rayon_km / echelle,
+      couleur: types.find((t) => t.id === c.type)?.couleur ?? '#d9480f',
+    }));
   });
   const emplacementsProposes = $derived(
     enSimulation && app.simulation.outil === 'poste' && app.reseauBase
@@ -223,6 +238,8 @@
               emplacements={emplacementsProposes}
               posteEnAttente={enSimulation ? app.simulation.posteEnAttente : null}
               onemplacement={ajouterPosteSurEmplacement}
+              zones={zonesCatastrophes}
+              onfond={placerCatastrophe}
               bind:svg={svgPrincipal}
             />
           {/if}

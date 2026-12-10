@@ -13,6 +13,10 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
   pour travaux puisse être levée ; l'ordre des manœuvres n'est pas établi. La charge d'une ligne
   est estimée (transit mesuré + puissance reprise, sans répartition des flux) et comparée à une
   capacité qu'il faut renseigner (`capacite_mw`) ; sans elle, la surcharge est « inconnue ».
+- **Catastrophes naturelles** : zones circulaires posées à la main (pas de cartographie des
+  aléas, ni d'intensité ou de durée) ; les ouvrages touchés sont mis hors service selon des
+  règles simples et paramétrables. Le risque littoral exige le fond de carte (rivage) ; les
+  ouvrages ajoutés par la simulation ne sont pas touchés.
 - **Contraintes métier statiques.** Les règles « si ces lignes sont ouvertes, alors… » sont
   écrites à la main dans `contraintes.yaml`, et celles du dépôt sont fictives.
 - **Simulation au niveau des lignes uniquement.** On ne consigne ni disjoncteur ni jeu de

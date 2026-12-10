@@ -63,6 +63,26 @@ de `si.lignes` sont dans l'un des états de `si.etats` :
         message: "Transit limité à 90 MW sur la dorsale GREGALE - BORA."
 ```
 
+**Choisir les catastrophes naturelles simulables** (`contraintes.yaml › simulation › catastrophes`) :
+
+```yaml
+simulation:
+  catastrophes:
+    - id: feu_foret
+      libelle: Feu de forêt
+      couleur: "#d9480f"
+      rayon_km_defaut: 10      # rayon proposé, borné par rayon_km_min et rayon_km_max
+      rayon_km_min: 2
+      rayon_km_max: 40
+      touche_postes: true      # les postes de la zone sont hors service, avec leurs lignes
+      touche_lignes: true      # les lignes dont le tracé traverse la zone aussi
+      bande_littorale_km: null # ex. 3 : seuls les ouvrages à moins de 3 km du rivage
+```
+
+Sans cette liste, les quatre catastrophes par défaut sont proposées (inondation torrentielle,
+feu de forêt, mouvement de terrain, risque littoral). Le rayon est en kilomètres : l'échelle du
+schéma se déduit des postes qui ont des coordonnées GPS (sinon 0,15 km par unité).
+
 **Régler la réalimentation automatique** (`application.yaml`) :
 
 ```yaml

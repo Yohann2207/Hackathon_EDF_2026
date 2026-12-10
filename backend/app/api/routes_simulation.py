@@ -39,6 +39,7 @@ def simulation(
         maintenant,
         hors_service=requete.lignes_hors_service,
         en_service=requete.lignes_en_service,
+        lignes_sinistrees=requete.lignes_sinistrees,
         postes_ajoutes=requete.postes_ajoutes,
         lignes_ajoutees=requete.lignes_ajoutees,
     )

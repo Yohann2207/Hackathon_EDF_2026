@@ -214,10 +214,14 @@ def simuler(
     *,
     hors_service: Collection[str] = (),
     en_service: Collection[str] = (),
+    lignes_sinistrees: Collection[str] = (),
     postes_ajoutes: Sequence[PosteAjoute] = (),
     lignes_ajoutees: Sequence[LigneAjoutee] = (),
 ) -> EtatReseau:
     """Situation du réseau à l'instant, après application du scénario.
+
+    Les lignes sinistrées (catastrophe naturelle) sont hors service comme les autres, mais
+    échappent à la règle « ne pas isoler une source » : une catastrophe ne se décide pas.
 
     Raises:
         ErreurSimulation: scénario incohérent ou contraire aux règles d'exploitation.
@@ -241,6 +245,8 @@ def simuler(
         en_service=en_service,
     )
     verifier_regles(configuration, reseau_simule, reels, simules)
+    if lignes_sinistrees:
+        simules = appliquer_scenario(simules, configuration_simulee, hors_service=lignes_sinistrees)
     return composer_etat_reseau(
         instant,
         maintenant,
@@ -248,5 +254,7 @@ def simuler(
         configuration_simulee,
         textes=depot.lire_contraintes_texte(connexion),
         secours=contexte_secours(connexion, configuration_simulee, instant),
-        simulation=bool(hors_service or en_service or postes_ajoutes or lignes_ajoutees),
+        simulation=bool(
+            hors_service or en_service or lignes_sinistrees or postes_ajoutes or lignes_ajoutees
+        ),
     )

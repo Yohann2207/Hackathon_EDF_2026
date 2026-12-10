@@ -19,6 +19,7 @@ deux situations, de simuler des consignations et de repérer les risques **N-1**
 | **Analyse N-1** : lignes critiques et postes qu'elles couperaient | `risques_n1` dans `/api/etat` |
 | **Simulation interactive** sur la carte : couper une ligne, tirer une ligne, créer un poste sur l'une des 360 communes de Corse (recherche par nom, open data INSEE / IGN), annuler / rétablir ; refus d'isoler une source | `POST /api/simulation` |
 | **Visualisation** : consommations par poste, mesures simulées par ligne et chronologie des événements | Onglet **Visualisation**, `GET /api/visualisation` |
+| **Catastrophes naturelles** : inondation torrentielle, feu de forêt, mouvement de terrain, risque littoral (zone posée sur la carte, ouvrages touchés mis hors service) | Onglet **Simulation**, outil 🌪, `lignes_sinistrees` de `POST /api/simulation` |
 | **Réalimentation** : chemin automatique pour remettre un poste hors tension (lignes à fermer, manœuvres, contraintes, surcharges) | Panneau **Réalimentation**, `POST /api/realimentation` |
 | **Secours** : consommation du poste coupé comparée à sa capacité de reprise | `secours` dans `/api/etat` |
 | Sous-schéma unifilaire d'un poste | `GET /api/postes/{id}/schema` |

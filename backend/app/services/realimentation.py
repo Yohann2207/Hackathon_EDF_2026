@@ -87,6 +87,7 @@ def proposer_realimentation(
     *,
     hors_service: Collection[str] = (),
     en_service: Collection[str] = (),
+    lignes_sinistrees: Collection[str] = (),
     postes_ajoutes: Sequence[PosteAjoute] = (),
     lignes_ajoutees: Sequence[LigneAjoutee] = (),
 ) -> Realimentation:
@@ -114,9 +115,14 @@ def proposer_realimentation(
         for ligne in lignes_ajoutees
     ]
     etats = appliquer_scenario(
-        [*reels, *ajoutees], configuration, hors_service=hors_service, en_service=en_service
+        [*reels, *ajoutees],
+        configuration,
+        hors_service=[*hors_service, *lignes_sinistrees],
+        en_service=en_service,
     )
-    simulation = bool(hors_service or en_service or postes_ajoutes or lignes_ajoutees)
+    simulation = bool(
+        hors_service or en_service or lignes_sinistrees or postes_ajoutes or lignes_ajoutees
+    )
     liaisons = _liaisons(etats, configuration)
     alimentes = _postes_alimentes(liaisons, configuration)
     if poste_id in alimentes:
@@ -125,7 +131,11 @@ def proposer_realimentation(
         )
 
     chemins = chemins_alternatifs(
-        poste_id, alimentes, liaisons, configuration.application.realimentation.propositions_max
+        poste_id,
+        alimentes,
+        liaisons,
+        configuration.application.realimentation.propositions_max,
+        interdites=lignes_sinistrees,  # un ouvrage détruit ne se referme pas
     )
     if not chemins:
         return Realimentation(
