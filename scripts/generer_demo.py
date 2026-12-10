@@ -305,7 +305,9 @@ def ecrire_csv(
 
     chemin.parent.mkdir(parents=True, exist_ok=True)
     with chemin.open("w", encoding=format_fichier.encodage, newline="") as fichier:
-        ecrivain = csv.writer(fichier, delimiter=format_fichier.separateur)
+        ecrivain = csv.writer(
+            fichier, delimiter=format_fichier.separateur, lineterminator="\n"
+        )
         ecrivain.writerow(format_fichier.colonnes.values())
         for enregistrement in enregistrements:
             ecrivain.writerow(

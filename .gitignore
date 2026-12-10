@@ -37,3 +37,7 @@ frontend/.vite/
 .idea/
 .DS_Store
 Thumbs.db
+
+# --- Documents du défi fournis par EDF (non versionnés : données potentiellement non anonymisées) ---
+/*.zip
+/*.docx
