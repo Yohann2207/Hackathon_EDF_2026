@@ -21,10 +21,57 @@ EN_TETE_TRAVAUX = "reference;ouvrage;date_debut;date_fin;regime;libelle\n"
 
 
 @pytest.fixture
-def client(configuration: Configuration) -> Iterator[TestClient]:
+def client(configuration: Configuration, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     """Client HTTP sur une application neuve (base de test vide, créée au démarrage)."""
+    monkeypatch.setenv("HTB_LOGIN_USERNAME", "user")
+    monkeypatch.setenv("HTB_LOGIN_PASSWORD", "1234")
+    monkeypatch.setenv("HTB_SESSION_SECRET", "secret-de-session-de-test-32-octets")
     with TestClient(creer_application(configuration)) as client:
+        connexion = client.post(
+            "/api/auth/login",
+            json={"username": "user", "mot_de_passe": "1234"},
+        )
+        assert connexion.status_code == 200
         yield client
+
+
+def test_authentification_protege_l_api(client: TestClient) -> None:
+    client.cookies.clear()
+    assert client.get("/api/auth/session").json() == {"authentifie": False}
+    assert client.get("/api/config").status_code == 401
+    assert client.get("/api/docs").status_code == 401
+    assert client.get("/api/sante").status_code == 200
+    prevol = client.options(
+        "/api/config",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert prevol.status_code == 200
+    assert prevol.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+    client.cookies.set("htb_session", "9999999999." + "0" * 64)
+    assert client.get("/api/auth/session").json() == {"authentifie": False}
+    assert client.get("/api/config").status_code == 401
+    client.cookies.clear()
+
+    mauvais_identifiants = client.post(
+        "/api/auth/login", json={"username": "user", "mot_de_passe": "incorrect"}
+    )
+    assert mauvais_identifiants.status_code == 401
+    assert client.get("/api/config").status_code == 401
+
+    connexion = client.post(
+        "/api/auth/login",
+        json={"username": "USER", "mot_de_passe": "1234"},
+    )
+    assert connexion.status_code == 200
+    assert "httponly" in connexion.headers["set-cookie"].lower()
+    assert client.get("/api/config").status_code == 200
+
+    assert client.post("/api/auth/logout").status_code == 200
+    assert client.get("/api/config").status_code == 401
 
 
 def importer_travaux(client: TestClient, *lignes: str, **entetes: str):

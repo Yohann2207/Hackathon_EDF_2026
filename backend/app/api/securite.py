@@ -16,8 +16,10 @@ from collections.abc import Awaitable, Callable
 from typing import Annotated
 
 from fastapi import Header, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 
 from backend.app.api import codes_http
+from backend.app.api.authentification import NOM_COOKIE_SESSION, session_valide
 from backend.app.api.dependances import ConfigurationDep
 
 #: Politique de contenu du front compilé (scripts et styles servis par l'application).
@@ -26,13 +28,31 @@ POLITIQUE_CONTENU = (
     "object-src 'none'; frame-ancestors 'none'; base-uri 'self'"
 )
 CHEMINS_SANS_POLITIQUE = ("/api/docs",)
+CHEMINS_AUTHENTIFICATION_PUBLICS = {
+    "/api/auth/login",
+    "/api/auth/session",
+    "/api/auth/logout",
+    "/api/sante",
+}
 
 
 async def ajouter_entetes_securite(
     requete: Request, suite: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    """Middleware HTTP : ajoute les en-têtes de sécurité à toutes les réponses."""
-    reponse = await suite(requete)
+    """Protège l'API et ajoute les en-têtes de sécurité à toutes les réponses."""
+    chemin = requete.url.path
+    if (
+        requete.method != "OPTIONS"
+        and chemin.startswith("/api/")
+        and chemin not in CHEMINS_AUTHENTIFICATION_PUBLICS
+        and not session_valide(requete.cookies.get(NOM_COOKIE_SESSION))
+    ):
+        reponse = JSONResponse(
+            status_code=codes_http.NON_AUTORISE,
+            content={"detail": "Authentification requise."},
+        )
+    else:
+        reponse = await suite(requete)
     reponse.headers.setdefault("X-Content-Type-Options", "nosniff")
     reponse.headers.setdefault("X-Frame-Options", "DENY")
     reponse.headers.setdefault("Referrer-Policy", "no-referrer")

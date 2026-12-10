@@ -2,6 +2,8 @@
 
 Toutes les routes sont préfixées par `/api`. La documentation interactive, générée
 automatiquement avec tous les schémas, est sur **`/api/docs`**.
+Toutes les routes de l'API et la documentation exigent une session, à l'exception de la connexion,
+de la vérification de session et du contrôle de santé. La session est un cookie HTTP-only.
 
 Les dates s'écrivent en ISO 8601, en **heure locale sans fuseau** (`2026-12-10T14:00`). Une date
 qui précise un fuseau (`…Z`, `…+01:00`) est convertie dans le fuseau configuré. Quand `t` est
@@ -9,6 +11,9 @@ omis, la situation calculée est celle de **maintenant**.
 
 | Méthode et route | Rôle |
 |---|---|
+| `POST /api/auth/login` | ouvrir une session avec `{ "username": "...", "mot_de_passe": "..." }` |
+| `GET /api/auth/session` | indiquer si une session est active |
+| `POST /api/auth/logout` | fermer la session |
 | `GET /api/sante` | contrôle de vie : statut, version, maintenant |
 | `GET /api/config` | paramètres d'affichage : états, couches, types de postes, gravités, plages de données |
 | `GET /api/reseau` | topologie, tracés schématiques et fond de carte éventuel |
@@ -116,7 +121,7 @@ lignes. Une ligne inconnue, ou citée dans les deux listes, renvoie une erreur `
 | Code | Cas |
 |---|---|
 | 200 | succès |
-| 401 | import sans le jeton attendu (si `HTB_JETON_IMPORT` est défini) |
+| 401 | session absente/invalide, identifiants invalides ou import sans le jeton attendu |
 | 404 | poste inconnu |
 | 413 / 415 | fichier trop volumineux / extension refusée |
 | 422 | paramètre invalide, fichier refusé, scénario de simulation incohérent, intervalle trop long |

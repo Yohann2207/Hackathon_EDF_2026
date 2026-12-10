@@ -20,7 +20,17 @@ cause. Après une modification, relancez l'API (avec `--reload`, c'est automatiq
 |---|---|
 | `HTB_CONFIG_DIR` | dossier de configuration à utiliser à la place de `config/` |
 | `HTB_CHEMIN_BASE` | chemin du fichier SQLite (prioritaire sur `application.yaml`) |
+| `HTB_LOGIN_USERNAME` | nom d'utilisateur du compte de démonstration (`user` par défaut avec Docker Compose) |
+| `HTB_LOGIN_PASSWORD` | mot de passe du compte de démonstration (`1234` par défaut avec Docker Compose) |
+| `HTB_SESSION_SECRET` | secret de signature des sessions, au moins 32 octets (valeur factice par défaut avec Docker Compose) |
 | `HTB_JETON_IMPORT` | si définie, les imports via l'API exigent l'en-tête `X-Jeton-Import` |
+
+La démonstration utilise un seul compte, sans rôles ni création de compte. Le stockage des
+identifiants peut être étendu à plusieurs utilisateurs si nécessaire. `user` / `1234` et le secret
+par défaut de Docker Compose sont factices, à remplacer hors démonstration. Configurez les
+variables d'authentification avant le démarrage. Générez un secret avec
+`python -c 'import secrets; print(secrets.token_urlsafe(32))'` et conservez la même valeur lors
+des redémarrages pour garder les sessions actives.
 
 ## Recettes
 

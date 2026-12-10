@@ -68,7 +68,20 @@ export interface RequeteSimulation {
   lignes_en_service: string[];
 }
 
+export interface EtatAuthentification {
+  authentifie: boolean;
+}
+
 export const api = {
+  session: () => obtenir<EtatAuthentification>('/auth/session'),
+  connecter: (username: string, motDePasse: string) =>
+    fetch(url('/auth/login'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, mot_de_passe: motDePasse }),
+    }).then((r) => lire<EtatAuthentification>(r)),
+  deconnecter: () =>
+    fetch(url('/auth/logout'), { method: 'POST' }).then((r) => lire<EtatAuthentification>(r)),
   config: () => obtenir<ConfigPublique>('/config'),
   reseau: () => obtenir<Reseau>('/reseau'),
   etat: (t: string, signal?: AbortSignal) => obtenir<EtatReseau>('/etat', { t }, signal),

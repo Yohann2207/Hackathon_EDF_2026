@@ -4,6 +4,7 @@
   import { preferences, enregistrerPreferences } from '../lib/accessibilite.svelte';
   import { app, changerMode, type Mode } from '../lib/etat.svelte';
 
+  let { onDeconnexion }: { onDeconnexion: () => void } = $props();
   let menuOuvert = $state(false);
   let conteneurMenu: HTMLDivElement | undefined = $state();
   let dialogueAccessibilite: HTMLDialogElement | undefined = $state();
@@ -82,6 +83,7 @@
     {/each}
   </div>
   <span class="chargement discret" aria-live="polite">{app.chargement ? 'Mise à jour…' : ''}</span>
+  <button onclick={onDeconnexion}>Déconnexion</button>
 </header>
 <dialog bind:this={dialogueAccessibilite} aria-labelledby="titre-dialogue-accessibilite">
   <div class="entete-dialogue">
