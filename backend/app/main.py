@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.app import __version__
 from backend.app.api import (
+    routes_auth,
     routes_etat,
     routes_export,
     routes_import,
@@ -28,6 +29,7 @@ from backend.app.api import (
     routes_simulation,
     routes_systeme,
 )
+from backend.app.api.authentification import verifier_configuration_authentification
 from backend.app.api.erreurs import enregistrer_gestionnaires
 from backend.app.api.securite import ajouter_entetes_securite
 from backend.app.config_loader import charger_configuration
@@ -38,6 +40,7 @@ journal = logging.getLogger(__name__)
 
 #: Modules de routes, tous montés sous le préfixe /api.
 MODULES_ROUTES = (
+    routes_auth,
     routes_systeme,
     routes_reseau,
     routes_etat,
@@ -53,6 +56,7 @@ def creer_application(configuration: Configuration | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def cycle_de_vie(_: FastAPI) -> AsyncIterator[None]:
+        verifier_configuration_authentification()
         # Au démarrage : schéma créé si besoin et topologie de reseau.yaml recopiée en base.
         initialiser_base(configuration.application.base_de_donnees.chemin, configuration.reseau)
         yield
@@ -73,6 +77,7 @@ def creer_application(configuration: Configuration | None = None) -> FastAPI:
         allow_origins=configuration.application.api.origines_cors,
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type", "X-Jeton-Import"],
+        allow_credentials=True,
     )
     application.middleware("http")(ajouter_entetes_securite)
     enregistrer_gestionnaires(application)

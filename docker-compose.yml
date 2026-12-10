@@ -8,6 +8,10 @@ services:
     ports:
       - "8000:8000"
     environment:
+      # Identifiants et secret factices pour la démo ; les remplacer avant tout déploiement.
+      HTB_LOGIN_USERNAME: ${HTB_LOGIN_USERNAME:-user}
+      HTB_LOGIN_PASSWORD: ${HTB_LOGIN_PASSWORD:-1234}
+      HTB_SESSION_SECRET: ${HTB_SESSION_SECRET:-demo-only-session-secret-please-replace-1234}
       # Jeton exigé pour les imports via l'API (vide : pas de jeton).
       HTB_JETON_IMPORT: ${HTB_JETON_IMPORT:-}
     volumes:

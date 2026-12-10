@@ -2,6 +2,8 @@
 <script lang="ts">
   import { app, changerMode, type Mode } from '../lib/etat.svelte';
 
+  let { onDeconnexion }: { onDeconnexion: () => void } = $props();
+
   const MODES: { id: Mode; libelle: string; aide: string }[] = [
     { id: 'exploration', libelle: 'Exploration', aide: 'Naviguer dans le temps' },
     { id: 'comparaison', libelle: 'Comparaison', aide: 'Comparer deux instants' },
@@ -26,6 +28,7 @@
     {/each}
   </div>
   <span class="chargement discret" aria-live="polite">{app.chargement ? 'Mise à jour…' : ''}</span>
+  <button onclick={onDeconnexion}>Déconnexion</button>
 </header>
 {#if app.erreur}
   <div class="erreur" role="alert">{app.erreur}</div>

@@ -5,6 +5,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import BarreOutils from './components/BarreOutils.svelte';
+  import Connexion from './components/Connexion.svelte';
   import EnTete from './components/EnTete.svelte';
   import FriseTemporelle from './components/FriseTemporelle.svelte';
   import Legende from './components/Legende.svelte';
@@ -22,13 +23,47 @@
     planifierRafraichissement,
     type Selection,
   } from './lib/etat.svelte';
+  import { api, messageErreur } from './lib/api';
   import { formaterDateHeure } from './lib/temps';
 
   let svgPrincipal = $state<SVGSVGElement | undefined>();
+  let sessionVerifiee = $state(false);
+  let authentifie = $state(false);
+  let erreurSession = $state<string | null>(null);
 
   onMount(() => {
-    void initialiser();
+    void verifierSession();
   });
+
+  async function verifierSession() {
+    try {
+      const session = await api.session();
+      authentifie = session.authentifie;
+      if (authentifie) await initialiser();
+      erreurSession = null;
+    } catch (erreur) {
+      erreurSession = messageErreur(erreur);
+    } finally {
+      sessionVerifiee = true;
+    }
+  }
+
+  async function connecter(username: string, motDePasse: string) {
+    await api.connecter(username, motDePasse);
+    authentifie = true;
+    await initialiser();
+  }
+
+  async function deconnecter() {
+    try {
+      await api.deconnecter();
+      authentifie = false;
+      app.config = null;
+      app.reseau = null;
+    } catch (erreur) {
+      app.erreur = messageErreur(erreur);
+    }
+  }
 
   // Toute modification de l'instant, du mode, du second instant ou du scénario de
   // simulation relance le calcul de la situation (requêtes regroupées et annulables).
@@ -60,13 +95,22 @@
   }
 </script>
 
-{#if !app.config || !app.reseau}
+{#if !sessionVerifiee}
+  <main class="accueil">
+    <p>{erreurSession ?? 'Vérification de la session…'}</p>
+    {#if erreurSession}
+      <button onclick={() => { sessionVerifiee = false; void verifierSession(); }}>Réessayer</button>
+    {/if}
+  </main>
+{:else if !authentifie}
+  <Connexion onConnect={connecter} />
+{:else if !app.config || !app.reseau}
   <main class="accueil">
     <p>{app.erreur ?? 'Chargement du réseau…'}</p>
   </main>
 {:else}
   <div class="page">
-    <EnTete />
+    <EnTete onDeconnexion={deconnecter} />
     <FriseTemporelle />
     <div class="corps">
       <aside class="panneau">

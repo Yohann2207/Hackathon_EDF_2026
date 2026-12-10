@@ -21,6 +21,7 @@ deux situations, de simuler des consignations et de repérer les risques **N-1**
 | **Simulation** : lignes mises hors service virtuellement, perte d'un second ouvrage | `POST /api/simulation` |
 | **Secours** : consommation du poste coupé comparée à sa capacité de reprise | `secours` dans `/api/etat` |
 | Sous-schéma unifilaire d'un poste | `GET /api/postes/{id}/schema` |
+| Connexion par nom d'utilisateur et mot de passe, sans rôles | `/api/auth/login` |
 | Transits, chronologie des travaux, fenêtres des contraintes d'une journée | `/api/transits`, `/api/evenements`… |
 | Import des fichiers (CSV configurables, classeur EDF) | `scripts/`, `POST /api/import/{type}` |
 | Paramétrage sans toucher au code | `config/*.yaml` |
@@ -41,6 +42,9 @@ pip install -r requirements-dev.txt
 python scripts/preparer_demo.py
 
 # 3. API (http://localhost:8000/api/docs)
+export HTB_LOGIN_USERNAME="user"
+export HTB_LOGIN_PASSWORD="1234"
+export HTB_SESSION_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 uvicorn backend.app.main:app --reload
 
 # 4. Front, dans un autre terminal (http://localhost:5173)
@@ -53,13 +57,20 @@ forme `python -m scripts.preparer_demo`.
 ## Déploiement avec Docker (serveur Linux)
 
 ```bash
+export HTB_LOGIN_USERNAME="user"
+export HTB_LOGIN_PASSWORD="1234"
+export HTB_SESSION_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
 docker compose up -d --build      # http://<serveur>:8000/ ; API documentée : /api/docs
 ```
 
 L'image compile le front et l'embarque : l'API le sert à la racine. Au premier démarrage, la
 base de démonstration est créée dans un volume. Le dossier `config/` est monté en lecture seule,
 ce qui permet de modifier le paramétrage sans reconstruire l'image (relancer le service).
-Définissez `HTB_JETON_IMPORT` pour protéger les imports.
+`user` / `1234` et le secret de session par défaut sont factices et réservés à la démonstration :
+remplacez les trois valeurs avant tout déploiement accessible à d'autres personnes. Générez un
+secret dédié et conservez-le secret et stable entre les redémarrages. L'API et sa documentation
+exigent une session, sauf pour la connexion et le contrôle de santé. Définissez également
+`HTB_JETON_IMPORT` pour protéger les imports.
 
 ## Scripts
 
