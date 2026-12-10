@@ -20,6 +20,8 @@
   import PopupDetails from './components/PopupDetails.svelte';
   import Schema from './components/Schema.svelte';
   import SchemaPoste from './components/SchemaPoste.svelte';
+  import Separateur from './components/Separateur.svelte';
+  import { chargerDisposition, largeurs } from './lib/disposition.svelte';
   import TableauDeBord from './components/TableauDeBord.svelte';
   import {
     ajouterPosteSurEmplacement,
@@ -50,6 +52,7 @@
 
   onMount(() => {
     chargerPreferences();
+    chargerDisposition();
     void verifierSession();
   });
 
@@ -208,12 +211,16 @@
       <TableauDeBord config={app.config} reseau={app.reseau} instantInitial={app.instant} />
     {:else}
       <FriseTemporelle />
-      <div class="corps">
+      <div
+        class="corps"
+        style:grid-template-columns="{largeurs.gauche}px auto minmax(0, 1fr) auto {largeurs.droite}px"
+      >
         <aside class="panneau">
           <PanneauCouches />
           <Legende config={app.config} />
           <BarreOutils svg={svgPrincipal} />
         </aside>
+        <Separateur cote="gauche" />
 
         <!-- Un clic dans le vide referme la fenêtre de détail (Échap au clavier). -->
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
@@ -286,6 +293,7 @@
             <div class="bandeau-simulation">Situation simulée — rien n'est enregistré</div>
           {/if}
         </main>
+        <Separateur cote="droite" />
 
         <aside class="panneau">
           {#if app.mode === 'comparaison'}
@@ -326,8 +334,7 @@
   }
   .corps {
     display: grid;
-    grid-template-columns: 250px minmax(0, 1fr) 370px;
-    gap: 8px;
+    /* Colonnes (largeurs des panneaux) : style en ligne, réglé par les poignées. */
     min-height: 0;
   }
   aside {
