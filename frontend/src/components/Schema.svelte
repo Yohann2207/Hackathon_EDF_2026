@@ -86,6 +86,12 @@
   const POINTILLES_AJOUT = '10 5';
   const RAYON_POSTE = 9;
   const TAILLE_NOM_GEOGRAPHIQUE = 18;
+  /**
+   * Déplacement (pixels) toléré entre l'appui et le relâchement pour compter un clic.
+   * Par défaut, d3-zoom vaut 0 : le moindre tremblement de la souris transformait le clic
+   * en glisser, et le clic sur une ligne ou un poste était ignoré.
+   */
+  const TOLERANCE_CLIC_PX = 6;
 
   let transformation = $state('');
 
@@ -203,6 +209,7 @@
     const surface = select(svg);
     const comportement = zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.5, 12])
+      .clickDistance(TOLERANCE_CLIC_PX)
       .on('zoom', (evenement: D3ZoomEvent<SVGSVGElement, unknown>) => {
         transformation = evenement.transform.toString();
       });
@@ -492,8 +499,7 @@
     cursor: cell;
   }
   .outil-ligne .ligne,
-  .outil-poste .ligne,
-  .outil-poste .poste {
+  .outil-poste .ligne {
     cursor: not-allowed;
   }
   .emplacement:hover circle:last-of-type {

@@ -108,15 +108,20 @@
       : [],
   );
 
-  /** Un clic sur le schéma : son effet dépend de l'outil de simulation actif. */
+  /**
+   * Un clic sur le schéma : son effet dépend de l'outil de simulation actif. Un clic sur un
+   * poste qui n'a pas de sens pour l'outil (couper un poste réel, ajouter un poste) ouvre
+   * ses détails, comme en mode sélection.
+   */
   function surSelection(cible: Selection) {
     const outil = enSimulation ? app.simulation.outil : 'selection';
-    if (outil === 'couper') {
-      if (cible.type === 'ligne') basculerLigneSimulee(cible.id);
-      else if (ajouts.has(cible.id)) retirerPosteSimule(cible.id);
-    } else if (outil === 'ligne') {
-      if (cible.type === 'poste') choisirExtremite(cible.id);
-    } else if (outil === 'selection') {
+    if (outil === 'couper' && cible.type === 'ligne') {
+      basculerLigneSimulee(cible.id);
+    } else if (outil === 'couper' && ajouts.has(cible.id)) {
+      retirerPosteSimule(cible.id);
+    } else if (outil === 'ligne' && cible.type === 'poste') {
+      choisirExtremite(cible.id);
+    } else if (outil === 'selection' || cible.type === 'poste') {
       app.selection = cible;
     }
   }

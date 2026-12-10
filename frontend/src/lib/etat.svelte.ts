@@ -280,8 +280,16 @@ export function effacerMessageSimulation(): void {
  * état réel à une ligne déjà simulée, ou retire une ligne ajoutée.
  */
 export function basculerLigneSimulee(ligneId: string): void {
-  const etat = app.etat?.lignes.find((l) => l.ligne_id === ligneId);
-  if (!etat || app.etat?.instant.slice(0, 16) !== app.instant) return;
+  if (!app.etat || app.etat.instant.slice(0, 16) !== app.instant) {
+    app.simulation.message = 'Situation en cours de calcul : réessayez dans un instant.';
+    return;
+  }
+  const etat = app.etat.lignes.find((l) => l.ligne_id === ligneId);
+  if (!etat) {
+    app.simulation.message =
+      'Aucun état connu à cette date : choisissez une date couverte par les données.';
+    return;
+  }
   agir(basculerLigne(scenarioCourant(), ligneId, etat.en_service));
 }
 
