@@ -26,6 +26,9 @@ omis, la situation calculée est celle de **maintenant**.
 | `GET /api/visualisation?debut=&fin=` | profils de consommation hebdomadaires et événements classés sur un intervalle (≤ 1 830 jours) |
 | `GET /api/secours?annee=` | liaisons de secours (« sous-lignes ») : reprise hiver / été et activabilité semaine par semaine |
 | `GET /api/secours/{poste}?t=` | le secours de ce poste est-il nécessaire et activable à cet instant ? |
+| `GET /api/scenarios` · `POST /api/scenarios` | simulations sauvegardées : liste, sauvegarde (validée par une simulation) |
+| `GET /api/scenarios/{id}/comparaison?t=` | situation réelle à `t` ↔ simulation sauvegardée : état simulé et différences |
+| `GET /api/scenarios/{id}/etat` · `DELETE /api/scenarios/{id}` | situation simulée d'une sauvegarde ; suppression |
 | `GET /api/contraintes/fenetres?debut=&fin=` | contraintes d'un intervalle avec leurs horaires (≤ 31 jours) |
 | `GET /api/postes/{id}/schema?t=` | sous-schéma unifilaire d'un poste, disposition prête à dessiner |
 | `GET /api/export/{svg,png,pdf}?t=&transits=` | schéma du réseau (rendu serveur) |
@@ -111,6 +114,11 @@ Réponse au même format que `/api/etat`, avec `"simulation": true` et `"source"
 pour les lignes concernées (y compris les lignes ajoutées). Les postes ajoutés prennent la
 position et le nom de leur emplacement (`GET /api/reseau` › `emplacements`) ; `type` et
 `tension_kv` sont facultatifs (par défaut : premier type non source, plus petite tension).
+Un poste ajouté accepte aussi `nom` (sinon celui de l'emplacement), `consommation_mw`
+(consommation de référence, la même chaque semaine) et `reprise_mw`
+(`{"hiver": 5, "ete": 6}`, capacité de reprise du secours) : comme pour un poste réel, ils
+alimentent le bilan de secours d'un poste hors tension et celui des risques N-1. Dans
+l'interface, ces informations se saisissent dans le formulaire qui s'ouvre à la pose.
 Pour simuler la perte d'un **second ouvrage**, citez les deux lignes.
 
 Erreurs `422` : ligne ou poste inconnu, ligne citée dans les deux listes, emplacement inconnu
@@ -172,6 +180,26 @@ réelle à l'instant sert de départ. Réponse :
 
 Erreur `422` : poste ou ligne inconnus, scénario incohérent, date non couverte, ou aucune source
 d'énergie renseignée (l'analyse du réseau en dépend).
+
+### Simulations sauvegardées (`/api/scenarios`)
+
+```json
+POST /api/scenarios
+{ "nom": "Coupure LEVANTE - SIROCCO", "instant": "2026-12-10T10:00",
+  "scenario": { "lignes_hors_service": ["L02"], "lignes_en_service": [],
+                "postes_ajoutes": [], "lignes_ajoutees": [] } }
+```
+
+Le scénario (mêmes champs que `/api/simulation`) est d'abord **simulé à son instant** : s'il
+est refusé (ligne inconnue, source isolée…), rien n'est enregistré (`422`). Réponse `201` :
+le scénario avec son `id` et sa date de création. Au-delà de `api.scenarios_max`
+(`application.yaml`), la sauvegarde est refusée. Les scénarios sont en base, donc partagés par
+tous les utilisateurs.
+
+`GET /api/scenarios/{id}/comparaison?t=` renvoie `scenario`, `etat` (situation simulée,
+recalculée à l'instant du scénario avec les données actuelles) et `diff` : situation réelle à
+`t` → simulation, au format de `/api/diff`, avec en plus `lignes_ajoutees` (ouvrages simulés).
+C'est ce qu'affiche l'onglet Comparaison quand on choisit une simulation sauvegardée.
 
 ### `GET /api/diff?t1=2026-12-10T10:00&t2=2026-12-15T22:00`
 

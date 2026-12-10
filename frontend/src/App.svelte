@@ -7,6 +7,7 @@
   import BarreOutils from './components/BarreOutils.svelte';
   import Connexion from './components/Connexion.svelte';
   import EnTete from './components/EnTete.svelte';
+  import FormulairePoste from './components/FormulairePoste.svelte';
   import FriseTemporelle from './components/FriseTemporelle.svelte';
   import OutilsCarte from './components/OutilsCarte.svelte';
   import Legende from './components/Legende.svelte';
@@ -31,7 +32,12 @@
     scenarioCourant,
     type Selection,
   } from './lib/etat.svelte';
-  import { emplacementsLibres, rechercherEmplacements } from './lib/scenario';
+  import {
+    depuisContenu,
+    emplacementsLibres,
+    etendreReseau,
+    rechercherEmplacements,
+  } from './lib/scenario';
   import { chargerPreferences, lireElementAuClic } from './lib/accessibilite.svelte';
   import { api, messageErreur } from './lib/api';
   import { formaterDateHeure } from './lib/temps';
@@ -80,16 +86,45 @@
   // Toute modification de l'instant, du mode, du second instant ou du scénario de
   // simulation relance le calcul de la situation (requêtes regroupées et annulables).
   $effect(() => {
-    void [app.instant, app.mode, app.comparaison.instant2, app.simulation.historique];
+    void [
+      app.instant,
+      app.mode,
+      app.comparaison.instant2,
+      app.comparaison.scenarioId,
+      app.simulation.historique,
+    ];
     planifierRafraichissement();
   });
 
   const lignesModifiees = $derived(
     new Set(
       app.mode === 'comparaison'
-        ? (app.comparaison.diff?.changements ?? []).map((c) => c.ligne_id)
+        ? [
+            ...(app.comparaison.diff?.changements ?? []).map((c) => c.ligne_id),
+            ...(app.comparaison.diff?.lignes_ajoutees ?? []),
+          ]
         : [],
     ),
+  );
+
+  /** Simulation sauvegardée comparée : réseau étendu de ses ouvrages et leurs identifiants. */
+  const scenarioCompare = $derived(
+    app.mode === 'comparaison' && app.comparaison.scenario
+      ? depuisContenu(app.comparaison.scenario.scenario)
+      : null,
+  );
+  const reseauCompare = $derived(
+    scenarioCompare && app.reseauBase ? etendreReseau(app.reseauBase, scenarioCompare) : app.reseau,
+  );
+  const ajoutsCompares = $derived(
+    new Set([
+      ...(scenarioCompare?.postesAjoutes.map((p) => p.id) ?? []),
+      ...(scenarioCompare?.lignesAjoutees.map((l) => l.id) ?? []),
+    ]),
+  );
+  const coteACote = $derived(
+    app.mode === 'comparaison' &&
+      (app.comparaison.vue === 'cote-a-cote' || app.comparaison.scenarioId !== null),
   );
 
   // Lignes à mettre en évidence : modifiées (comparaison) ou composant le chemin de réalimentation.
@@ -182,10 +217,14 @@
         <!-- Un clic dans le vide referme la fenêtre de détail (Échap au clavier). -->
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
         <main class="centre" onclick={() => (app.selection = null)}>
-          {#if app.mode === 'comparaison' && app.comparaison.vue === 'cote-a-cote'}
+          {#if coteACote}
             <div class="cote-a-cote">
               <figure>
-                <figcaption>{formaterDateHeure(app.instant)}</figcaption>
+                <figcaption>
+                  {app.comparaison.scenario ? 'Situation réelle — ' : ''}{formaterDateHeure(
+                    app.instant,
+                  )}
+                </figcaption>
                 <Schema
                   reseau={app.reseau}
                   config={app.config}
@@ -197,15 +236,28 @@
                 />
               </figure>
               <figure>
-                <figcaption>{formaterDateHeure(app.comparaison.instant2)}</figcaption>
-                <Schema
-                  reseau={app.reseau}
-                  config={app.config}
-                  etat={app.comparaison.etat2}
-                  couches={app.couches}
-                  lignesEnEvidence={lignesModifiees}
-                  titre="Situation au second instant"
-                />
+                <figcaption>
+                  {#if app.comparaison.scenario}
+                    Simulation « {app.comparaison.scenario.nom} » — {formaterDateHeure(
+                      app.comparaison.scenario.instant,
+                    )}
+                  {:else}
+                    {formaterDateHeure(app.comparaison.instant2)}
+                  {/if}
+                </figcaption>
+                {#if reseauCompare}
+                  <Schema
+                    reseau={reseauCompare}
+                    config={app.config}
+                    etat={app.comparaison.etat2}
+                    couches={app.couches}
+                    lignesEnEvidence={lignesModifiees}
+                    ajouts={ajoutsCompares}
+                    titre={app.comparaison.scenario
+                      ? `Simulation ${app.comparaison.scenario.nom}`
+                      : 'Situation au second instant'}
+                  />
+                {/if}
               </figure>
             </div>
           {:else}
@@ -247,6 +299,7 @@
         </aside>
       </div>
       <PopupDetails />
+      <FormulairePoste />
       <SchemaPoste />
     {/if}
   </div>

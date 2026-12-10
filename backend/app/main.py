@@ -28,6 +28,7 @@ from backend.app.api import (
     routes_import,
     routes_realimentation,
     routes_reseau,
+    routes_scenarios,
     routes_secours,
     routes_simulation,
     routes_systeme,
@@ -49,6 +50,7 @@ MODULES_ROUTES = (
     routes_reseau,
     routes_etat,
     routes_simulation,
+    routes_scenarios,
     routes_realimentation,
     routes_secours,
     routes_import,
@@ -86,7 +88,7 @@ def creer_application(configuration: Configuration | None = None) -> FastAPI:
     application.add_middleware(
         CORSMiddleware,
         allow_origins=configuration.application.api.origines_cors,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["Content-Type", "X-Jeton-Import"],
         allow_credentials=True,
     )

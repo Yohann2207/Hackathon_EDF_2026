@@ -14,6 +14,7 @@ import sqlite3
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 
+from backend.app.models.api import ContenuScenario, ScenarioSauvegarde
 from backend.app.models.domaine import (
     ConsommationPoste,
     ContrainteTexte,
@@ -307,3 +308,61 @@ def lire_journal_imports(
         )
         for ligne in lignes
     ]
+
+
+# =============================================================================
+# Scénarios de simulation sauvegardés
+# =============================================================================
+
+
+def _vers_scenario(ligne: sqlite3.Row) -> ScenarioSauvegarde:
+    return ScenarioSauvegarde(
+        id=ligne["id"],
+        nom=ligne["nom"],
+        instant=datetime.fromisoformat(ligne["instant"]),
+        cree_le=datetime.fromisoformat(ligne["cree_le"]),
+        scenario=ContenuScenario.model_validate_json(ligne["contenu"]),
+    )
+
+
+def enregistrer_scenario(
+    connexion: sqlite3.Connection,
+    nom: str,
+    instant: datetime,
+    scenario: ContenuScenario,
+    cree_le: datetime,
+) -> ScenarioSauvegarde:
+    """Enregistre un scénario et le renvoie avec son identifiant."""
+    curseur = connexion.execute(
+        "INSERT INTO scenarios (nom, instant, contenu, cree_le) VALUES (?, ?, ?, ?)",
+        (nom, date_vers_texte(instant), scenario.model_dump_json(), date_vers_texte(cree_le)),
+    )
+    return ScenarioSauvegarde(
+        id=int(curseur.lastrowid or 0),
+        nom=nom,
+        instant=instant.replace(microsecond=0),
+        cree_le=cree_le.replace(microsecond=0),
+        scenario=scenario,
+    )
+
+
+def lire_scenarios(connexion: sqlite3.Connection) -> list[ScenarioSauvegarde]:
+    """Scénarios sauvegardés, du plus récent au plus ancien."""
+    lignes = connexion.execute("SELECT * FROM scenarios ORDER BY cree_le DESC, id DESC")
+    return [_vers_scenario(ligne) for ligne in lignes]
+
+
+def lire_scenario(connexion: sqlite3.Connection, scenario_id: int) -> ScenarioSauvegarde | None:
+    """Un scénario sauvegardé, ou None s'il n'existe pas."""
+    ligne = connexion.execute("SELECT * FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()
+    return _vers_scenario(ligne) if ligne else None
+
+
+def compter_scenarios(connexion: sqlite3.Connection) -> int:
+    """Nombre de scénarios sauvegardés."""
+    return int(connexion.execute("SELECT COUNT(*) FROM scenarios").fetchone()[0])
+
+
+def supprimer_scenario(connexion: sqlite3.Connection, scenario_id: int) -> bool:
+    """Supprime un scénario ; False s'il n'existait pas."""
+    return connexion.execute("DELETE FROM scenarios WHERE id = ?", (scenario_id,)).rowcount > 0

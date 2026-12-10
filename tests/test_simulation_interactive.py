@@ -170,3 +170,48 @@ def test_les_communes_deviennent_des_emplacements_hors_homonymes_d_un_poste() ->
     assert _emplacements(lieux, ["POSTE-TEMOIN"]) == [
         {"id": "C2B999", "nom": "Village-d'en-Haut", "x": 10.0, "y": 20.0, "population": 120}
     ]
+
+
+# --- Informations saisies pour un poste ajouté ---------------------------------------------------
+
+
+def test_les_infos_saisies_alimentent_le_bilan_de_secours(
+    connexion: sqlite3.Connection, configuration: Configuration
+) -> None:
+    # Un poste ajouté relié par une seule ligne : sa perte le couperait (risque N-1), et son
+    # secours (5 MW) ne couvre pas sa consommation saisie (20 MW).
+    poste = PosteAjoute(
+        id="N1",
+        emplacement_id="E06",
+        nom="NOUVEAU POSTE",
+        consommation_mw=20,
+        reprise_mw={"hiver": 5, "ete": 5},
+    )
+    etat = simuler(
+        connexion,
+        configuration,
+        MAINTENANT,
+        MAINTENANT,
+        postes_ajoutes=[poste],
+        lignes_ajoutees=[LigneAjoutee(id="N-L1", poste_a="P04", poste_b="N1")],
+    )
+    risque = next(r for r in etat.risques_n1 if r.ligne_id == "N-L1")
+    assert risque.postes_coupes == ["N1"]
+    bilan = risque.bilans[0]
+    assert (bilan.consommation_mw, bilan.reprise_mw, bilan.deficit_mw) == (20, 5, 15)
+    assert risque.deficit_total_mw == 15
+
+
+def test_le_nom_saisi_remplace_celui_de_l_emplacement(configuration: Configuration) -> None:
+    ajout = PosteAjoute(id="N1", emplacement_id="E06", nom="MON POSTE")
+    reseau = etendre_reseau(configuration.reseau, [ajout])
+    assert reseau.postes_par_id["N1"].nom == "MON POSTE"
+
+
+def test_une_consommation_negative_est_refusee() -> None:
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        PosteAjoute(id="N1", emplacement_id="E06", consommation_mw=-1)
+    with pytest.raises(ValidationError):
+        PosteAjoute(id="N1", emplacement_id="E06", reprise_mw={"hiver": -2})

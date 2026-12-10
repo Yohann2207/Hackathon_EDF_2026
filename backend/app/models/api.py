@@ -19,6 +19,8 @@ from backend.app.models.config import (
 )
 from backend.app.models.domaine import (
     ConsommationPoste,
+    DiffReseau,
+    EtatReseau,
     LigneAjoutee,
     ModeleDomaine,
     PeriodeEtat,
@@ -27,6 +29,8 @@ from backend.app.models.domaine import (
 
 #: Nombre maximal de lignes citées dans une simulation (garde-fou).
 MAX_LIGNES_SIMULEES = 200
+#: Longueur maximale du nom d'un scénario sauvegardé.
+LONGUEUR_MAX_NOM_SCENARIO = 80
 #: Nombre maximal de postes ajoutés dans une simulation (garde-fou).
 MAX_POSTES_AJOUTES = 100
 
@@ -91,14 +95,11 @@ class DonneesVisualisation(ModeleDomaine):
     plages_hors_service: list[PlageHorsService]
 
 
-class RequeteSimulation(BaseModel):
-    """Corps de ``POST /api/simulation``."""
+class ContenuScenario(BaseModel):
+    """Actions d'un scénario de simulation, sans l'instant auquel il s'applique."""
 
     model_config = ConfigDict(extra="forbid")
 
-    instant: datetime | None = Field(
-        default=None, description="Situation de départ (par défaut : maintenant)."
-    )
     lignes_hors_service: list[str] = Field(
         default_factory=list,
         max_length=MAX_LIGNES_SIMULEES,
@@ -119,6 +120,42 @@ class RequeteSimulation(BaseModel):
         max_length=MAX_LIGNES_SIMULEES,
         description="Lignes créées virtuellement entre deux postes.",
     )
+
+
+class RequeteSimulation(ContenuScenario):
+    """Corps de ``POST /api/simulation`` : un scénario et l'instant de départ."""
+
+    instant: datetime | None = Field(
+        default=None, description="Situation de départ (par défaut : maintenant)."
+    )
+
+
+class RequeteScenario(BaseModel):
+    """Corps de ``POST /api/scenarios`` : sauvegarde d'une simulation."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    nom: str = Field(min_length=1, max_length=LONGUEUR_MAX_NOM_SCENARIO)
+    instant: datetime = Field(description="Instant auquel le scénario s'applique.")
+    scenario: ContenuScenario
+
+
+class ComparaisonScenario(ModeleDomaine):
+    """Réponse de ``GET /api/scenarios/{id}/comparaison`` : situation réelle vs simulée."""
+
+    scenario: ScenarioSauvegarde
+    etat: EtatReseau = Field(description="Situation simulée, à l'instant du scénario.")
+    diff: DiffReseau = Field(description="Situation réelle à t → situation simulée.")
+
+
+class ScenarioSauvegarde(ModeleDomaine):
+    """Scénario de simulation enregistré en base."""
+
+    id: int
+    nom: str
+    instant: datetime
+    cree_le: datetime
+    scenario: ContenuScenario
 
 
 class RequeteRealimentation(RequeteSimulation):

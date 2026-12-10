@@ -11,6 +11,7 @@ import type { RequeteSimulation } from './api';
 import { sourcesIsolees, type Arete } from './graphe';
 import type {
   ConfigPublique,
+  ContenuScenario,
   Emplacement,
   EtatReseau,
   LigneAjoutee,
@@ -46,9 +47,9 @@ export function estVide(s: Scenario): boolean {
   );
 }
 
-export function requeteSimulation(s: Scenario, instant: string): RequeteSimulation {
+/** Scénario au format de l'API (sauvegarde, simulation). */
+export function contenuScenario(s: Scenario): ContenuScenario {
   return {
-    instant,
     lignes_hors_service: s.horsService,
     lignes_en_service: s.enService,
     postes_ajoutes: s.postesAjoutes,
@@ -56,16 +57,30 @@ export function requeteSimulation(s: Scenario, instant: string): RequeteSimulati
   };
 }
 
+/** Scénario reconstruit depuis le format de l'API (simulation sauvegardée). */
+export function depuisContenu(c: ContenuScenario): Scenario {
+  return {
+    horsService: c.lignes_hors_service,
+    enService: c.lignes_en_service,
+    postesAjoutes: c.postes_ajoutes,
+    lignesAjoutees: c.lignes_ajoutees,
+  };
+}
+
+export function requeteSimulation(s: Scenario, instant: string): RequeteSimulation {
+  return { instant, ...contenuScenario(s) };
+}
+
 // --- Valeurs par défaut issues de la configuration -------------------------------------------
 
 /** Premier type de poste qui n'est pas une source (comme le serveur). */
-function typeParDefaut(config: ConfigPublique): string {
+export function typeParDefaut(config: ConfigPublique): string {
   const types = Object.entries(config.types_postes);
   return (types.find(([, t]) => !t.est_source) ?? types[0])[0];
 }
 
 /** Plus petit niveau de tension déclaré. */
-function tensionParDefaut(config: ConfigPublique): number {
+export function tensionParDefaut(config: ConfigPublique): number {
   return Math.min(...Object.keys(config.niveaux_tension).map(Number));
 }
 
@@ -121,10 +136,27 @@ export function mettrePosteHorsTension(
   );
 }
 
+/** Informations saisies pour un poste ajouté (formulaire de pose). */
+export type DetailsPoste = Pick<
+  PosteAjoute,
+  'nom' | 'type' | 'tension_kv' | 'consommation_mw' | 'reprise_mw'
+>;
+
+/** Valeurs proposées par défaut dans le formulaire de pose. */
+export function detailsParDefaut(emplacement: Emplacement, config: ConfigPublique): DetailsPoste {
+  return {
+    nom: emplacement.nom,
+    type: typeParDefaut(config),
+    tension_kv: tensionParDefaut(config),
+    consommation_mw: null,
+    reprise_mw: {},
+  };
+}
+
 export function ajouterPoste(
   s: Scenario,
   emplacement: Emplacement,
-  config: ConfigPublique,
+  details: DetailsPoste,
 ): Scenario {
   const poste: PosteAjoute = {
     id: prochainId(
@@ -132,10 +164,17 @@ export function ajouterPoste(
       s.postesAjoutes.map((p) => p.id),
     ),
     emplacement_id: emplacement.id,
-    type: typeParDefaut(config),
-    tension_kv: tensionParDefaut(config),
+    ...details,
   };
   return { ...s, postesAjoutes: [...s.postesAjoutes, poste] };
+}
+
+/** Remplace les informations d'un poste ajouté (même emplacement, mêmes lignes). */
+export function modifierPoste(s: Scenario, posteId: string, details: DetailsPoste): Scenario {
+  return {
+    ...s,
+    postesAjoutes: s.postesAjoutes.map((p) => (p.id === posteId ? { ...p, ...details } : p)),
+  };
 }
 
 export function ajouterLigne(
@@ -185,7 +224,7 @@ export function etendreReseau(reseau: Reseau, s: Scenario): Reseau {
     return [
       {
         id: ajout.id,
-        nom: emplacement.nom,
+        nom: ajout.nom || emplacement.nom,
         type: ajout.type,
         tension_kv: ajout.tension_kv,
         x: emplacement.x,
@@ -193,7 +232,7 @@ export function etendreReseau(reseau: Reseau, s: Scenario): Reseau {
         etiquette: 'droite',
         latitude: null,
         longitude: null,
-        reprise_mw: {},
+        reprise_mw: ajout.reprise_mw ?? {},
       },
     ];
   });

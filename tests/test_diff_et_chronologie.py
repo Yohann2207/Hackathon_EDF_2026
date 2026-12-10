@@ -91,3 +91,19 @@ def test_fenetres_contraintes_sur_une_journee(
     assert [(f.contrainte.id, f.debut, f.fin) for f in fenetres] == [
         ("R05-1", date("2026-12-01T08:00"), date("2026-12-01T17:00"))
     ]
+
+
+def test_une_ligne_simulee_est_signalee_comme_ajoutee(
+    connexion: sqlite3.Connection, configuration: Configuration
+) -> None:
+    from backend.app.models.domaine import LigneAjoutee
+    from backend.app.services.diff import comparer
+    from backend.app.services.etat import etat_reseau_a
+    from backend.app.services.simulation import simuler
+
+    reelle = etat_reseau_a(connexion, configuration, MAINTENANT, MAINTENANT)
+    nouvelle = LigneAjoutee(id="SIM-L1", poste_a="P04", poste_b="P11")
+    simulee = simuler(connexion, configuration, MAINTENANT, MAINTENANT, lignes_ajoutees=[nouvelle])
+    difference = comparer(reelle, simulee)
+    assert difference.lignes_ajoutees == ["SIM-L1"]
+    assert difference.changements == []

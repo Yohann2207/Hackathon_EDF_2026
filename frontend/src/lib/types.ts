@@ -132,6 +132,12 @@ export interface PosteAjoute {
   emplacement_id: string;
   type: string;
   tension_kv: number;
+  /** Nom saisi (sinon : celui de l'emplacement). */
+  nom?: string | null;
+  /** Consommation de référence (MW), la même chaque semaine. */
+  consommation_mw?: number | null;
+  /** Capacité de reprise du secours par saison (MW). */
+  reprise_mw?: Partial<Record<Saison, number>>;
 }
 
 export interface LigneAjoutee {
@@ -253,6 +259,34 @@ export interface DiffReseau {
   contraintes_apparues: Contrainte[];
   contraintes_disparues: Contrainte[];
   nb_contraintes_maintenues: number;
+  /** Lignes présentes seulement dans la seconde situation (ouvrages simulés). */
+  lignes_ajoutees: string[];
+}
+
+// --- Simulations sauvegardées (GET/POST/DELETE /api/scenarios) -----------------------------
+
+/** Actions d'un scénario de simulation, sans l'instant auquel il s'applique. */
+export interface ContenuScenario {
+  lignes_hors_service: string[];
+  lignes_en_service: string[];
+  postes_ajoutes: PosteAjoute[];
+  lignes_ajoutees: LigneAjoutee[];
+}
+
+export interface ScenarioSauvegarde {
+  id: number;
+  nom: string;
+  instant: string;
+  cree_le: string;
+  scenario: ContenuScenario;
+}
+
+export interface ComparaisonScenario {
+  scenario: ScenarioSauvegarde;
+  /** Situation simulée, à l'instant du scénario. */
+  etat: EtatReseau;
+  /** Situation réelle à t → situation simulée. */
+  diff: DiffReseau;
 }
 
 export interface Transit {

@@ -12,6 +12,9 @@ import {
   ajouterLigne,
   ajouterPoste,
   basculerLigne,
+  modifierPoste,
+  type DetailsPoste,
+  contenuScenario,
   etendreReseau,
   mettrePosteHorsTension,
   refusIsolement,
@@ -29,6 +32,7 @@ import type {
   PeriodeEtat,
   Realimentation,
   Reseau,
+  ScenarioSauvegarde,
   TransitsReseau,
 } from './types';
 
@@ -66,7 +70,12 @@ export const app = $state({
     vue: 'superposee' as VueComparaison,
     diff: null as DiffReseau | null,
     etat2: null as EtatReseau | null,
+    /** Simulation sauvegardée comparée à la situation réelle (sinon : second instant). */
+    scenarioId: null as number | null,
+    scenario: null as ScenarioSauvegarde | null,
   },
+  /** Simulations sauvegardées (du plus récent au plus ancien). */
+  scenarios: [] as ScenarioSauvegarde[],
   simulation: {
     /** Scénario courant (historique.present), avec annuler / rétablir. */
     historique: nouvelHistorique(scenarioVide()) as Historique<Scenario>,
@@ -75,6 +84,8 @@ export const app = $state({
     outil: 'couper' as OutilCarte,
     /** Mode « ajouter une ligne » : premier poste choisi. */
     posteEnAttente: null as string | null,
+    /** Formulaire de pose (ou de modification) d'un poste ajouté, s'il est ouvert. */
+    formulairePoste: null as { emplacementId: string; posteId: string | null } | null,
     /** Outil « ajouter un poste » : nom de commune saisi dans la barre de recherche. */
     recherche: '',
     /** Dernier refus (règle d'exploitation ou erreur du serveur). */
@@ -113,6 +124,7 @@ export async function initialiser(): Promise<void> {
     app.config = config;
     app.reseauBase = reseau;
     app.reseau = reseau;
+    void chargerScenarios();
     app.couches = Object.fromEntries(config.couches.map((c) => [c.id, c.visible_par_defaut]));
     const debutAnneeInitiale = '2025-01-01T00:00';
     const finAnneeInitiale = '2026-01-01T00:00';
@@ -171,7 +183,12 @@ async function rafraichir(): Promise<void> {
       app.etat = await api.etat(t, signal);
     }
     app.transits = app.couches.transits ? await api.transits(t, signal) : null;
-    if (app.mode === 'comparaison' && app.comparaison.instant2) {
+    if (app.mode === 'comparaison' && app.comparaison.scenarioId !== null) {
+      const resultat = await api.comparaisonScenario(app.comparaison.scenarioId, t, signal);
+      app.comparaison.diff = resultat.diff;
+      app.comparaison.etat2 = resultat.etat;
+      app.comparaison.scenario = resultat.scenario;
+    } else if (app.mode === 'comparaison' && app.comparaison.instant2) {
       const t2 = app.comparaison.instant2;
       const [diff, etat2] = await Promise.all([api.diff(t, t2, signal), api.etat(t2, signal)]);
       app.comparaison.diff = diff;
@@ -183,6 +200,14 @@ async function rafraichir(): Promise<void> {
     if (signal.aborted) return;
     if (simulation && erreur instanceof ErreurApi && erreur.statut === 422) {
       refuserScenario(erreur.message);
+    } else if (
+      app.comparaison.scenarioId !== null &&
+      erreur instanceof ErreurApi &&
+      erreur.statut === 404
+    ) {
+      comparerAvecInstant();
+      void chargerScenarios();
+      app.erreur = "Cette simulation n'existe plus (supprimée par un autre utilisateur ?).";
     } else {
       app.erreur = messageErreur(erreur);
     }
@@ -351,9 +376,33 @@ export function choisirExtremite(posteId: string): void {
 }
 
 /** Mode « ajouter un poste » : crée un poste sur l'emplacement cliqué. */
+/** Mode « ajouter un poste » : ouvre le formulaire de pose sur l'emplacement choisi. */
 export function ajouterPosteSurEmplacement(emplacementId: string): void {
-  const emplacement = app.reseauBase?.emplacements.find((e) => e.id === emplacementId);
-  if (emplacement && app.config && agir(ajouterPoste(scenarioCourant(), emplacement, app.config))) {
+  if (app.reseauBase?.emplacements.some((e) => e.id === emplacementId)) {
+    app.simulation.formulairePoste = { emplacementId, posteId: null };
+  }
+}
+
+/** Ouvre le formulaire pour modifier les informations d'un poste ajouté. */
+export function modifierPosteSimule(posteId: string): void {
+  const poste = scenarioCourant().postesAjoutes.find((p) => p.id === posteId);
+  if (poste) app.simulation.formulairePoste = { emplacementId: poste.emplacement_id, posteId };
+}
+
+export function fermerFormulairePoste(): void {
+  app.simulation.formulairePoste = null;
+}
+
+/** Valide le formulaire : crée le poste, ou modifie celui en cours d'édition (annulable). */
+export function validerFormulairePoste(details: DetailsPoste): void {
+  const formulaire = app.simulation.formulairePoste;
+  const emplacement = app.reseauBase?.emplacements.find((e) => e.id === formulaire?.emplacementId);
+  if (!formulaire || !emplacement) return;
+  const suivant = formulaire.posteId
+    ? modifierPoste(scenarioCourant(), formulaire.posteId, details)
+    : ajouterPoste(scenarioCourant(), emplacement, details);
+  if (agir(suivant)) {
+    app.simulation.formulairePoste = null;
     app.simulation.recherche = '';
   }
 }
@@ -423,4 +472,50 @@ export function appliquerProposition(proposition: { lignes_a_fermer: string[] })
   };
   if (app.mode !== 'simulation') changerMode('simulation');
   agir(suivant);
+}
+
+// --- Simulations sauvegardées ------------------------------------------------------------------
+
+/** Recharge la liste des simulations sauvegardées. */
+export async function chargerScenarios(): Promise<void> {
+  try {
+    app.scenarios = await api.scenarios();
+  } catch (erreur) {
+    app.erreur = messageErreur(erreur);
+  }
+}
+
+/**
+ * Sauvegarde la simulation en cours (instant affiché + actions). Le serveur la refuse si elle
+ * n'est plus valide (422) : l'erreur est relayée à l'appelant.
+ */
+export async function sauvegarderSimulation(nom: string): Promise<ScenarioSauvegarde> {
+  const contenu = contenuScenario($state.snapshot(scenarioCourant()));
+  const scenario = await api.sauvegarderScenario(nom, app.instant, contenu);
+  await chargerScenarios();
+  return scenario;
+}
+
+export async function supprimerScenarioSauvegarde(id: number): Promise<void> {
+  await api.supprimerScenario(id);
+  if (app.comparaison.scenarioId === id) comparerAvecInstant();
+  await chargerScenarios();
+}
+
+/** Ouvre la comparaison : situation réelle (instant de la frise) ↔ simulation sauvegardée. */
+export function comparerAvecScenario(id: number): void {
+  app.comparaison.scenarioId = id;
+  app.comparaison.scenario = app.scenarios.find((s) => s.id === id) ?? null;
+  app.comparaison.diff = null;
+  app.comparaison.etat2 = null;
+  app.comparaison.vue = 'cote-a-cote';
+  if (app.mode !== 'comparaison') changerMode('comparaison');
+}
+
+/** Revient à la comparaison entre deux instants. */
+export function comparerAvecInstant(): void {
+  app.comparaison.scenarioId = null;
+  app.comparaison.scenario = null;
+  app.comparaison.diff = null;
+  app.comparaison.etat2 = null;
 }

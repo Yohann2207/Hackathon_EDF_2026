@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -312,6 +312,10 @@ class DiffReseau(ModeleDomaine):
     contraintes_apparues: list[Contrainte]
     contraintes_disparues: list[Contrainte]
     nb_contraintes_maintenues: int
+    lignes_ajoutees: list[str] = Field(
+        default_factory=list,
+        description="Lignes présentes seulement dans la seconde situation (ouvrages simulés).",
+    )
 
 
 class FenetreContrainte(ModeleDomaine):
@@ -385,6 +389,18 @@ class PosteAjoute(ModeleDomaine):
     )
     tension_kv: int | None = Field(
         default=None, gt=0, description="Tension (par défaut : le plus petit niveau déclaré)."
+    )
+    nom: str | None = Field(
+        default=None, min_length=1, max_length=80, description="Nom (par défaut : l'emplacement)."
+    )
+    consommation_mw: float | None = Field(
+        default=None,
+        ge=0,
+        description="Consommation de référence, la même chaque semaine (bilan de secours).",
+    )
+    reprise_mw: dict[Saison, Annotated[float, Field(ge=0)]] = Field(
+        default_factory=dict,
+        description="Capacité de reprise du secours par saison (comme reseau.yaml).",
     )
 
 

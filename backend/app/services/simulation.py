@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Collection, Sequence
+from dataclasses import replace
 from datetime import datetime
 
 from pydantic import ValidationError
@@ -29,7 +30,7 @@ from backend.app.db import depot
 from backend.app.models.config import ConfigEtats, ConfigReseau, Configuration, Ligne, Poste
 from backend.app.models.domaine import EtatLigne, EtatReseau, LigneAjoutee, PosteAjoute, Source
 from backend.app.services.etat import composer_etat_reseau, etats_lus_en_base, source_observee
-from backend.app.services.secours import contexte_secours
+from backend.app.services.secours import ContexteSecours, contexte_secours
 from backend.app.services.topologie import Arete, sources_isolees
 
 ANNOTATION_HORS_SERVICE = "Mise hors service simulée"
@@ -97,11 +98,12 @@ def _postes_sur_emplacements(
         postes.append(
             Poste(
                 id=ajout.id,
-                nom=emplacement.nom,
+                nom=ajout.nom or emplacement.nom,
                 type=ajout.type or _type_par_defaut(reseau),
                 tension_kv=ajout.tension_kv or _tension_par_defaut(reseau),
                 x=emplacement.x,
                 y=emplacement.y,
+                reprise_mw=dict(ajout.reprise_mw),
             )
         )
     return postes
@@ -203,6 +205,16 @@ def verifier_regles(
         )
 
 
+def _secours_avec_postes_ajoutes(
+    contexte: ContexteSecours | None, postes_ajoutes: Sequence[PosteAjoute]
+) -> ContexteSecours | None:
+    """Complète les consommations de la semaine avec celles saisies pour les postes ajoutés."""
+    saisies = {p.id: p.consommation_mw for p in postes_ajoutes if p.consommation_mw is not None}
+    if contexte is None or not saisies:
+        return contexte
+    return replace(contexte, consommations={**contexte.consommations, **saisies})
+
+
 # --- Point d'entrée --------------------------------------------------------------------------
 
 
@@ -247,6 +259,8 @@ def simuler(
         simules,
         configuration_simulee,
         textes=depot.lire_contraintes_texte(connexion),
-        secours=contexte_secours(connexion, configuration_simulee, instant),
+        secours=_secours_avec_postes_ajoutes(
+            contexte_secours(connexion, configuration_simulee, instant), postes_ajoutes
+        ),
         simulation=bool(hors_service or en_service or postes_ajoutes or lignes_ajoutees),
     )

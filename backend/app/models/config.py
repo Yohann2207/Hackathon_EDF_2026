@@ -125,6 +125,9 @@ class ParametresApi(ModeleConfig):
     """Paramètres HTTP de l'API."""
 
     origines_cors: list[str] = Field(default_factory=list)
+    scenarios_max: int = Field(
+        default=100, gt=0, description="Nombre maximal de simulations sauvegardées en base."
+    )
 
 
 class ParametresTeleversement(ModeleConfig):
