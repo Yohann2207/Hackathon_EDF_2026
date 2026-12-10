@@ -700,6 +700,11 @@ class ConfigReferenceEdf(ModeleConfig):
     hauteur_schema: float = Field(default=1300.0, gt=0)
     fond_geographique: Path | None = None
     emplacements_geographiques: Path | None = None
+    ecart_min_postes: float = Field(
+        default=40.0,
+        ge=0,
+        description="Distance minimale (unités du schéma) entre deux postes projetés.",
+    )
 
     @field_validator("fond_geographique", "emplacements_geographiques")
     @classmethod

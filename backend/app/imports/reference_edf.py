@@ -34,7 +34,14 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from backend.app.imports.cartographie import Lieu, Point, Projection, lire_contour, lire_lieux
+from backend.app.imports.cartographie import (
+    Lieu,
+    Point,
+    Projection,
+    ecarter_positions,
+    lire_contour,
+    lire_lieux,
+)
 from backend.app.imports.conversion import detecter_chevauchements
 from backend.app.imports.lecteurs import ErreurImport
 from backend.app.imports.xlsx import Classeur, Valeur, date_excel
@@ -599,6 +606,8 @@ def construire_reseau(
     Les postes sans position GPS restent présents dans la topologie.
     """
     positions, fond, lieux = projeter(donnees.postes, parametres)
+    # Lisibilité : des postes géographiquement très proches se superposeraient sur la carte.
+    positions = ecarter_positions(positions, parametres.ecart_min_postes)
     milieu_x = statistics.median(x for x, _ in positions.values()) if positions else 0.0
     consommateurs = {c.poste_id for c in donnees.consommations}
     par_nom = {poste.nom: poste for poste in donnees.postes}

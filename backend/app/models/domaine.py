@@ -18,6 +18,7 @@ from backend.app.models.config import (
     FondCarte,
     Ligne,
     Poste,
+    Saison,
     Transformateur,
 )
 
@@ -135,6 +136,51 @@ class BilanSecours(ModeleDomaine):
     reprise_mw: float | None
     deficit_mw: float | None = Field(description="Consommation non reprise (0 si couverte).")
     statut: Literal["couvert", "partiel", "aucun", "inconnu"]
+
+
+class SemaineSecours(ModeleDomaine):
+    """Condition d'activation d'une liaison de secours pour une semaine de l'année."""
+
+    semaine: int = Field(ge=1, le=53)
+    saison: Saison
+    consommation_mw: float | None = Field(description="Consommation de référence de la semaine.")
+    reprise_mw: float | None = Field(description="Capacité de reprise de la saison.")
+    deficit_mw: float | None = Field(description="Consommation non reprise (0 si couverte).")
+    statut: Literal["couvert", "partiel", "aucun", "inconnu"]
+    activable: bool = Field(
+        description="True si la liaison de secours reprend toute la consommation de la semaine."
+    )
+
+
+class LiaisonSecours(ModeleDomaine):
+    """Moyens de secours d'un poste (« sous-lignes ») : réseau de tension inférieure (HTA)
+    qui peut reprendre tout ou partie de sa charge si son alimentation HTB est perdue.
+
+    Le classeur EDF fournit, par poste, la capacité de reprise par saison (« reprise N-2
+    limite ») et la consommation de chaque semaine ; il ne précise pas depuis quels postes
+    voisins le secours est réalimenté.
+    """
+
+    id: str = Field(description="Identifiant de la liaison : SEC-<poste>.")
+    poste_id: str
+    nom_poste: str
+    reprise_mw: dict[Saison, float]
+    semaines: list[SemaineSecours]
+    semaines_activables: int = Field(description="Nombre de semaines où le secours suffit.")
+
+
+class EvaluationSecours(ModeleDomaine):
+    """Activation de la liaison de secours d'un poste à un instant donné."""
+
+    instant: datetime
+    liaison_id: str
+    poste_id: str
+    alimente: bool | None = Field(
+        description="Le poste est-il encore alimenté par le réseau HTB à cet instant ? "
+        "None si l'état du réseau n'est pas connu à cet instant."
+    )
+    secours_necessaire: bool = Field(description="True si le poste est hors tension.")
+    semaine: SemaineSecours
 
 
 class RisqueN1(ModeleDomaine):

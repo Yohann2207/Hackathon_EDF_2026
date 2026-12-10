@@ -229,3 +229,14 @@ def test_le_script_produit_une_configuration_et_une_base(
         assert not previsionnel.lignes[1].en_service
         fin_annoncee = etat_reseau_a(connexion, generee, DEBUT_2027 + 10 * H, maintenant)
         assert not fin_annoncee.lignes[1].en_service  # dernier créneau coché dans Excel
+
+
+def test_les_postes_trop_proches_sont_ecartes() -> None:
+    from backend.app.imports.cartographie import ecarter_positions
+
+    positions = ecarter_positions({"A": (100, 100), "B": (101, 100), "C": (500, 500)}, 40)
+    ax, ay = positions["A"]
+    bx, by = positions["B"]
+    assert ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5 >= 40
+    assert positions["C"] == (500, 500)  # un poste isolé ne bouge pas
+    assert (ax + bx) / 2 == pytest.approx(100.5)  # écartement symétrique

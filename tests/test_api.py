@@ -234,6 +234,15 @@ def test_simulation_qui_isole_une_source(client: TestClient) -> None:
     assert "MARIN" in reponse.json()["detail"]
 
 
+def test_liaisons_de_secours(client: TestClient) -> None:
+    liaisons = client.get("/api/secours", params={"annee": 2026}).json()
+    assert {liaison["poste_id"] for liaison in liaisons} >= {"P01", "P03"}
+    evaluation = client.get("/api/secours/P03", params={"t": "2030-01-01T10:00"}).json()
+    assert evaluation["liaison_id"] == "SEC-P03"
+    assert evaluation["alimente"] is True and evaluation["secours_necessaire"] is False
+    assert client.get("/api/secours/P99").status_code == 404
+
+
 def test_simulation_incoherente(client: TestClient) -> None:
     reponse = client.post("/api/simulation", json={"lignes_hors_service": ["L99"]})
     assert reponse.status_code == 422

@@ -6,6 +6,11 @@ puissance que les moyens de secours peuvent reprendre pendant la saison
 (``reprise_mw`` du poste dans reseau.yaml).
 
 Exemple : 20 MW à reprendre, 15 MW de reprise possible → déficit de 5 MW, secours partiel.
+
+Les **liaisons de secours** (« sous-lignes », :func:`liaisons_secours`) exposent ces
+données poste par poste et semaine par semaine : la liaison est *activable* une semaine
+donnée si sa capacité de reprise de la saison couvre toute la consommation de la semaine.
+:func:`evaluer_secours` répond à « ce poste peut-il être secouru à cet instant ? ».
 """
 
 from __future__ import annotations
@@ -13,12 +18,18 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from backend.app.db import depot
-from backend.app.models.config import ConfigReseau, Configuration, Poste, Saison
-from backend.app.models.domaine import BilanSecours, Contrainte
+from backend.app.models.config import ConfigReseau, Configuration, ParametresSecours, Poste, Saison
+from backend.app.models.domaine import (
+    BilanSecours,
+    Contrainte,
+    EvaluationSecours,
+    LiaisonSecours,
+    SemaineSecours,
+)
 
 StatutSecours = Literal["couvert", "partiel", "aucun", "inconnu"]
 
@@ -86,11 +97,131 @@ def contexte_secours(
     parametres = configuration.contraintes.secours
     if parametres is None or not parametres.actif:
         return None
-    semaine = semaine_de(instant)
+    _, consommations = _consommations_semaine(connexion, semaine_de(instant))
+    return ContexteSecours(consommations, saison_de(instant, parametres.mois_hiver))
+
+
+# --- Liaisons de secours (« sous-lignes ») ---------------------------------------------------
+
+PREFIXE_LIAISON = "SEC-"
+
+
+class LiaisonInconnue(KeyError):
+    """Aucun poste ne dispose de liaison de secours sous cet identifiant."""
+
+
+def saison_de_semaine(semaine: int, annee: int, mois_hiver: Collection[int]) -> Saison:
+    """Saison d'une semaine ISO, d'après le mois de son jeudi (repli : semaine 52)."""
+    try:
+        jeudi = date.fromisocalendar(annee, semaine, 4)
+    except ValueError:  # semaine 53 absente de cette année
+        jeudi = date.fromisocalendar(annee, DERNIERE_SEMAINE_ORDINAIRE, 4)
+    return "hiver" if jeudi.month in mois_hiver else "ete"
+
+
+def semaine_secours(
+    poste: Poste, semaine: int, consommation: float | None, saison: Saison
+) -> SemaineSecours:
+    """Condition d'activation de la liaison de secours d'un poste pour une semaine."""
+    bilan = bilan_secours(poste, consommation, saison)
+    return SemaineSecours(
+        semaine=semaine,
+        saison=saison,
+        consommation_mw=bilan.consommation_mw,
+        reprise_mw=bilan.reprise_mw,
+        deficit_mw=bilan.deficit_mw,
+        statut=bilan.statut,
+        activable=bilan.statut == "couvert",
+    )
+
+
+def liaisons_secours(
+    connexion: sqlite3.Connection, configuration: Configuration, annee: int
+) -> list[LiaisonSecours]:
+    """Liaison de secours de chaque poste qui a une capacité de reprise ou une consommation.
+
+    Les semaines sont celles de la matrice des consommations ; la saison de chaque semaine
+    est calculée pour l'année demandée (mois d'hiver de contraintes.yaml › secours).
+    """
+    mois_hiver = _mois_hiver(configuration)
+    par_poste: dict[str, dict[int, float]] = {}
+    for mesure in depot.lire_consommations(connexion):
+        par_poste.setdefault(mesure.poste_id, {})[mesure.semaine] = mesure.valeur_mw
+    semaines = sorted({s for valeurs in par_poste.values() for s in valeurs})
+
+    liaisons: list[LiaisonSecours] = []
+    for poste in configuration.reseau.postes:
+        consommations = par_poste.get(poste.id, {})
+        if not poste.reprise_mw and not consommations:
+            continue
+        detail = [
+            semaine_secours(poste, s, consommations.get(s), saison_de_semaine(s, annee, mois_hiver))
+            for s in semaines
+        ]
+        liaisons.append(
+            LiaisonSecours(
+                id=f"{PREFIXE_LIAISON}{poste.id}",
+                poste_id=poste.id,
+                nom_poste=poste.nom,
+                reprise_mw=dict(poste.reprise_mw),
+                semaines=detail,
+                semaines_activables=sum(s.activable for s in detail),
+            )
+        )
+    return liaisons
+
+
+def evaluer_secours(
+    connexion: sqlite3.Connection,
+    configuration: Configuration,
+    poste_id: str,
+    instant: datetime,
+    *,
+    hors_tension: Collection[str] | None = None,
+) -> EvaluationSecours:
+    """La liaison de secours d'un poste est-elle activable à cet instant ?
+
+    Args:
+        hors_tension: postes hors tension à cet instant (par l'état réel ou une simulation) ;
+            None si inconnu.
+
+    Raises:
+        LiaisonInconnue: poste inconnu.
+    """
+    poste = configuration.reseau.postes_par_id.get(poste_id)
+    if poste is None:
+        raise LiaisonInconnue(poste_id)
+    semaine, consommations = _consommations_semaine(connexion, semaine_de(instant))
+    consommation = consommations.get(poste_id)
+    saison = saison_de(instant, _mois_hiver(configuration))
+    alimente = None if hors_tension is None else poste_id not in hors_tension
+    return EvaluationSecours(
+        instant=instant,
+        liaison_id=f"{PREFIXE_LIAISON}{poste_id}",
+        poste_id=poste_id,
+        alimente=alimente,
+        secours_necessaire=alimente is False,
+        semaine=semaine_secours(poste, semaine, consommation, saison),
+    )
+
+
+def _mois_hiver(configuration: Configuration) -> list[int]:
+    """Mois d'hiver configurés, ou valeur par défaut du modèle si la section est absente."""
+    parametres = configuration.contraintes.secours
+    if parametres is not None:
+        return parametres.mois_hiver
+    return ParametresSecours.model_fields["mois_hiver"].get_default(call_default_factory=True)
+
+
+def _consommations_semaine(
+    connexion: sqlite3.Connection, semaine: int
+) -> tuple[int, dict[str, float]]:
+    """Consommations d'une semaine ; la semaine 53, souvent absente, se replie sur la 52."""
     consommations = depot.lire_consommations_semaine(connexion, semaine)
     if not consommations and semaine > DERNIERE_SEMAINE_ORDINAIRE:
-        consommations = depot.lire_consommations_semaine(connexion, DERNIERE_SEMAINE_ORDINAIRE)
-    return ContexteSecours(consommations, saison_de(instant, parametres.mois_hiver))
+        semaine = DERNIERE_SEMAINE_ORDINAIRE
+        consommations = depot.lire_consommations_semaine(connexion, semaine)
+    return semaine, consommations
 
 
 def _mw(valeur: float | None) -> str:

@@ -13,6 +13,12 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
 - **Simulation au niveau des lignes uniquement.** On ne consigne ni disjoncteur ni jeu de
   barres : le sous-schéma d'un poste est généré (barres, départs, transformateurs) et non issu
   de données réelles.
+- **Carte légèrement schématisée.** Pour la lisibilité, les postes du classeur EDF distants de
+  moins de 40 unités (environ 5 km) sont écartés à l'import (`ecart_min_postes` dans
+  `imports.yaml`) : leur position affichée peut s'écarter de quelques kilomètres de la réalité.
+- **Liaisons de secours sans topologie.** Le classeur donne, par poste, la capacité de reprise
+  par saison et la consommation par semaine, mais pas les postes voisins qui réalimentent le
+  secours : les « sous-lignes » ne sont donc pas tracées sur la carte (`GET /api/secours`).
 - **Ouvrages ajoutés simplifiés.** Une ligne ajoutée est un tracé droit, sans longueur ni
   capacité ; un poste ajouté n'a ni consommation ni transformateur. Ils servent à tester la
   topologie (N-1, sources isolées), pas un dimensionnement. Les emplacements sont les centres

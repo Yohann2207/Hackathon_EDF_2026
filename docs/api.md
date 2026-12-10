@@ -23,6 +23,8 @@ omis, la situation calculée est celle de **maintenant**.
 | `GET /api/transits?t=` | dernière mesure de transit de chaque ligne (validité configurable) |
 | `GET /api/evenements?debut=&fin=` | travaux et états spéciaux sur un intervalle (≤ 400 jours) |
 | `GET /api/visualisation?debut=&fin=` | profils de consommation hebdomadaires et événements classés sur un intervalle (≤ 1 830 jours) |
+| `GET /api/secours?annee=` | liaisons de secours (« sous-lignes ») : reprise hiver / été et activabilité semaine par semaine |
+| `GET /api/secours/{poste}?t=` | le secours de ce poste est-il nécessaire et activable à cet instant ? |
 | `GET /api/contraintes/fenetres?debut=&fin=` | contraintes d'un intervalle avec leurs horaires (≤ 31 jours) |
 | `GET /api/postes/{id}/schema?t=` | sous-schéma unifilaire d'un poste, disposition prête à dessiner |
 | `GET /api/export/{svg,png,pdf}?t=&transits=` | schéma du réseau (rendu serveur) |
@@ -114,6 +116,33 @@ Erreurs `422` : ligne ou poste inconnu, ligne citée dans les deux listes, empla
 ou déjà occupé, identifiant en double, et **source isolée** : une action qui laisserait une
 source reliée à aucun autre poste est refusée (règle `contraintes.yaml › simulation`). Une
 source déjà isolée dans la situation réelle ne bloque pas la simulation.
+
+### `GET /api/secours` et `GET /api/secours/{poste}?t=`
+
+Les **liaisons de secours** (« sous-lignes ») sont les moyens de tension inférieure (réseau
+HTA) qui peuvent reprendre la charge d'un poste dont l'alimentation HTB est perdue. Elles
+viennent de la feuille `contrainte_postes_antenne` du classeur EDF : capacité de reprise
+« N-2 limite » par saison et consommation de référence de chaque semaine. Le classeur ne dit
+pas depuis quels postes voisins le secours est réalimenté : une liaison est donc rattachée à
+**un** poste (`SEC-<poste>`).
+
+**Condition d'activation** : une semaine donnée, la liaison est `activable` si la capacité de
+reprise de la saison couvre toute la consommation (`statut` `couvert`). Sinon : `partiel`
+(déficit en MW), `aucun` (reprise nulle) ou `inconnu` (donnée manquante). La saison d'une
+semaine dépend de son jeudi et des `mois_hiver` de `contraintes.yaml › secours`.
+
+```json
+{ "id": "SEC-P03", "poste_id": "P03", "nom_poste": "LEVANTE",
+  "reprise_mw": { "hiver": 25, "ete": 30 }, "semaines_activables": 41,
+  "semaines": [{ "semaine": 2, "saison": "hiver", "consommation_mw": 28.0,
+                 "reprise_mw": 25, "deficit_mw": 3.0, "statut": "partiel", "activable": false }] }
+```
+
+`GET /api/secours/P03?t=2026-01-07T10:00` renvoie la semaine de l'instant (même format),
+`alimente` (le poste est-il encore relié à une source ? `null` si l'état est inconnu) et
+`secours_necessaire`. Pour un calculateur « si la ligne saute » : les postes coupés par la
+perte d'une ligne sont dans `risques_n1` de `/api/etat` ou de `/api/simulation` (avec la ligne
+mise hors service) ; leur secours se lit ensuite ici.
 
 ### `GET /api/diff?t1=2026-12-10T10:00&t2=2026-12-15T22:00`
 

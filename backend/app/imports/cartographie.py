@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
+from itertools import combinations
 from pathlib import Path
 
 from backend.app.imports.lecteurs import ErreurImport
@@ -107,3 +109,36 @@ class Projection:
         x = self.marge + (longitude - self.longitude_min) * self.correction * self.echelle
         y = self.marge + (self.latitude_max - latitude) * self.echelle
         return round(x, 1), round(y, 1)
+
+
+def ecarter_positions(
+    positions: Mapping[str, Point], distance_min: float, iterations: int = 200
+) -> dict[str, Point]:
+    """Écarte les points trop proches pour que leurs symboles ne se chevauchent pas.
+
+    Relaxation simple et déterministe : chaque paire plus proche que ``distance_min`` est
+    repoussée symétriquement le long de l'axe qui la relie, jusqu'à ce qu'aucune paire ne
+    le soit plus (ou après ``iterations`` passes). Les points éloignés ne bougent pas : la
+    carte reste fidèle à la géographie, à quelques unités près autour des postes groupés.
+    """
+    noms = sorted(positions)
+    points = {nom: [*positions[nom]] for nom in noms}
+    for _ in range(iterations):
+        deplacement = False
+        for a, b in combinations(noms, 2):
+            dx, dy = points[b][0] - points[a][0], points[b][1] - points[a][1]
+            distance = math.hypot(dx, dy)
+            if distance >= distance_min:
+                continue
+            if distance < 1e-6:  # points confondus : direction arbitraire mais stable
+                dx, dy, distance = 1.0, 0.0, 1.0
+            poussee = (distance_min - distance) / 2 + 1e-3
+            ux, uy = dx / distance, dy / distance
+            points[a][0] -= ux * poussee
+            points[a][1] -= uy * poussee
+            points[b][0] += ux * poussee
+            points[b][1] += uy * poussee
+            deplacement = True
+        if not deplacement:
+            break
+    return {nom: (round(x, 1), round(y, 1)) for nom, (x, y) in points.items()}
