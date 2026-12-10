@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { lireTexteVocalement, preferences } from '../lib/accessibilite.svelte';
-  import { app, basculerLigneSimulee, changerMode } from '../lib/etat.svelte';
+  import { app, basculerLigneSimulee, changerMode, scenarioCourant } from '../lib/etat.svelte';
   import { formaterPeriode } from '../lib/temps';
   import type { Contrainte } from '../lib/types';
   import ListeContraintes from './ListeContraintes.svelte';
@@ -176,8 +176,8 @@
       {#if etatLigne}
         <div class="actions">
           <button onclick={() => simuler(ligne.id)}>
-            {app.simulation.horsService.includes(ligne.id) ||
-            app.simulation.enService.includes(ligne.id)
+            {scenarioCourant().horsService.includes(ligne.id) ||
+            scenarioCourant().enService.includes(ligne.id)
               ? 'Annuler la simulation'
               : etatLigne.en_service === false
                 ? 'Simuler sa remise en service'

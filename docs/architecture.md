@@ -71,8 +71,13 @@ sequenceDiagram
     R-->>F: JSON
 ```
 
-La **simulation** (`POST /api/simulation`) suit le même chemin. Elle remplace seulement l'état
-des lignes citées avant l'analyse et n'enregistre rien. La **comparaison** (`GET /api/diff`)
+La **simulation** (`POST /api/simulation`) suit le même chemin. Elle construit une copie du
+réseau complétée des postes et lignes ajoutés, remplace l'état des lignes citées, vérifie la
+règle « ne pas isoler une source » (parcours en largeur, `topologie.sources_isolees`), puis
+relance l'analyse ; rien n'est enregistré. Côté front, le scénario est une valeur immuable
+(`lib/scenario.ts`) gérée par un historique annuler / rétablir (`lib/historique.ts`) ; la carte
+pré-contrôle la règle avec le même parcours (`lib/graphe.ts`) pour répondre immédiatement, et
+revient au dernier scénario accepté si le serveur refuse. La **comparaison** (`GET /api/diff`)
 calcule deux situations puis leurs différences.
 
 Dans le profil issu du classeur EDF, la couverture de chaque feuille horaire remplace cette

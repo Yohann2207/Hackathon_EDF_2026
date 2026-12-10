@@ -1,0 +1,267 @@
+<!--
+  Barre d'outils posée sur la carte en mode simulation : sélection, couper, ajouter une
+  ligne, ajouter un poste, puis annuler / rétablir (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z).
+  Échap abandonne la ligne en cours de tracé. Avec l'outil « ajouter un poste », une barre
+  de recherche filtre les communes affichées et propose les meilleures correspondances
+  (Entrée = la première). Un refus (règle d'exploitation) s'affiche sous la barre.
+-->
+<script lang="ts">
+  import {
+    ajouterPosteSurEmplacement,
+    annulerSimulation,
+    app,
+    choisirOutil,
+    effacerMessageSimulation,
+    retablirSimulation,
+  } from '../lib/etat.svelte';
+  import { peutAnnuler, peutRetablir } from '../lib/historique';
+  import { emplacementsLibres, rechercherEmplacements, type OutilCarte } from '../lib/scenario';
+
+  /** Nombre de communes proposées sous la barre de recherche. */
+  const MAX_SUGGESTIONS = 8;
+  /** Durée d'affichage d'un message de refus. */
+  const DUREE_MESSAGE_MS = 6000;
+
+  const outils: { id: OutilCarte; icone: string; libelle: string }[] = [
+    { id: 'selection', icone: '➤', libelle: 'Sélectionner (détails)' },
+    { id: 'couper', icone: '✂', libelle: 'Couper / rétablir une ligne' },
+    { id: 'ligne', icone: '⟋', libelle: 'Ajouter une ligne (clic sur deux postes)' },
+    { id: 'poste', icone: '⊕', libelle: 'Ajouter un poste sur un emplacement' },
+  ];
+
+  const historique = $derived(app.simulation.historique);
+  const suggestions = $derived(
+    app.simulation.outil === 'poste' && app.simulation.recherche.trim() && app.reseauBase
+      ? rechercherEmplacements(
+          emplacementsLibres(app.reseauBase, historique.present),
+          app.simulation.recherche,
+        ).slice(0, MAX_SUGGESTIONS)
+      : [],
+  );
+
+  function surToucheRecherche(evenement: KeyboardEvent) {
+    if (evenement.key === 'Enter' && suggestions.length) {
+      evenement.preventDefault();
+      ajouterPosteSurEmplacement(suggestions[0].id);
+    } else if (evenement.key === 'Escape') {
+      app.simulation.recherche = '';
+    }
+  }
+  const consigne = $derived.by(() => {
+    switch (app.simulation.outil) {
+      case 'couper':
+        return 'Cliquez sur une ligne pour la couper (ou la rétablir), sur un poste ajouté pour le retirer.';
+      case 'ligne':
+        return app.simulation.posteEnAttente
+          ? "Cliquez sur le poste d'arrivée (Échap pour annuler)."
+          : 'Cliquez sur le poste de départ.';
+      case 'poste':
+        return app.reseauBase?.emplacements.length
+          ? "Tapez le nom d'une commune, ou cliquez sur un emplacement en transparence."
+          : 'Aucun emplacement défini dans la configuration (reseau.yaml › emplacements).';
+      default:
+        return 'Cliquez sur un élément pour voir ses détails.';
+    }
+  });
+
+  $effect(() => {
+    if (!app.simulation.message) return;
+    const minuterie = setTimeout(effacerMessageSimulation, DUREE_MESSAGE_MS);
+    return () => clearTimeout(minuterie);
+  });
+
+  function raccourcis(evenement: KeyboardEvent) {
+    const cible = evenement.target;
+    if (cible instanceof HTMLInputElement || cible instanceof HTMLTextAreaElement) return;
+    const touche = evenement.key.toLowerCase();
+    if (evenement.key === 'Escape') {
+      app.simulation.posteEnAttente = null;
+    } else if ((evenement.ctrlKey || evenement.metaKey) && touche === 'z') {
+      evenement.preventDefault();
+      if (evenement.shiftKey) retablirSimulation();
+      else annulerSimulation();
+    } else if ((evenement.ctrlKey || evenement.metaKey) && touche === 'y') {
+      evenement.preventDefault();
+      retablirSimulation();
+    }
+  }
+</script>
+
+<svelte:window onkeydown={raccourcis} />
+
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+<div class="outils" onclick={(e) => e.stopPropagation()}>
+  <div class="barre" role="toolbar" aria-label="Outils de simulation">
+    {#each outils as outil (outil.id)}
+      <button
+        class:actif={app.simulation.outil === outil.id}
+        aria-pressed={app.simulation.outil === outil.id}
+        title={outil.libelle}
+        aria-label={outil.libelle}
+        onclick={() => choisirOutil(outil.id)}>{outil.icone}</button
+      >
+    {/each}
+    <span class="separateur" aria-hidden="true"></span>
+    <button
+      title="Annuler (Ctrl+Z)"
+      aria-label="Annuler la dernière action"
+      disabled={!peutAnnuler(historique)}
+      onclick={annulerSimulation}>↶</button
+    >
+    <button
+      title="Rétablir (Ctrl+Y)"
+      aria-label="Rétablir l'action annulée"
+      disabled={!peutRetablir(historique)}
+      onclick={retablirSimulation}>↷</button
+    >
+  </div>
+  {#if app.simulation.outil === 'poste' && app.reseauBase?.emplacements.length}
+    <div class="recherche">
+      <input
+        type="search"
+        placeholder="Rechercher une commune…"
+        aria-label="Rechercher une commune où créer un poste"
+        bind:value={app.simulation.recherche}
+        onkeydown={surToucheRecherche}
+      />
+      {#if suggestions.length}
+        <ul role="listbox" aria-label="Communes correspondantes">
+          {#each suggestions as commune (commune.id)}
+            <li role="option" aria-selected="false">
+              <button onclick={() => ajouterPosteSurEmplacement(commune.id)}>
+                <span>{commune.nom}</span>
+                {#if commune.population !== null}
+                  <small>{commune.population.toLocaleString('fr-FR')} hab.</small>
+                {/if}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {:else if app.simulation.recherche.trim()}
+        <p class="vide">Aucune commune libre ne correspond.</p>
+      {/if}
+    </div>
+  {/if}
+  <p class="consigne">{consigne}</p>
+  {#if app.simulation.message}
+    <p class="refus" role="alert">
+      <span aria-hidden="true">⛔</span>
+      {app.simulation.message}
+      <button class="fermer" aria-label="Fermer le message" onclick={effacerMessageSimulation}
+        >×</button
+      >
+    </p>
+  {/if}
+</div>
+
+<style>
+  .outils {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+    max-width: min(440px, calc(100% - 20px));
+  }
+  .barre {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+  }
+  .barre button {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    font-size: 17px;
+    line-height: 1;
+    border-radius: 6px;
+  }
+  .barre button.actif {
+    background: var(--comparaison);
+    border-color: var(--comparaison);
+    color: #fff;
+  }
+  .barre button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .separateur {
+    width: 1px;
+    align-self: stretch;
+    margin: 2px 4px;
+    background: var(--bordure);
+  }
+  p {
+    margin: 0;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+  }
+  .recherche {
+    width: 300px;
+    max-width: 100%;
+    display: grid;
+    gap: 2px;
+  }
+  .recherche input {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--bordure);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--encre);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+  }
+  .recherche ul {
+    list-style: none;
+    margin: 0;
+    padding: 2px;
+    background: var(--surface);
+    border: 1px solid var(--bordure);
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+  }
+  .recherche li button {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 8px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--encre);
+    text-align: left;
+    cursor: pointer;
+  }
+  .recherche li button:hover,
+  .recherche li button:focus-visible {
+    background: var(--accent-clair);
+  }
+  .recherche small {
+    color: var(--encre-secondaire);
+  }
+  .refus {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    border-color: #dc3c3d;
+    color: var(--encre);
+  }
+  .fermer {
+    margin-left: auto;
+    padding: 0 6px;
+    border: none;
+    background: none;
+    font-size: 16px;
+    cursor: pointer;
+  }
+</style>

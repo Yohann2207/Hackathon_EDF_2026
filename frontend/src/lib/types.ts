@@ -65,6 +65,7 @@ export interface ConfigPublique {
   periodes: PlageDonnees;
   transits: PlageDonnees;
   couverture_reference: CouvertureReference | null;
+  regles_simulation: { interdire_isolement_source: boolean; message_source_isolee: string };
 }
 
 // --- Topologie (GET /api/reseau) ------------------------------------------------------------
@@ -112,6 +113,32 @@ export interface Reseau {
     source: string;
     polygones: Point[][][];
   } | null;
+  emplacements: Emplacement[];
+}
+
+/** Emplacement fixe (commune) où la simulation peut créer un poste. */
+export interface Emplacement {
+  id: string;
+  nom: string;
+  x: number;
+  y: number;
+  population: number | null;
+}
+
+// --- Ouvrages ajoutés par une simulation (POST /api/simulation) ----------------------------
+
+export interface PosteAjoute {
+  id: string;
+  emplacement_id: string;
+  type: string;
+  tension_kv: number;
+}
+
+export interface LigneAjoutee {
+  id: string;
+  poste_a: string;
+  poste_b: string;
+  tension_kv: number;
 }
 
 // --- Situation du réseau (GET /api/etat, POST /api/simulation) ----------------------------

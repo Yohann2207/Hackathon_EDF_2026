@@ -17,7 +17,7 @@ deux situations, de simuler des consignations et de repérer les risques **N-1**
 | Comparaison de deux instants (lignes modifiées, contraintes apparues ou disparues) | `GET /api/diff` |
 | Contraintes : règles métier, postes hors tension ou en antenne, textes importés | `config/contraintes.yaml` |
 | **Analyse N-1** : lignes critiques et postes qu'elles couperaient | `risques_n1` dans `/api/etat` |
-| **Simulation** : lignes mises hors service virtuellement, perte d'un second ouvrage | `POST /api/simulation` |
+| **Simulation interactive** sur la carte : couper une ligne, tirer une ligne, créer un poste sur l'une des 360 communes de Corse (recherche par nom, open data INSEE / IGN), annuler / rétablir ; refus d'isoler une source | `POST /api/simulation` |
 | **Secours** : consommation du poste coupé comparée à sa capacité de reprise | `secours` dans `/api/etat` |
 | Sous-schéma unifilaire d'un poste | `GET /api/postes/{id}/schema` |
 | Connexion par nom d'utilisateur et mot de passe, sans rôles | `/api/auth/login` |

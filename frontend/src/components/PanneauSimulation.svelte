@@ -1,18 +1,45 @@
 <!--
-  Mode simulation : un clic sur une ligne la met virtuellement hors service (ou remet en
-  service une ligne consignée). Les contraintes et risques N-1 sont recalculés à chaque
-  changement ; rien n'est enregistré.
+  Mode simulation : liste des actions du scénario (lignes coupées ou remises en service,
+  postes et lignes ajoutés), chacune retirable. Les outils sont sur la carte (OutilsCarte).
+  Contraintes et risques N-1 sont recalculés à chaque changement ; rien n'est enregistré.
 -->
 <script lang="ts">
-  import { app, basculerLigneSimulee, reinitialiserSimulation } from '../lib/etat.svelte';
+  import {
+    app,
+    basculerLigneSimulee,
+    reinitialiserSimulation,
+    retirerPosteSimule,
+    scenarioCourant,
+  } from '../lib/etat.svelte';
+  import { estVide } from '../lib/scenario';
 
-  const simulees = $derived([
-    ...app.simulation.horsService.map((id) => ({ id, action: 'hors service' })),
-    ...app.simulation.enService.map((id) => ({ id, action: 'remise en service' })),
+  const scenario = $derived(scenarioCourant());
+  const actions = $derived([
+    ...scenario.horsService.map((id) => ({ id, texte: 'coupée', retirer: basculerLigneSimulee })),
+    ...scenario.enService.map((id) => ({
+      id,
+      texte: 'remise en service',
+      retirer: basculerLigneSimulee,
+    })),
+    ...scenario.postesAjoutes.map((p) => ({
+      id: p.id,
+      texte: 'poste ajouté',
+      retirer: retirerPosteSimule,
+    })),
+    ...scenario.lignesAjoutees.map((l) => ({
+      id: l.id,
+      texte: 'ligne ajoutée',
+      retirer: basculerLigneSimulee,
+    })),
   ]);
 
-  function nomLigne(id: string): string {
-    return app.reseau?.lignes.find((l) => l.id === id)?.nom ?? id;
+  function nom(id: string): string {
+    const reseau = app.reseau;
+    return (
+      reseau?.lignes.find((l) => l.id === id)?.nom ??
+      reseau?.postes.find((p) => p.id === id)?.nom ??
+      id
+    );
   }
 </script>
 
@@ -22,20 +49,23 @@
     <p class="discret">Choisissez une date couverte pour appliquer un scénario.</p>
   {:else}
     <p class="discret">
-      Cliquez sur une ligne du schéma pour la mettre virtuellement hors service. Cliquez sur une
-      deuxième ligne pour simuler la perte d'un second ouvrage. Rien n'est enregistré.
+      Utilisez les outils sur la carte : ✂ couper une ligne, ⟋ tirer une ligne entre deux postes, ⊕
+      créer un poste sur un emplacement, ↶ / ↷ annuler ou rétablir. Une action qui isolerait une
+      source est refusée : créez d'abord un autre chemin. Rien n'est enregistré.
     </p>
   {/if}
-  {#if simulees.length === 0}
+  {#if estVide(scenario)}
     {#if app.etat?.temporalite}
-      <p class="discret">Aucune ligne simulée.</p>
+      <p class="discret">Aucune action pour l'instant.</p>
     {/if}
   {:else}
     <ul>
-      {#each simulees as ligne (ligne.id)}
+      {#each actions as action (action.id)}
         <li>
-          <span><strong>{nomLigne(ligne.id)}</strong> : {ligne.action}</span>
-          <button onclick={() => basculerLigneSimulee(ligne.id)} aria-label="Retirer">×</button>
+          <span><strong>{nom(action.id)}</strong> : {action.texte}</span>
+          <button onclick={() => action.retirer(action.id)} aria-label="Retirer {nom(action.id)}"
+            >×</button
+          >
         </li>
       {/each}
     </ul>

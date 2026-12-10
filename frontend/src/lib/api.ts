@@ -7,7 +7,9 @@ import type {
   ConfigPublique,
   DiffReseau,
   EtatReseau,
+  LigneAjoutee,
   PeriodeEtat,
+  PosteAjoute,
   RapportImport,
   Reseau,
   SchemaPoste,
@@ -66,6 +68,8 @@ export interface RequeteSimulation {
   instant: string;
   lignes_hors_service: string[];
   lignes_en_service: string[];
+  postes_ajoutes: PosteAjoute[];
+  lignes_ajoutees: LigneAjoutee[];
 }
 
 export interface EtatAuthentification {

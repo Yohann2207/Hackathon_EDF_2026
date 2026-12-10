@@ -2,6 +2,8 @@
   Schéma SVG du réseau : lignes colorées selon leur état, postes (symbole selon le type,
   remplissage selon la contrainte la plus grave), noms, transformateurs, transits fléchés
   et lignes critiques (risques N-1). Zoom et déplacement à la souris grâce à d3-zoom.
+  En simulation, les ouvrages ajoutés sont dessinés en violet pointillé, et les emplacements
+  où l'on peut créer un poste apparaissent en transparence (outil « ajouter un poste »).
   Couleurs, motifs et épaisseurs viennent de la configuration (GET /api/config).
 -->
 <script lang="ts">
@@ -21,8 +23,10 @@
     silhouette,
     type PostePositionne,
   } from '../lib/geometrie';
+  import type { OutilCarte } from '../lib/scenario';
   import type {
     ConfigPublique,
+    Emplacement,
     EtatReseau,
     LigneTracee,
     Point,
@@ -45,6 +49,15 @@
     /** Élément SVG, exposé au parent pour l'export. */
     svg?: SVGSVGElement;
     onselection?: (cible: Cible & { x: number; y: number }) => void;
+    /** Outil actif de la barre de simulation (change le curseur). */
+    outil?: OutilCarte;
+    /** Ouvrages (postes et lignes) ajoutés par la simulation. */
+    ajouts?: Set<string>;
+    /** Emplacements libres à proposer (outil « ajouter un poste »). */
+    emplacements?: Emplacement[];
+    /** Premier poste choisi pour une nouvelle ligne. */
+    posteEnAttente?: string | null;
+    onemplacement?: (emplacementId: string) => void;
   }
 
   let {
@@ -58,11 +71,19 @@
     titre,
     svg = $bindable(),
     onselection,
+    outil = 'selection',
+    ajouts = new Set<string>(),
+    emplacements = [],
+    posteEnAttente = null,
+    onemplacement,
   }: Props = $props();
 
   const COULEUR_EVIDENCE = '#6a4ce2';
   const COULEUR_RISQUE = '#fbb315';
   const COULEUR_SELECTION = '#1f5fae';
+  /** Au-delà, les noms des emplacements ne s'affichent qu'au survol (lisibilité). */
+  const MAX_NOMS_EMPLACEMENTS = 25;
+  const POINTILLES_AJOUT = '10 5';
   const RAYON_POSTE = 9;
   const TAILLE_NOM_GEOGRAPHIQUE = 18;
 
@@ -74,6 +95,8 @@
   const contourTexte = $derived(preferences.theme === 'sombre' ? '#1b232c' : '#ffffff');
 
   const postes = $derived(reseau.postes.filter(estPositionne));
+  const nomsEmplacements = $derived(emplacements.length <= MAX_NOMS_EMPLACEMENTS);
+  const rayonEmplacement = $derived(nomsEmplacements ? RAYON_POSTE : RAYON_POSTE * 0.6);
   const lignes = $derived(reseau.lignes.filter((ligne) => ligne.trace.length >= 2));
   const fond = $derived(reseau.fond_carte);
   const vue = $derived(
@@ -117,9 +140,14 @@
   function styleLigne(ligne: LigneTracee) {
     const nomEtat = etatParLigne.get(ligne.id)?.etat;
     const definition = nomEtat ? config.etats[nomEtat] : undefined;
-    const styleEtatLigne = nomEtat
-      ? styleEtat(config, nomEtat, preferences.filtreDaltonisme)
-      : { couleur: '#697884', pointilles: '3 6' };
+    const styleEtatLigne = ajouts.has(ligne.id)
+      ? {
+          couleur: COULEUR_EVIDENCE,
+          pointilles: definition?.en_service === false ? '2 6' : POINTILLES_AJOUT,
+        }
+      : nomEtat
+        ? styleEtat(config, nomEtat, preferences.filtreDaltonisme)
+        : { couleur: '#697884', pointilles: '3 6' };
     return {
       couleur: styleEtatLigne.couleur,
       pointilles: styleEtatLigne.pointilles ?? undefined,
@@ -157,6 +185,11 @@
     onselection?.({ type, id, ...point });
   }
 
+  function choisirEmplacement(evenement: MouseEvent | KeyboardEvent, id: string) {
+    evenement.stopPropagation();
+    onemplacement?.(id);
+  }
+
   function auClavier(evenement: KeyboardEvent, type: Cible['type'], id: string) {
     if (evenement.key === 'Enter' || evenement.key === ' ') {
       evenement.preventDefault();
@@ -182,7 +215,7 @@
 
 <svg
   bind:this={svg}
-  class="schema"
+  class="schema outil-{outil}"
   style:background={fondSchema}
   viewBox="{vue.x} {vue.y} {vue.largeur} {vue.hauteur}"
   role="img"
@@ -318,8 +351,17 @@
           onclick={(e) => choisir(e, 'poste', poste.id)}
           onkeydown={(e) => auClavier(e, 'poste', poste.id)}
         >
-          {#if estSelectionne('poste', poste.id)}
+          {#if estSelectionne('poste', poste.id) || posteEnAttente === poste.id}
             <circle r={RAYON_POSTE + 7} fill="none" stroke={COULEUR_SELECTION} stroke-width="3" />
+          {/if}
+          {#if ajouts.has(poste.id)}
+            <circle
+              r={RAYON_POSTE + 4}
+              fill="none"
+              stroke={COULEUR_EVIDENCE}
+              stroke-width="2"
+              stroke-dasharray="4 3"
+            />
           {/if}
           <path
             d={cheminSymbole(type?.symbole ?? 'cercle', RAYON_POSTE)}
@@ -349,6 +391,47 @@
         >
       {/each}
     {/if}
+
+    {#each emplacements as emplacement (emplacement.id)}
+      <g
+        class="emplacement"
+        transform="translate({emplacement.x} {emplacement.y})"
+        role="button"
+        tabindex="0"
+        aria-label="Créer un poste à {emplacement.nom}"
+        onclick={(e) => choisirEmplacement(e, emplacement.id)}
+        onkeydown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            choisirEmplacement(e, emplacement.id);
+          }
+        }}
+      >
+        <circle r="14" fill="transparent" />
+        <circle
+          r={rayonEmplacement}
+          fill={COULEUR_EVIDENCE}
+          fill-opacity="0.25"
+          stroke={COULEUR_EVIDENCE}
+          stroke-opacity="0.7"
+          stroke-width="2"
+          stroke-dasharray="3 3"
+        />
+        <text
+          class:nom-survol={!nomsEmplacements}
+          y={-rayonEmplacement - 6}
+          text-anchor="middle"
+          font-size={fond ? 15 : 12}
+          fill={encreSchema}
+          fill-opacity="0.65"
+          stroke={contourTexte}
+          stroke-width="3"
+          paint-order="stroke"
+          pointer-events="none">{emplacement.nom}</text
+        >
+        <title>{emplacement.nom} — cliquer pour y créer un poste</title>
+      </g>
+    {/each}
 
     {#if couches.transformateurs}
       {#each postes as poste (poste.id)}
@@ -396,9 +479,32 @@
     cursor: grabbing;
   }
   .ligne,
-  .poste {
+  .poste,
+  .emplacement {
     cursor: pointer;
     outline: none;
+  }
+  .outil-couper .ligne,
+  .outil-couper .poste {
+    cursor: crosshair;
+  }
+  .outil-ligne .poste {
+    cursor: cell;
+  }
+  .outil-ligne .ligne,
+  .outil-poste .ligne,
+  .outil-poste .poste {
+    cursor: not-allowed;
+  }
+  .emplacement:hover circle:last-of-type {
+    fill-opacity: 0.55;
+  }
+  .nom-survol {
+    display: none;
+  }
+  .emplacement:hover .nom-survol,
+  .emplacement:focus .nom-survol {
+    display: inline;
   }
   .ligne:hover polyline:last-of-type {
     filter: brightness(1.25);
