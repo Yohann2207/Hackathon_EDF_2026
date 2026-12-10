@@ -14,6 +14,7 @@ import type {
   DiffReseau,
   DonneesVisualisation,
   EtatReseau,
+  FenetreContrainte,
   PeriodeEtat,
   RapportImport,
   Realimentation,
@@ -113,6 +114,8 @@ export const api = {
     obtenir<TransitsReseau>('/transits', { t }, signal),
   evenements: (debut: string, fin: string, signal?: AbortSignal) =>
     obtenir<PeriodeEtat[]>('/evenements', { debut, fin }, signal),
+  fenetresContraintes: (debut: string, fin: string, signal?: AbortSignal) =>
+    obtenir<FenetreContrainte[]>('/contraintes/fenetres', { debut, fin }, signal),
   visualisation: (debut: string, fin: string, signal?: AbortSignal) =>
     obtenir<DonneesVisualisation>('/visualisation', { debut, fin }, signal),
   schemaPoste: (posteId: string, t: string) =>

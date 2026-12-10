@@ -122,6 +122,8 @@
 
   let transformation = $state('');
   let groupe = $state<SVGGElement | undefined>();
+  let facteurZoom = $state(1);
+  const echelleContreZoom = $derived(1 / facteurZoom);
 
   const fondSchema = $derived(preferences.theme === 'sombre' ? '#1b232c' : '#fbfbfc');
   const fondGeographique = $derived(preferences.theme === 'sombre' ? '#26363d' : '#f3f5eb');
@@ -247,10 +249,11 @@
     if (!svg) return;
     const surface = select(svg);
     const comportement = zoom<SVGSVGElement, unknown>()
-      .scaleExtent([0.5, 12])
+      .scaleExtent([0.5, 24])
       .clickDistance(TOLERANCE_CLIC_PX)
       .on('zoom', (evenement: D3ZoomEvent<SVGSVGElement, unknown>) => {
         transformation = evenement.transform.toString();
+        facteurZoom = evenement.transform.k;
       });
     surface.call(comportement);
     return () => {
@@ -281,6 +284,7 @@
             fill-rule="evenodd"
             stroke={preferences.theme === 'sombre' ? '#71858a' : '#90a5a9'}
             stroke-width="1.5"
+            vector-effect="non-scaling-stroke"
           />
         {/each}
       </g>
@@ -355,6 +359,7 @@
             stroke={COULEUR_RISQUE}
             stroke-opacity="0.45"
             stroke-width={styleLigne(ligne).epaisseur + 10}
+            vector-effect="non-scaling-stroke"
             stroke-linecap="round"
             stroke-linejoin="round"
           />
@@ -381,6 +386,7 @@
               stroke={COULEUR_EVIDENCE}
               stroke-opacity="0.5"
               stroke-width={style.epaisseur + 12}
+              vector-effect="non-scaling-stroke"
               stroke-linecap="round"
               stroke-linejoin="round"
             />
@@ -392,16 +398,24 @@
               stroke={COULEUR_SELECTION}
               stroke-opacity="0.6"
               stroke-width={style.epaisseur + 7}
+              vector-effect="non-scaling-stroke"
               stroke-linecap="round"
               stroke-linejoin="round"
             />
           {/if}
-          <polyline {points} fill="none" stroke="transparent" stroke-width="18" />
+          <polyline
+            {points}
+            fill="none"
+            stroke="transparent"
+            stroke-width="18"
+            vector-effect="non-scaling-stroke"
+          />
           <polyline
             {points}
             fill="none"
             stroke={style.couleur}
             stroke-width={style.epaisseur}
+            vector-effect="non-scaling-stroke"
             stroke-dasharray={style.pointilles}
             stroke-linecap="round"
             stroke-linejoin="round"
@@ -419,22 +433,25 @@
           <g
             transform="translate({milieu.x} {milieu.y}) rotate({valeur >= 0
               ? milieu.angle
-              : milieu.angle + 180})"
+              : milieu.angle + 180}) scale({echelleContreZoom})"
             pointer-events="none"
           >
             <path d="M-6,-5L6,0L-6,5Z" fill={encreSchema} />
           </g>
-          <text
-            x={milieu.x}
-            y={milieu.y - 9}
-            font-size="11"
-            text-anchor="middle"
-            fill={encreSchema}
-            stroke={contourTexte}
-            stroke-width="3"
-            paint-order="stroke"
-            pointer-events="none">{Math.abs(valeur).toFixed(0)} MW</text
+          <g
+            transform="translate({milieu.x} {milieu.y}) scale({echelleContreZoom})"
+            pointer-events="none"
           >
+            <text
+              y="-9"
+              font-size="11"
+              text-anchor="middle"
+              fill={encreSchema}
+              stroke={contourTexte}
+              stroke-width="3"
+              paint-order="stroke">{Math.abs(valeur).toFixed(0)} MW</text
+            >
+          </g>
         {/if}
       {/each}
     {/if}
@@ -444,7 +461,7 @@
         {@const type = config.types_postes[poste.type]}
         <g
           class="poste"
-          transform="translate({poste.x} {poste.y})"
+          transform="translate({poste.x} {poste.y}) scale({echelleContreZoom})"
           role="button"
           tabindex="0"
           aria-label="Poste {poste.nom}"
@@ -480,6 +497,7 @@
         <text
           x={position.x}
           y={position.y}
+          transform="translate({position.x} {position.y}) scale({echelleContreZoom}) translate({-position.x} {-position.y})"
           text-anchor={position.ancre}
           font-size={fond ? TAILLE_NOM_GEOGRAPHIQUE : 13}
           font-weight="600"
@@ -495,7 +513,7 @@
     {#each emplacements as emplacement (emplacement.id)}
       <g
         class="emplacement"
-        transform="translate({emplacement.x} {emplacement.y})"
+        transform="translate({emplacement.x} {emplacement.y}) scale({echelleContreZoom})"
         role="button"
         tabindex="0"
         aria-label="Créer un poste à {emplacement.nom}"
@@ -541,6 +559,7 @@
           <text
             x={position.x}
             y={position.y}
+            transform="translate({position.x} {position.y}) scale({echelleContreZoom}) translate({-position.x} {-position.y})"
             text-anchor={position.ancre}
             font-size="11"
             fill={preferences.theme === 'sombre' ? '#b0bdca' : '#5c6370'}

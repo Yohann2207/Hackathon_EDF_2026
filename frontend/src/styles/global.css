@@ -22,7 +22,7 @@
   font-family: 'Work Sans', Arial, sans-serif;
   font-size: 14px;
   color: var(--encre);
-  background: var(--plan);
+  background: #e0e0e0;
 }
 
 @font-face {
@@ -71,6 +71,7 @@
 
 body {
   margin: 0;
+  background: #e0e0e0;
 }
 
 textarea {

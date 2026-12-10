@@ -234,6 +234,12 @@ export interface Contrainte {
   valeur_mw: number | null;
 }
 
+export interface FenetreContrainte {
+  contrainte: Contrainte;
+  debut: string;
+  fin: string;
+}
+
 export interface BilanSecours {
   poste_id: string;
   consommation_mw: number | null;
