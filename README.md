@@ -94,9 +94,15 @@ une hypothèse à valider avec EDF. Pour fixer la liste explicitement : `--sourc
 ## Tests et qualité
 
 ```bash
-pytest              # 104 tests (ceux de l'API nécessitent httpx, inclus dans requirements-dev.txt)
+pytest              # 115 tests (ceux de l'API nécessitent httpx, inclus dans requirements-dev.txt)
 ruff check .        # analyse statique
 black --check .     # formatage
+
+cd frontend
+npm run check       # vérification des types (svelte-check)
+npm run lint        # ESLint
+npm run format      # Prettier
+npm run build       # compilation dans frontend/dist (servi ensuite par l'API)
 ```
 
 ## Organisation du dépôt

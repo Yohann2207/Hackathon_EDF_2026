@@ -38,10 +38,10 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
 
 ## Interface
 
-- **Le front n'a pas été compilé pendant sa rédaction** (installation des paquets npm non
-  autorisée à ce moment-là). La syntaxe TypeScript a été vérifiée, mais `npm install`,
-  `npm run check` et `npm run build` restent à faire. Les tests de l'API demandent `httpx`
-  (`requirements-dev.txt`).
+- Le front passe la vérification de types (`npm run check`), le linter et la compilation, mais
+  il n'a **pas de tests automatisés** (composants ou parcours dans un navigateur). Son
+  comportement dans un navigateur (zoom, frise, simulation, fenêtres de détail) est à
+  vérifier à la main avant la démonstration.
 - Le fond de carte est une silhouette calculée autour des postes, pas un vrai contour
   géographique. Intégrer le contour de la Corse issu de l'open data est une piste.
 - Format écran d'ordinateur uniquement : pas de version mobile, pas de mode sombre, pas
