@@ -1,0 +1,9 @@
+# Dépendances d'exécution du backend (Python >= 3.11).
+fastapi>=0.115
+uvicorn>=0.30
+pydantic>=2.7
+PyYAML>=6.0
+python-multipart>=0.0.9   # upload du fichier de travaux (POST /api/import/travaux)
+python-docx>=1.1          # export Word
+matplotlib>=3.8           # rendu serveur du schéma (SVG / PNG / PDF)
+tzdata>=2024.1            # base des fuseaux horaires (nécessaire sous Windows)

@@ -1,0 +1,42 @@
+# Configuration des outils Python du projet (ruff, black, pytest).
+# Les dépendances sont listées dans requirements.txt et requirements-dev.txt.
+
+[project]
+name = "reseau-htb-corse"
+version = "0.1.0"
+description = "Prototype de visualisation dynamique et temporelle d'un réseau HTB (données fictives)."
+requires-python = ">=3.11"
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["frontend"]
+
+[tool.ruff.lint]
+# E/F : erreurs de base · I : tri des imports · B : bugs probables · UP : syntaxe moderne
+# SIM : simplifications · N : conventions de nommage · RUF : règles propres à ruff
+select = ["E", "F", "I", "B", "UP", "SIM", "N", "RUF"]
+ignore = [
+    "RUF001", # caractères ambigus : le projet est en français (apostrophes typographiques…)
+    "RUF002",
+    "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Les scripts ajoutent la racine du dépôt au sys.path avant leurs imports.
+"scripts/*.py" = ["E402"]
+# FastAPI : Depends()/Query() dans les valeurs par défaut est l'usage recommandé.
+"backend/app/api/*.py" = ["B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["backend", "scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+filterwarnings = ["error::DeprecationWarning:backend.*"]

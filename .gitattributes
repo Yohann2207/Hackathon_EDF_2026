@@ -1,0 +1,9 @@
+# Fins de ligne normalisées (LF) dans le dépôt, quel que soit l'OS de l'équipe.
+* text=auto eol=lf
+
+# Fichiers binaires
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.sqlite binary
