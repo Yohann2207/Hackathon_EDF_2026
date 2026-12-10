@@ -1,7 +1,9 @@
 <script lang="ts">
   import { messageErreur } from '../lib/api';
 
-  let { onConnect }: {
+  let {
+    onConnect,
+  }: {
     onConnect: (username: string, motDePasse: string) => Promise<void>;
   } = $props();
 

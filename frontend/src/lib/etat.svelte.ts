@@ -124,9 +124,9 @@ export async function initialiser(): Promise<void> {
       )
       .sort((a, b) => a.debut.localeCompare(b.debut));
     const instant2025 = plages2025[0]
-      ? (plages2025[0].debut.slice(0, 16) > debutAnneeInitiale
-          ? plages2025[0].debut.slice(0, 16)
-          : debutAnneeInitiale)
+      ? plages2025[0].debut.slice(0, 16) > debutAnneeInitiale
+        ? plages2025[0].debut.slice(0, 16)
+        : debutAnneeInitiale
       : debutAnneeInitiale;
     const previsionnel = config.couverture_reference?.previsionnel?.[0];
     app.instant = instant2025;
