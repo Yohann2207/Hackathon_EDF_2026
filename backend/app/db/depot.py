@@ -200,6 +200,25 @@ def lire_bornes_transits(connexion: sqlite3.Connection) -> tuple[datetime | None
     return texte_vers_date(ligne["debut"]), texte_vers_date(ligne["fin"])
 
 
+def parcourir_transits(
+    connexion: sqlite3.Connection, debut: datetime, fin: datetime
+) -> Iterable[Transit]:
+    """Parcourt les mesures d'une période dans l'ordre des dates, par ligne."""
+    for ligne in connexion.execute(
+        """
+        SELECT ligne_id, horodatage, valeur_mw FROM transits
+        WHERE horodatage >= ? AND horodatage < ?
+        ORDER BY ligne_id, horodatage
+        """,
+        (date_vers_texte(debut), date_vers_texte(fin)),
+    ):
+        yield Transit(
+            ligne_id=ligne["ligne_id"],
+            horodatage=datetime.fromisoformat(ligne["horodatage"]),
+            valeur_mw=ligne["valeur_mw"],
+        )
+
+
 # =============================================================================
 # Contraintes textuelles et consommations
 # =============================================================================

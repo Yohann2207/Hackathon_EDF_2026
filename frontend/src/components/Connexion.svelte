@@ -60,7 +60,7 @@
   .connexion {
     display: grid;
     place-items: center;
-    min-height: 100vh;
+    min-height: 100dvh;
     padding: 20px;
   }
   form {
@@ -82,6 +82,9 @@
   }
   input {
     padding: 9px 10px;
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
   }
   button {
     margin-top: 8px;

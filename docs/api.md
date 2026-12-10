@@ -24,6 +24,7 @@ omis, la situation calculée est celle de **maintenant**.
 | `GET /api/transits?t=` | dernière mesure de transit de chaque ligne (validité configurable) |
 | `GET /api/evenements?debut=&fin=` | travaux et états spéciaux sur un intervalle (≤ 400 jours) |
 | `GET /api/visualisation?debut=&fin=` | profils de consommation hebdomadaires et événements classés sur un intervalle (≤ 1 830 jours) |
+| `GET /api/hors-connexion` | préparer une copie de consultation avec les situations, événements et transits des dernières années de données, jusqu’à cinq années civiles |
 | `GET /api/secours?annee=` | liaisons de secours (« sous-lignes ») : reprise hiver / été et activabilité semaine par semaine |
 | `GET /api/secours/{poste}?t=` | le secours de ce poste est-il nécessaire et activable à cet instant ? |
 | `GET /api/contraintes/fenetres?debut=&fin=` | contraintes d'un intervalle avec leurs horaires (≤ 31 jours) |
@@ -49,6 +50,9 @@ de travaux identifiées et les autres états hors fonctionnement normal. Le cour
 la tension illustratifs sont générés par l’interface. Les intervalles
 `plages_hors_service` indiquent où le courant simulé vaut zéro et où la tension
 est laissée absente.
+
+Le navigateur chiffre la réponse de `/api/hors-connexion` avant de l’enregistrer. Les réponses
+de l’API sont envoyées avec `Cache-Control: no-store`.
 
 ## Exemples
 

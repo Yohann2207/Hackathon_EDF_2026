@@ -3,8 +3,18 @@
  * une réponse d'erreur devient une ErreurApi, avec le détail renvoyé par le serveur.
  */
 
+import { accesLocal, copieEnMemoire } from './accesLocal.svelte';
+import {
+  diffLocal,
+  etatLocal,
+  evenementsLocaux,
+  schemaLocal,
+  transitsLocaux,
+  visuelLocal,
+} from './consultationLocale';
 import type {
   ConfigPublique,
+  CopieHorsConnexion,
   DiffReseau,
   DonneesVisualisation,
   EtatReseau,
@@ -20,6 +30,12 @@ import type {
 } from './types';
 
 const BASE = '/api';
+
+export class ErreurConnexion extends Error {
+  constructor() {
+    super('Serveur inaccessible. Vérifiez la connexion ou le lancement du serveur local.');
+  }
+}
 
 /** Erreur renvoyée par l'API (message lisible et, pour un import refusé, détails ligne par ligne). */
 export class ErreurApi extends Error {
@@ -58,12 +74,39 @@ function url(chemin: string, parametres: Record<string, string | undefined> = {}
   return `${BASE}${chemin}${suite ? `?${suite}` : ''}`;
 }
 
-function obtenir<T>(
+async function demander(adresse: string, options?: RequestInit): Promise<Response> {
+  let reponse: Response;
+  try {
+    reponse = await fetch(adresse, { ...options, cache: 'no-store' });
+  } catch (erreur) {
+    const delaiDepasse = erreur instanceof DOMException && erreur.name === 'TimeoutError';
+    if (!delaiDepasse && (options?.signal?.aborted || !(erreur instanceof TypeError))) throw erreur;
+    accesLocal.horsConnexion = true;
+    throw new ErreurConnexion();
+  }
+  accesLocal.horsConnexion = [502, 503, 504].includes(reponse.status);
+  if (accesLocal.horsConnexion) throw new ErreurConnexion();
+  return reponse;
+}
+
+async function obtenir<T>(
   chemin: string,
   parametres: Record<string, string | undefined> = {},
   signal?: AbortSignal,
+  lireCopie?: (copie: CopieHorsConnexion) => T,
 ): Promise<T> {
-  return fetch(url(chemin, parametres), { signal }).then((r) => lire<T>(r));
+  const copie = copieEnMemoire();
+  if (accesLocal.horsConnexion && copie && lireCopie) {
+    signal?.throwIfAborted();
+    return lireCopie(copie);
+  }
+  try {
+    return await lire<T>(await demander(url(chemin, parametres), { signal }));
+  } catch (erreur) {
+    const copie = copieEnMemoire();
+    if (erreur instanceof ErreurConnexion && copie && lireCopie) return lireCopie(copie);
+    throw erreur;
+  }
 }
 
 export interface RequeteSimulation {
@@ -83,31 +126,42 @@ export interface RequeteRealimentation extends RequeteSimulation {
 }
 
 export const api = {
-  session: () => obtenir<EtatAuthentification>('/auth/session'),
+  session: () => obtenir<EtatAuthentification>('/auth/session', {}, AbortSignal.timeout(6000)),
   connecter: (username: string, motDePasse: string) =>
-    fetch(url('/auth/login'), {
+    demander(url('/auth/login'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, mot_de_passe: motDePasse }),
     }).then((r) => lire<EtatAuthentification>(r)),
   deconnecter: () =>
-    fetch(url('/auth/logout'), { method: 'POST' }).then((r) => lire<EtatAuthentification>(r)),
-  config: () => obtenir<ConfigPublique>('/config'),
-  reseau: () => obtenir<Reseau>('/reseau'),
-  etat: (t: string, signal?: AbortSignal) => obtenir<EtatReseau>('/etat', { t }, signal),
+    demander(url('/auth/logout'), { method: 'POST' }).then((r) => lire<EtatAuthentification>(r)),
+  copieHorsConnexion: () => obtenir<CopieHorsConnexion>('/hors-connexion'),
+  config: () => obtenir<ConfigPublique>('/config', {}, undefined, (copie) => copie.config),
+  reseau: () => obtenir<Reseau>('/reseau', {}, undefined, (copie) => copie.reseau),
+  etat: (t: string, signal?: AbortSignal) =>
+    obtenir<EtatReseau>('/etat', { t }, signal, (copie) => etatLocal(copie, t)),
   diff: (t1: string, t2: string, signal?: AbortSignal) =>
-    obtenir<DiffReseau>('/diff', { t1, t2 }, signal),
+    obtenir<DiffReseau>('/diff', { t1, t2 }, signal, (copie) => diffLocal(copie, t1, t2)),
   transits: (t: string, signal?: AbortSignal) =>
-    obtenir<TransitsReseau>('/transits', { t }, signal),
+    obtenir<TransitsReseau>('/transits', { t }, signal, (copie) => transitsLocaux(copie, t)),
   evenements: (debut: string, fin: string, signal?: AbortSignal) =>
-    obtenir<PeriodeEtat[]>('/evenements', { debut, fin }, signal),
+    obtenir<PeriodeEtat[]>('/evenements', { debut, fin }, signal, (copie) =>
+      evenementsLocaux(copie, debut, fin),
+    ),
   visualisation: (debut: string, fin: string, signal?: AbortSignal) =>
-    obtenir<DonneesVisualisation>('/visualisation', { debut, fin }, signal),
+    obtenir<DonneesVisualisation>('/visualisation', { debut, fin }, signal, (copie) =>
+      visuelLocal(copie, debut, fin),
+    ),
   schemaPoste: (posteId: string, t: string) =>
-    obtenir<SchemaPoste>(`/postes/${encodeURIComponent(posteId)}/schema`, { t }),
+    obtenir<SchemaPoste>(
+      `/postes/${encodeURIComponent(posteId)}/schema`,
+      { t },
+      undefined,
+      (copie) => schemaLocal(copie, posteId, t),
+    ),
 
   simulation: (corps: RequeteSimulation, signal?: AbortSignal) =>
-    fetch(url('/simulation'), {
+    demander(url('/simulation'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(corps),
@@ -115,7 +169,7 @@ export const api = {
     }).then((r) => lire<EtatReseau>(r)),
 
   realimentation: (corps: RequeteRealimentation, signal?: AbortSignal) =>
-    fetch(url('/realimentation'), {
+    demander(url('/realimentation'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(corps),
@@ -125,7 +179,7 @@ export const api = {
   importer: (type: TypeImport, fichier: File, jeton?: string) => {
     const donnees = new FormData();
     donnees.append('fichier', fichier);
-    return fetch(url(`/import/${type}`), {
+    return demander(url(`/import/${type}`), {
       method: 'POST',
       body: donnees,
       headers: jeton ? { 'X-Jeton-Import': jeton } : {},
@@ -135,7 +189,7 @@ export const api = {
   /** Adresse d'un export produit par le serveur (image du schéma ou rapport Word). */
   urlExport: (format: 'svg' | 'png' | 'pdf', t: string) => url(`/export/${format}`, { t }),
   rapportWord: async (jour: string, heure: string): Promise<Blob> => {
-    const reponse = await fetch(url('/export/docx', { jour, heure }));
+    const reponse = await demander(url('/export/docx', { jour, heure }));
     if (!reponse.ok) await lire<never>(reponse);
     if (
       reponse.headers.get('Content-Type')?.split(';')[0] !==

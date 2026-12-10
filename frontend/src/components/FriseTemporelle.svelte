@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
   import { lireTexteVocalement, preferences } from '../lib/accessibilite.svelte';
+  import { accesLocal } from '../lib/accesLocal.svelte';
   import { styleEtat } from '../lib/couleurs';
   import { app, deplacer, revenirAMaintenant } from '../lib/etat.svelte';
   import { decaler, ecartHeures, formaterDateHeure, formaterPeriode } from '../lib/temps';
@@ -15,6 +16,11 @@
   const anneeSelectionnee = $derived(Number(app.instant.slice(0, 4)) || 2025);
   const anneesDisponibles = $derived.by(() => {
     if (!config) return [2025];
+    if (accesLocal.horsConnexion && accesLocal.plage) {
+      const debut = Number(accesLocal.plage.debut.slice(0, 4));
+      const fin = Number(accesLocal.plage.fin.slice(0, 4));
+      return Array.from({ length: fin - debut }, (_, index) => debut + index);
+    }
     const dates = [
       config.periodes.debut,
       config.periodes.fin,
@@ -315,5 +321,35 @@
   .legende-frise {
     display: flex;
     justify-content: space-between;
+  }
+  @media (max-width: 600px) {
+    .commandes button,
+    .commandes input,
+    .selection-annee select {
+      min-height: 36px;
+    }
+    .instant {
+      margin-left: 0;
+    }
+    .maintenant span {
+      display: none;
+    }
+    .piste {
+      height: 55px;
+    }
+    .fond,
+    .plage-source {
+      inset-block: 9px auto;
+      height: 12px;
+    }
+    .maintenant {
+      bottom: 30px;
+    }
+    .curseur {
+      top: 26px;
+      height: 29px;
+      background: var(--surface);
+      pointer-events: auto;
+    }
   }
 </style>

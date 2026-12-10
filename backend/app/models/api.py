@@ -19,10 +19,13 @@ from backend.app.models.config import (
 )
 from backend.app.models.domaine import (
     ConsommationPoste,
+    EtatReseau,
     LigneAjoutee,
     ModeleDomaine,
     PeriodeEtat,
     PosteAjoute,
+    Reseau,
+    SchemaPoste,
 )
 
 #: Nombre maximal de lignes citées dans une simulation (garde-fou).
@@ -89,6 +92,30 @@ class DonneesVisualisation(ModeleDomaine):
     consommations: list[ConsommationPoste]
     evenements: list[EvenementVisualisation]
     plages_hors_service: list[PlageHorsService]
+
+
+class SerieTransitsLocale(ModeleDomaine):
+    """Mesures ordonnées par date civile, stockées en colonnes compactes."""
+
+    secondes: list[int]
+    puissances_mw: list[float]
+
+
+class CopieHorsConnexion(ModeleDomaine):
+    """Données de consultation préparées par le serveur pour un navigateur."""
+
+    version: Literal[1] = 1
+    generee_le: datetime
+    debut: datetime
+    fin: datetime
+    config: ConfigPublique
+    reseau: Reseau
+    situations: list[EtatReseau]
+    evenements: list[PeriodeEtat]
+    visualisation: DonneesVisualisation
+    schemas: dict[str, SchemaPoste]
+    transits: dict[str, SerieTransitsLocale]
+    validite_transits_secondes: int
 
 
 class RequeteSimulation(BaseModel):

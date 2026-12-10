@@ -177,8 +177,8 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: min(880px, 92vw);
-    max-height: 90vh;
+    width: min(880px, calc(100vw - 24px));
+    max-height: 90dvh;
     overflow: auto;
     box-shadow: var(--ombre);
   }
@@ -193,6 +193,8 @@
     position: absolute;
     top: 8px;
     right: 8px;
+    min-width: 36px;
+    min-height: 36px;
     border: none;
     font-size: 20px;
     line-height: 1;

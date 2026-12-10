@@ -3,6 +3,7 @@
   avec le bilan de secours des postes menacés) et postes hors tension.
 -->
 <script lang="ts">
+  import { accesLocal } from '../lib/accesLocal.svelte';
   import { app, basculerLigneSimulee, changerMode } from '../lib/etat.svelte';
   import type { BilanSecours, Contrainte } from '../lib/types';
   import ListeContraintes from './ListeContraintes.svelte';
@@ -71,12 +72,14 @@
                 <div class="discret">{nomPoste(bilan.poste_id)} : {texteBilan(bilan)}</div>
               {/each}
             </div>
-            <button
-              onclick={() => simulerPerte(risque.ligne_id)}
-              title="Simuler la perte de cette ligne"
-            >
-              Simuler
-            </button>
+            {#if !accesLocal.horsConnexion}
+              <button
+                onclick={() => simulerPerte(risque.ligne_id)}
+                title="Simuler la perte de cette ligne"
+              >
+                Simuler
+              </button>
+            {/if}
           </li>
         {/each}
       </ul>

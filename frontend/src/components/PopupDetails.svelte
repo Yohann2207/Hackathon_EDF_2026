@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import { lireTexteVocalement, preferences } from '../lib/accessibilite.svelte';
+  import { accesLocal } from '../lib/accesLocal.svelte';
   import { app, basculerLigneSimulee, changerMode, scenarioCourant } from '../lib/etat.svelte';
   import { formaterPeriode } from '../lib/temps';
   import type { Contrainte } from '../lib/types';
@@ -124,9 +125,8 @@
   <div
     bind:this={elementPopup}
     class="popup panneau"
-    style:left="{position.gauche}px"
-    style:top="{position.haut}px"
-    style:width="{LARGEUR}px"
+    style:--gauche="{position.gauche}px"
+    style:--haut="{position.haut}px"
     role="dialog"
     aria-label="Détails"
   >
@@ -173,7 +173,7 @@
       {/if}
       <h4>Contraintes liées</h4>
       <ListeContraintes {contraintes} {config} vide="Aucune contrainte liée à cette ligne." />
-      {#if etatLigne}
+      {#if etatLigne && !accesLocal.horsConnexion}
         <div class="actions">
           <button onclick={() => simuler(ligne.id)}>
             {scenarioCourant().horsService.includes(ligne.id) ||
@@ -217,10 +217,14 @@
 <style>
   .popup {
     position: fixed;
+    left: var(--gauche);
+    top: var(--haut);
+    width: min(360px, calc(100vw - 24px));
     z-index: 20;
-    max-height: 70vh;
+    max-height: min(70dvh, calc(100dvh - var(--haut) - 8px));
     overflow: auto;
     box-shadow: var(--ombre);
+    overflow-wrap: anywhere;
   }
   h3 {
     margin: 0 24px 2px 0;
@@ -238,6 +242,8 @@
     position: absolute;
     top: 6px;
     right: 6px;
+    min-width: 36px;
+    min-height: 36px;
     border: none;
     font-size: 18px;
     line-height: 1;
@@ -251,5 +257,12 @@
     margin-top: 10px;
     display: flex;
     gap: 6px;
+  }
+  @media (max-width: 600px) {
+    .popup {
+      inset: auto 8px max(8px, env(safe-area-inset-bottom)) 8px;
+      width: auto;
+      max-height: 58dvh;
+    }
   }
 </style>

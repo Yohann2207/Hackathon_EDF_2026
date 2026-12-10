@@ -8,9 +8,11 @@ from fastapi import APIRouter, Query
 
 from backend.app import __version__
 from backend.app.api.dependances import ConfigurationDep, ConnexionDep, MaintenantDep
+from backend.app.api.routes_reseau import reseau
 from backend.app.db import depot
-from backend.app.models.api import ConfigPublique, PlageDonnees, Sante
+from backend.app.models.api import ConfigPublique, CopieHorsConnexion, PlageDonnees, Sante
 from backend.app.models.domaine import EntreeJournalImport
+from backend.app.services.hors_connexion import construire_copie
 
 routeur = APIRouter(tags=["système"])
 
@@ -53,3 +55,17 @@ def journal_imports(
 ) -> list[EntreeJournalImport]:
     """Journal des imports, du plus récent au plus ancien."""
     return depot.lire_journal_imports(connexion, limite)
+
+
+@routeur.get("/hors-connexion", summary="Préparer les données de consultation hors connexion")
+def copie_hors_connexion(
+    configuration: ConfigurationDep, connexion: ConnexionDep, maintenant: MaintenantDep
+) -> CopieHorsConnexion:
+    with connexion:
+        connexion.execute("BEGIN")
+        return construire_copie(
+            connexion,
+            configuration,
+            configuration_publique(configuration, connexion, maintenant),
+            reseau(configuration),
+        )

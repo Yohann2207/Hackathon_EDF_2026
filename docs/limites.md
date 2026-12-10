@@ -64,15 +64,18 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
   vérifier à la main avant la démonstration.
 - Le classeur fournit les coordonnées des postes et les extrémités des liaisons. La carte
   trace les connexions sous forme schématique. Une liaison a une extrémité sans coordonnées.
-- Format écran d'ordinateur uniquement : pas de version mobile, pas de mode sombre, pas
-  d'usage hors connexion.
+- Avec le serveur local lancé, les fonctions de l’application restent disponibles sans Internet.
+  La copie de consultation dans le navigateur couvre jusqu’à cinq années civiles de données.
+  Elle doit être préparée pendant que le serveur répond, depuis la version compilée sur
+  localhost ou en HTTPS. Les simulations, la recherche de réalimentation, les imports et le
+  rapport Word utilisent le serveur.
 - Le rapport Word est limité à 8 sous-schémas de postes ; pas de version PowerPoint ni HTML.
 
 ## Sécurité
 
-- Pas de comptes utilisateurs : l'API est en lecture libre et seul l'import peut exiger un
-  jeton. En production, il faudrait placer l'application derrière un mandataire inverse
-  (*reverse proxy*) avec HTTPS et authentification.
+- L’API utilise un identifiant partagé et un cookie de session. Les imports peuvent exiger
+  un jeton. La copie de consultation est chiffrée dans le navigateur avec la phrase de passe
+  choisie lors de sa préparation.
 - La politique de contenu autorise les styles en ligne (`'unsafe-inline'`), nécessaires au
   rendu des composants.
 

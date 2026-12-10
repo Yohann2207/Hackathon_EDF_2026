@@ -3,6 +3,7 @@
   et import d'un nouveau programme de travaux.
 -->
 <script lang="ts">
+  import { accesLocal } from '../lib/accesLocal.svelte';
   import { api, ErreurApi, messageErreur } from '../lib/api';
   import { app, invaliderEvenements } from '../lib/etat.svelte';
   import { exporterPng, exporterSvg, telecharger } from '../lib/export';
@@ -74,11 +75,18 @@
   <div class="boutons">
     <button disabled={!svg} onclick={() => svg && exporterSvg(svg, nomFichier('svg'))}>SVG</button>
     <button disabled={!svg} onclick={telechargerPng}>PNG</button>
-    <button disabled={!app.instant || wordEnCours} onclick={telechargerRapportWord}>
+    <button
+      disabled={!app.instant || wordEnCours || accesLocal.horsConnexion}
+      onclick={telechargerRapportWord}
+    >
       {wordEnCours ? 'Rapport en cours…' : 'Rapport Word'}
     </button>
   </div>
-  <p class="discret">SVG et PNG : schéma affiché. Word : journée complète, avec contraintes.</p>
+  <p class="discret">
+    {accesLocal.horsConnexion
+      ? 'Les exports SVG et PNG restent disponibles. Le rapport Word exige le serveur.'
+      : 'SVG et PNG : schéma affiché. Word : journée complète, avec contraintes.'}
+  </p>
   {#if erreurWord}
     <p class="echec" role="alert">{erreurWord}</p>
   {/if}
@@ -86,10 +94,17 @@
 
 <section>
   <h2>Programme de travaux</h2>
-  <input type="file" accept=".csv" onchange={choisirFichier} aria-label="Fichier du programme" />
-  <button disabled={!fichier || envoiEnCours} onclick={importer}>
+  <input
+    type="file"
+    accept=".csv"
+    onchange={choisirFichier}
+    aria-label="Fichier du programme"
+    disabled={accesLocal.horsConnexion}
+  />
+  <button disabled={!fichier || envoiEnCours || accesLocal.horsConnexion} onclick={importer}>
     {envoiEnCours ? 'Import…' : 'Importer'}
   </button>
+  {#if accesLocal.horsConnexion}<p class="discret">L’import exige le serveur.</p>{/if}
   {#if rapport}
     <p class="succes">
       {rapport.nb_enregistrements} travaux importés{rapport.remplacement
