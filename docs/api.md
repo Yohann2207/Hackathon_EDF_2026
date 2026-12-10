@@ -1,0 +1,115 @@
+# API REST
+
+Toutes les routes sont préfixées par `/api`. La documentation interactive, générée
+automatiquement avec tous les schémas, est sur **`/api/docs`**.
+
+Les dates s'écrivent en ISO 8601, en **heure locale sans fuseau** (`2026-12-10T14:00`). Une date
+qui précise un fuseau (`…Z`, `…+01:00`) est convertie dans le fuseau configuré. Quand `t` est
+omis, la situation calculée est celle de **maintenant**.
+
+| Méthode et route | Rôle |
+|---|---|
+| `GET /api/sante` | contrôle de vie : statut, version, maintenant |
+| `GET /api/config` | paramètres d'affichage : états, couches, types de postes, gravités, plages de données |
+| `GET /api/reseau` | topologie : postes, lignes avec leur tracé calculé, transformateurs |
+| `GET /api/etat?t=` | situation à `t` : état des lignes, contraintes, risques N-1, secours |
+| `GET /api/diff?t1=&t2=` | différences entre deux instants |
+| `POST /api/simulation` | situation à `t` après des mises hors service ou remises en service virtuelles |
+| `GET /api/transits?t=` | dernière mesure de transit de chaque ligne (validité configurable) |
+| `GET /api/evenements?debut=&fin=` | travaux et états spéciaux sur un intervalle (≤ 400 jours) |
+| `GET /api/contraintes/fenetres?debut=&fin=` | contraintes d'un intervalle avec leurs horaires (≤ 31 jours) |
+| `GET /api/postes/{id}/schema?t=` | sous-schéma unifilaire d'un poste, disposition prête à dessiner |
+| `GET /api/export/{svg,png,pdf}?t=&transits=` | schéma du réseau (rendu serveur) |
+| `GET /api/export/docx?jour=&heure=` | rapport Word d'une journée |
+| `POST /api/import/{historique,travaux,transits,consommations}` | import d'un fichier (multipart, champ `fichier`) |
+| `GET /api/imports` | journal des derniers imports |
+
+## Exemples
+
+### `GET /api/etat?t=2026-12-10T10:00`
+
+```json
+{
+  "instant": "2026-12-10T10:00:00",
+  "maintenant": "2026-12-10T10:25:10",
+  "temporalite": "historique",
+  "simulation": false,
+  "lignes": [
+    {
+      "ligne_id": "L03", "etat": "consignee", "en_service": false, "source": "historique",
+      "annotation": "Remplacement de chaînes d'isolateurs", "reference": null,
+      "debut": "2026-12-09T08:00:00", "fin": null
+    },
+    { "ligne_id": "L01", "etat": "sous_tension", "en_service": true, "source": "defaut",
+      "annotation": null, "reference": null, "debut": null, "fin": null }
+  ],
+  "contraintes": [
+    {
+      "id": "TOPO-ANT-P04", "type": "antenne", "gravite": "attention", "origine": "topologie",
+      "message": "SIROCCO (P04) est alimenté en antenne : la perte de L02 le mettrait hors tension (N-1 non garanti).",
+      "regle_id": null, "lignes_declenchantes": [], "lignes": ["L02"], "postes": ["P04"],
+      "valeur_mw": null
+    }
+  ],
+  "risques_n1": [
+    {
+      "ligne_id": "L02", "postes_coupes": ["P04"], "deficit_total_mw": 10.1,
+      "bilans": [{ "poste_id": "P04", "consommation_mw": 24.1, "reprise_mw": 14.0,
+                   "deficit_mw": 10.1, "statut": "partiel" }]
+    }
+  ],
+  "secours": []
+}
+```
+
+Origines possibles d'une contrainte : `regle` (règle de `contraintes.yaml`), `topologie`
+(analyse N-1), `texte` (texte importé, affiché tant que sa ligne est hors service), `secours`
+(reprise insuffisante d'un poste hors tension).
+
+### `POST /api/simulation`
+
+```json
+{ "instant": "2026-12-10T10:00", "lignes_hors_service": ["L02"], "lignes_en_service": [] }
+```
+
+Réponse au même format que `/api/etat`, avec `"simulation": true` et `"source": "simulation"`
+pour les lignes concernées. Pour simuler la perte d'un **second ouvrage**, citez les deux
+lignes. Une ligne inconnue, ou citée dans les deux listes, renvoie une erreur `422`.
+
+### `GET /api/diff?t1=2026-12-10T10:00&t2=2026-12-15T22:00`
+
+```json
+{
+  "t1": "2026-12-10T10:00:00", "t2": "2026-12-15T22:00:00",
+  "changements": [
+    { "ligne_id": "L12", "etat_modifie": true, "annotation_modifiee": true,
+      "avant": { "etat": "sous_tension", "…": "…" }, "apres": { "etat": "consignee", "…": "…" } }
+  ],
+  "contraintes_apparues": [{ "id": "R04-1", "gravite": "critique", "…": "…" }],
+  "contraintes_disparues": [{ "id": "R02-1", "…": "…" }],
+  "nb_contraintes_maintenues": 0
+}
+```
+
+### `POST /api/import/travaux` : fichier refusé (422)
+
+```json
+{
+  "detail": "2 erreur(s) : rien n'a été importé.",
+  "erreurs": [
+    "ligne 2 : ligne inconnue 'L99'",
+    "ligne 3 : date invalide '2026-12-12' (format attendu : %d/%m/%Y %H:%M)"
+  ]
+}
+```
+
+## Codes de retour
+
+| Code | Cas |
+|---|---|
+| 200 | succès |
+| 401 | import sans le jeton attendu (si `HTB_JETON_IMPORT` est défini) |
+| 404 | poste inconnu |
+| 413 / 415 | fichier trop volumineux / extension refusée |
+| 422 | paramètre invalide, fichier refusé, scénario de simulation incohérent, intervalle trop long |
+| 501 | export indisponible (matplotlib ou python-docx absent) |

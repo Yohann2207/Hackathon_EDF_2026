@@ -50,6 +50,17 @@ cd frontend && npm install && npm run dev
 Toutes les commandes se lancent **depuis la racine du dépôt**. Les scripts acceptent aussi la
 forme `python -m scripts.preparer_demo`.
 
+## Déploiement avec Docker (serveur Linux)
+
+```bash
+docker compose up -d --build      # http://<serveur>:8000/ ; API documentée : /api/docs
+```
+
+L'image compile le front et l'embarque : l'API le sert à la racine. Au premier démarrage, la
+base de démonstration est créée dans un volume. Le dossier `config/` est monté en lecture seule,
+ce qui permet de modifier le paramétrage sans reconstruire l'image (relancer le service).
+Définissez `HTB_JETON_IMPORT` pour protéger les imports.
+
 ## Scripts
 
 | Script | Rôle |
@@ -83,7 +94,7 @@ une hypothèse à valider avec EDF. Pour fixer la liste explicitement : `--sourc
 ## Tests et qualité
 
 ```bash
-pytest              # 98 tests (les tests de l'API nécessitent httpx, inclus dans requirements-dev.txt)
+pytest              # 104 tests (ceux de l'API nécessitent httpx, inclus dans requirements-dev.txt)
 ruff check .        # analyse statique
 black --check .     # formatage
 ```

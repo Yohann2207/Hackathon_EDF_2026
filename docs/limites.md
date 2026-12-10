@@ -1,0 +1,63 @@
+# Limites du prototype
+
+Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de façon simplifiée.
+
+## Analyse du réseau
+
+- **Analyse N-1 purement topologique.** Elle détermine qui reste relié à une source : pas de
+  calcul de répartition des flux (*load flow*), ni de surcharge des lignes et des
+  transformateurs, ni de tenue de tension. Une ligne « critique » coupe des postes, mais une
+  surcharge consécutive à une perte n'est pas détectée.
+- **Contraintes métier statiques.** Les règles « si ces lignes sont ouvertes, alors… » sont
+  écrites à la main dans `contraintes.yaml`, et celles du dépôt sont fictives.
+- **Simulation au niveau des lignes uniquement.** On ne consigne ni disjoncteur ni jeu de
+  barres : le sous-schéma d'un poste est généré (barres, départs, transformateurs) et non issu
+  de données réelles.
+- **Secours** : comparaison simple de la consommation de la semaine à une capacité de reprise
+  saisonnière, sans tenir compte de l'heure (pointe), du découpage de la charge ni des manœuvres
+  HTA.
+- **Sources du classeur EDF** : elles ne figurent pas dans les données et sont déduites par
+  hypothèse, à faire valider par EDF.
+
+## Temps
+
+- Dates en heure locale sans fuseau : le changement d'heure n'est pas géré. L'heure en double
+  de l'automne est ambiguë.
+- **L'historique fait foi jusqu'à « maintenant », le prévisionnel ensuite.** Une indisponibilité
+  en cours dans l'historique n'est donc pas prolongée dans le futur si le programme de travaux
+  ne la mentionne pas.
+- Résolution : la seconde pour les états, l'heure pour la frise et les transits.
+
+## Données et imports
+
+- Seuls les fichiers CSV sont configurables sans code. Le lecteur xlsx est minimal : valeurs
+  brutes, sans formules ni dates saisies comme du texte.
+- Un nouveau programme de travaux remplace entièrement le précédent : pas d'historique des
+  versions du programme.
+- SQLite convient à un usage local ou en petite équipe (un seul processus écrit à la fois).
+
+## Interface
+
+- **Le front n'a pas été compilé pendant sa rédaction** (installation des paquets npm non
+  autorisée à ce moment-là). La syntaxe TypeScript a été vérifiée, mais `npm install`,
+  `npm run check` et `npm run build` restent à faire. Les tests de l'API demandent `httpx`
+  (`requirements-dev.txt`).
+- Le fond de carte est une silhouette calculée autour des postes, pas un vrai contour
+  géographique. Intégrer le contour de la Corse issu de l'open data est une piste.
+- Format écran d'ordinateur uniquement : pas de version mobile, pas de mode sombre, pas
+  d'usage hors connexion.
+- Le rapport Word est limité à 8 sous-schémas de postes ; pas de version PowerPoint ni HTML.
+
+## Sécurité
+
+- Pas de comptes utilisateurs : l'API est en lecture libre et seul l'import peut exiger un
+  jeton. En production, il faudrait placer l'application derrière un mandataire inverse
+  (*reverse proxy*) avec HTTPS et authentification.
+- La politique de contenu autorise les styles en ligne (`'unsafe-inline'`), nécessaires au
+  rendu des composants.
+
+## Bonus non réalisés
+
+- Couche open data (portail opendata-corse.edf.fr : production par filière, eCorsicaWatt).
+- Serveur MCP pour piloter l'application depuis un assistant IA (sur données anonymisées
+  uniquement).
