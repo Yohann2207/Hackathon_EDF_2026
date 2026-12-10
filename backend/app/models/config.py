@@ -286,6 +286,26 @@ class Emplacement(ModeleConfig):
     population: int | None = Field(default=None, ge=0, description="Pour trier la recherche.")
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
+    consommation_mwh_an: float | None = Field(
+        default=None, ge=0, description="Consommation annuelle de la commune (open data EDF)."
+    )
+    annee_consommation: int | None = None
+
+
+class ProjectionCarte(ModeleConfig):
+    """Projection équirectangulaire locale (GPS → repère du schéma), mémorisée à l'import."""
+
+    longitude_min: float
+    latitude_max: float
+    echelle: float = Field(gt=0)
+    correction: float = Field(gt=0)
+    marge: float
+
+    def projeter(self, longitude: float, latitude: float) -> tuple[float, float]:
+        """Position sur le schéma d'un point GPS (même calcul que l'import)."""
+        x = self.marge + (longitude - self.longitude_min) * self.correction * self.echelle
+        y = self.marge + (self.latitude_max - latitude) * self.echelle
+        return round(x, 1), round(y, 1)
 
 
 class FondCarte(ModeleConfig):
@@ -304,6 +324,9 @@ class ConfigReseau(ModeleConfig):
     niveaux_tension: dict[int, NiveauTension] = Field(min_length=1)
     ecart_lignes_paralleles: float = Field(default=14.0, gt=0)
     fond_carte: FondCarte | None = None
+    projection: ProjectionCarte | None = Field(
+        default=None, description="Projection GPS → schéma (réseau importé avec des GPS)."
+    )
     postes: list[Poste] = Field(min_length=1)
     lignes: list[Ligne]
     transformateurs: list[Transformateur] = Field(default_factory=list)
@@ -897,6 +920,63 @@ class ConfigCouts(ModeleConfig):
         return next(iter(self.types_liaison))
 
 
+# =============================================================================
+# opendata.yaml (facultatif)
+# =============================================================================
+
+
+class FichiersOpenData(ModeleConfig):
+    """Fichiers produits par scripts/telecharger_opendata_corse.py (absents : ignorés)."""
+
+    consommation_communes: Path | None = None
+    production_horaire: Path | None = None
+    production_annuelle: Path | None = None
+    production_installee: Path | None = None
+    reseau_hta: Path | None = None
+
+    @field_validator("*")
+    @classmethod
+    def _resoudre(cls, chemin: Path | None, info: ValidationInfo) -> Path | None:
+        return _resoudre_depuis_racine(chemin, info) if chemin is not None else None
+
+
+class ParametresTempsReel(ModeleConfig):
+    """Jeux lus en direct sur le portail (production en temps réel, signal eCorsicaWatt)."""
+
+    actif: bool = False
+    url_production: str | None = None
+    url_ecorsicawatt: str | None = None
+    delai_s: float = Field(default=5, gt=0)
+    cache_s: float = Field(default=600, ge=0)
+
+
+class Filiere(ModeleConfig):
+    """Filière de production : affichage, caractère renouvelable, filières du registre."""
+
+    libelle: str
+    couleur: str = Field(pattern=MOTIF_COULEUR)
+    couleur_sombre: str | None = Field(default=None, pattern=MOTIF_COULEUR)
+    enr: bool = False
+    registre: list[str] = Field(default_factory=list)
+
+
+class StyleHta(ModeleConfig):
+    """Style d'une nature de ligne HTA (aérien, souterrain) sur la carte."""
+
+    libelle: str
+    couleur: str = Field(pattern=MOTIF_COULEUR)
+    pointilles: str | None = Field(default=None, pattern=MOTIF_POINTILLES)
+
+
+class ConfigOpenData(ModeleConfig):
+    """Contenu de ``opendata.yaml`` : données ouvertes d'EDF Corse."""
+
+    fichiers: FichiersOpenData = Field(default_factory=FichiersOpenData)
+    temps_reel: ParametresTempsReel = Field(default_factory=ParametresTempsReel)
+    filieres: dict[str, Filiere] = Field(default_factory=dict)
+    reseau_hta: dict[str, StyleHta] = Field(default_factory=dict)
+
+
 class Configuration(ModeleConfig):
     """Configuration complète de l'application (tous les fichiers YAML)."""
 
@@ -907,6 +987,7 @@ class Configuration(ModeleConfig):
     contraintes: ConfigContraintes
     imports: ConfigImports
     couts: ConfigCouts = Field(default_factory=ConfigCouts)
+    opendata: ConfigOpenData = Field(default_factory=ConfigOpenData)
 
     @model_validator(mode="after")
     def _verifier_references_croisees(self) -> Configuration:

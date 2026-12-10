@@ -249,6 +249,83 @@ class EstimationCout(ModeleDomaine):
     alertes: list[str] = Field(default_factory=list)
 
 
+# =============================================================================
+# Système électrique de l'île (open data EDF Corse)
+# =============================================================================
+
+
+class ParFiliere(ModeleDomaine):
+    """Puissance d'une filière de production, et sa part du total."""
+
+    filiere: str
+    libelle: str
+    couleur: str
+    couleur_sombre: str | None = None
+    mw: float
+    part: float = Field(description="Part du total, en %.")
+
+
+class ProductionElectrique(ModeleDomaine):
+    """Production de l'île à un instant, par filière (importations par câble comprises)."""
+
+    source: Literal["temps_reel", "mesure_horaire", "reference"] = Field(
+        description="temps_reel / mesure_horaire : mesure de l'instant ; reference : même jour "
+        "et même heure de la dernière année publiée (l'instant n'est pas couvert)."
+    )
+    date_mesure: datetime
+    total_mw: float
+    filieres: list[ParFiliere]
+    part_enr: float | None = Field(description="Part des énergies renouvelables, en %.")
+    cout_eur_mwh: float | None = Field(description="Coût moyen de production (€/MWh).")
+
+
+class SignalEcorsicawatt(ModeleDomaine):
+    """Signal eCorsicaWatt : tension du système électrique corse pour l'heure donnée."""
+
+    date: datetime
+    texte: str
+    couleur: str
+    etat_recharge: str | None = None
+    taux_recharge_conseille: float | None = None
+
+
+class BilanAnnuelProduction(ModeleDomaine):
+    """Production annuelle de l'île, part renouvelable et émissions de CO2."""
+
+    annee: int
+    total_gwh: float
+    part_enr: float | None
+    co2_kt: float | None
+
+
+class SystemeElectrique(ModeleDomaine):
+    """Réponse de ``GET /api/systeme`` : l'équilibre du système électrique à un instant."""
+
+    instant: datetime
+    production: ProductionElectrique | None
+    ecorsicawatt: SignalEcorsicawatt | None
+    annuel: BilanAnnuelProduction | None
+    attribution: str = "EDF SEI-Corse · opendata.edf.fr · Licence Ouverte"
+
+
+class ProductionCommune(ModeleDomaine):
+    """Puissance installée dans une commune (registre des installations de production)."""
+
+    commune: str
+    x: float
+    y: float
+    installations: int
+    total_mw: float
+    filieres: list[ParFiliere]
+
+
+class TraceHta(ModeleDomaine):
+    """Tronçon du réseau HTA (open data), projeté sur le schéma."""
+
+    nature: Literal["aerien", "souterrain"]
+    points: list[tuple[float, float]]
+
+
 class EtatReseau(ModeleDomaine):
     """Situation complète du réseau à un instant : lignes, contraintes et risques N-1."""
 

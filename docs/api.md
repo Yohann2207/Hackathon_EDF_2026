@@ -29,6 +29,9 @@ omis, la situation calculée est celle de **maintenant**.
 | `GET /api/scenarios` · `POST /api/scenarios` | simulations sauvegardées : liste, sauvegarde (validée par une simulation) |
 | `GET /api/scenarios/{id}/comparaison?t=` | situation réelle à `t` ↔ simulation sauvegardée : état simulé et différences |
 | `GET /api/scenarios/{id}/etat` · `DELETE /api/scenarios/{id}` | situation simulée d'une sauvegarde ; suppression |
+| `GET /api/systeme?t=` | système électrique de l'île (open data EDF Corse) : production par filière, eCorsicaWatt, bilan annuel |
+| `GET /api/opendata/production-installee` | puissance installée par commune et par filière (registre des installations) |
+| `GET /api/opendata/reseau-hta` | lignes HTA aériennes et souterraines projetées sur le schéma, et leur style |
 | `GET /api/contraintes/fenetres?debut=&fin=` | contraintes d'un intervalle avec leurs horaires (≤ 31 jours) |
 | `GET /api/postes/{id}/schema?t=` | sous-schéma unifilaire d'un poste, disposition prête à dessiner |
 | `GET /api/export/{svg,png,pdf}?t=&transits=` | schéma du réseau (rendu serveur) |
@@ -198,6 +201,17 @@ réelle à l'instant sert de départ. Réponse :
 
 Erreur `422` : poste ou ligne inconnus, scénario incohérent, date non couverte, ou aucune source
 d'énergie renseignée (l'analyse du réseau en dépend).
+
+### Open data EDF Corse (`/api/systeme`, `/api/opendata/…`)
+
+`GET /api/systeme?t=` renvoie `production` (total, filières avec MW et part, part
+renouvelable, coût moyen si publié), `ecorsicawatt` (signal de tension du système, si l'heure
+est couverte) et `annuel` (production, part renouvelable et CO2 de l'année, ou de la dernière
+publiée). `production.source` dit d'où vient la mesure : `temps_reel` (jeu en direct, quelques
+semaines), `mesure_horaire` (2019 → dernière année publiée) ou `reference` (instant non
+couvert : même jour et même heure de la dernière année disponible). Les couches
+`production-installee` et `reseau-hta` sont vides pour un réseau sans communes ni projection
+GPS (réseau de démonstration).
 
 ### Simulations sauvegardées (`/api/scenarios`)
 

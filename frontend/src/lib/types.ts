@@ -125,6 +125,9 @@ export interface Emplacement {
   x: number;
   y: number;
   population: number | null;
+  /** Consommation annuelle de la commune (open data EDF Corse), en MWh. */
+  consommation_mwh_an?: number | null;
+  annee_consommation?: number | null;
 }
 
 // --- Ouvrages ajoutés par une simulation (POST /api/simulation) ----------------------------
@@ -408,4 +411,59 @@ export interface RapportImport {
   nb_enregistrements: number;
   remplacement: boolean;
   avertissements: string[];
+}
+
+// --- Système électrique et couches open data (GET /api/systeme, /api/opendata/…) -----------
+
+export interface ParFiliere {
+  filiere: string;
+  libelle: string;
+  couleur: string;
+  couleur_sombre: string | null;
+  mw: number;
+  /** Part du total, en %. */
+  part: number;
+}
+
+export interface ProductionElectrique {
+  /** temps_reel / mesure_horaire : mesure de l'instant ; reference : même jour, dernière année. */
+  source: 'temps_reel' | 'mesure_horaire' | 'reference';
+  date_mesure: string;
+  total_mw: number;
+  filieres: ParFiliere[];
+  part_enr: number | null;
+  cout_eur_mwh: number | null;
+}
+
+export interface SystemeElectrique {
+  instant: string;
+  production: ProductionElectrique | null;
+  ecorsicawatt: {
+    date: string;
+    texte: string;
+    couleur: string;
+    etat_recharge: string | null;
+    taux_recharge_conseille: number | null;
+  } | null;
+  annuel: {
+    annee: number;
+    total_gwh: number;
+    part_enr: number | null;
+    co2_kt: number | null;
+  } | null;
+  attribution: string;
+}
+
+export interface ProductionCommune {
+  commune: string;
+  x: number;
+  y: number;
+  installations: number;
+  total_mw: number;
+  filieres: ParFiliere[];
+}
+
+export interface ReseauHta {
+  styles: Record<string, { libelle: string; couleur: string; pointilles: string | null }>;
+  traces: { nature: 'aerien' | 'souterrain'; points: Point[] }[];
 }

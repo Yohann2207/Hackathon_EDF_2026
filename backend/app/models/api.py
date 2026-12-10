@@ -14,6 +14,7 @@ from backend.app.models.config import (
     Gravite,
     NiveauTension,
     ReglesSimulation,
+    StyleHta,
     TypeContrainte,
     TypePoste,
 )
@@ -25,6 +26,7 @@ from backend.app.models.domaine import (
     ModeleDomaine,
     PeriodeEtat,
     PosteAjoute,
+    TraceHta,
 )
 
 #: Nombre maximal de lignes citées dans une simulation (garde-fou).
@@ -74,6 +76,13 @@ class ConfigPublique(ModeleDomaine):
     liaisons: ParametresLiaisons = Field(
         description="Types de liaison proposés à la création d'une ligne (couts.yaml)."
     )
+
+
+class ReseauHta(ModeleDomaine):
+    """Réponse de ``GET /api/opendata/reseau-hta`` : tronçons projetés et leur style."""
+
+    styles: dict[str, StyleHta]
+    traces: list[TraceHta]
 
 
 class ParametresLiaisons(ModeleDomaine):

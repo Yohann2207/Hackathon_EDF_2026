@@ -33,8 +33,11 @@ import type {
   EtatReseau,
   PeriodeEtat,
   Realimentation,
+  ProductionCommune,
   Reseau,
+  ReseauHta,
   ScenarioSauvegarde,
+  SystemeElectrique,
   TransitsReseau,
 } from './types';
 
@@ -75,6 +78,13 @@ export const app = $state({
     /** Simulation sauvegardée comparée à la situation réelle (sinon : second instant). */
     scenarioId: null as number | null,
     scenario: null as ScenarioSauvegarde | null,
+  },
+  /** Système électrique de l'île à l'instant affiché (open data EDF Corse). */
+  systeme: null as SystemeElectrique | null,
+  /** Couches open data, chargées à la première activation. */
+  opendata: {
+    production: null as ProductionCommune[] | null,
+    hta: null as ReseauHta | null,
   },
   /** Simulations sauvegardées (du plus récent au plus ancien). */
   scenarios: [] as ScenarioSauvegarde[],
@@ -199,6 +209,7 @@ async function rafraichir(): Promise<void> {
       app.comparaison.etat2 = etat2;
     }
     await chargerEvenementsSiBesoin(t, signal);
+    void chargerSysteme(t, signal);
     app.erreur = null;
   } catch (erreur) {
     if (signal.aborted) return;
@@ -546,4 +557,27 @@ export function comparerAvecInstant(): void {
   app.comparaison.scenario = null;
   app.comparaison.diff = null;
   app.comparaison.etat2 = null;
+}
+
+// --- Open data EDF Corse ------------------------------------------------------------------------
+
+/** Système électrique à l'instant : sans effet bloquant (données facultatives). */
+async function chargerSysteme(t: string, signal: AbortSignal): Promise<void> {
+  try {
+    const systeme = await api.systeme(t, signal);
+    if (app.instant === t) app.systeme = systeme;
+  } catch {
+    if (!signal.aborted) app.systeme = null;
+  }
+}
+
+/** Charge une couche open data la première fois qu'elle est affichée. */
+export async function chargerCoucheOpenData(couche: 'production' | 'hta'): Promise<void> {
+  if (app.opendata[couche] !== null) return;
+  try {
+    if (couche === 'production') app.opendata.production = await api.productionInstallee();
+    else app.opendata.hta = await api.reseauHta();
+  } catch (erreur) {
+    app.erreur = messageErreur(erreur);
+  }
 }

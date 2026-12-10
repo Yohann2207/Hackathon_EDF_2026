@@ -142,13 +142,25 @@ export type DetailsPoste = Pick<
   'nom' | 'type' | 'tension_kv' | 'consommation_mw' | 'reprise_mw'
 >;
 
-/** Valeurs proposées par défaut dans le formulaire de pose. */
+const HEURES_PAR_AN = 8760;
+
+/** Puissance moyenne (MW) d'une commune, d'après sa consommation annuelle (open data EDF). */
+export function consommationMoyenneMw(emplacement: Emplacement): number | null {
+  const mwh = emplacement.consommation_mwh_an;
+  return mwh == null ? null : Math.round((mwh / HEURES_PAR_AN) * 10) / 10;
+}
+
+/**
+ * Valeurs proposées par défaut dans le formulaire de pose. La consommation est celle de la
+ * commune (moyenne annuelle, open data EDF Corse) : un poste posé dans une commune est
+ * supposé en reprendre la charge.
+ */
 export function detailsParDefaut(emplacement: Emplacement, config: ConfigPublique): DetailsPoste {
   return {
     nom: emplacement.nom,
     type: typeParDefaut(config),
     tension_kv: tensionParDefaut(config),
-    consommation_mw: null,
+    consommation_mw: consommationMoyenneMw(emplacement),
     reprise_mw: {},
   };
 }

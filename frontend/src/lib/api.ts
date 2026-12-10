@@ -4,6 +4,9 @@
  */
 
 import type {
+  ProductionCommune,
+  ReseauHta,
+  SystemeElectrique,
   ComparaisonScenario,
   ContenuScenario,
   ScenarioSauvegarde,
@@ -118,6 +121,11 @@ export const api = {
       body: JSON.stringify(corps),
       signal,
     }).then((r) => lire<Realimentation>(r)),
+
+  systeme: (t: string, signal?: AbortSignal) =>
+    obtenir<SystemeElectrique>('/systeme', { t }, signal),
+  productionInstallee: () => obtenir<ProductionCommune[]>('/opendata/production-installee'),
+  reseauHta: () => obtenir<ReseauHta>('/opendata/reseau-hta'),
 
   scenarios: () => obtenir<ScenarioSauvegarde[]>('/scenarios'),
   sauvegarderScenario: (nom: string, instant: string, scenario: ContenuScenario) =>

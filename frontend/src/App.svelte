@@ -17,6 +17,7 @@
   import PanneauCouches from './components/PanneauCouches.svelte';
   import PanneauRealimentation from './components/PanneauRealimentation.svelte';
   import PanneauSimulation from './components/PanneauSimulation.svelte';
+  import PanneauSystemeElectrique from './components/PanneauSystemeElectrique.svelte';
   import PopupDetails from './components/PopupDetails.svelte';
   import Schema from './components/Schema.svelte';
   import SchemaPoste from './components/SchemaPoste.svelte';
@@ -26,6 +27,7 @@
   import {
     ajouterPosteSurEmplacement,
     app,
+    chargerCoucheOpenData,
     basculerLigneSimulee,
     basculerPosteHorsTension,
     choisirExtremite,
@@ -98,6 +100,12 @@
       app.simulation.historique,
     ];
     planifierRafraichissement();
+  });
+
+  // Couches open data : chargées à leur première activation.
+  $effect(() => {
+    if (app.couches.hta) void chargerCoucheOpenData('hta');
+    if (app.couches.production) void chargerCoucheOpenData('production');
   });
 
   const lignesModifiees = $derived(
@@ -283,6 +291,8 @@
               emplacements={emplacementsProposes}
               posteEnAttente={enSimulation ? app.simulation.posteEnAttente : null}
               onemplacement={ajouterPosteSurEmplacement}
+              hta={app.opendata.hta}
+              production={app.opendata.production}
               bind:svg={svgPrincipal}
             />
           {/if}
@@ -304,6 +314,7 @@
             {/if}
             <PanneauRealimentation />
             <PanneauAlertes />
+            <PanneauSystemeElectrique />
           {/if}
         </aside>
       </div>

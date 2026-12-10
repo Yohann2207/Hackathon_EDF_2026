@@ -24,6 +24,14 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
 - **Liaisons de secours sans topologie.** Le classeur donne, par poste, la capacité de reprise
   par saison et la consommation par semaine, mais pas les postes voisins qui réalimentent le
   secours : les « sous-lignes » ne sont donc pas tracées sur la carte (`GET /api/secours`).
+- **Open data EDF Corse.** La production horaire publiée s'arrête à la dernière année complète
+  (2024) : pour un instant de 2025 ou 2027 (classeur EDF), le panneau montre le **profil de
+  référence** (même jour, même heure de 2024) et le dit. Le coût de production n'est publié que
+  pour 2019. Le temps réel et eCorsicaWatt sont lus en direct (connexion nécessaire) et ne
+  couvrent que les dernières semaines et les jours à venir. La consommation proposée pour un
+  poste posé est la **moyenne annuelle** de la commune, pas sa pointe. Les tracés HTA sont
+  simplifiés (≈ 80 m) et ne sont pas reliés aux postes : ils montrent où passe le réseau de
+  secours, sans en déduire la topologie.
 - **Coût des nouvelles lignes : estimation indicative.** Les coûts au km sont des ordres de
   grandeur publics (souterrain 3 à 5 fois l'aérien en 63/90 kV), pas des valeurs EDF. Le tracé
   est droit (× un coefficient de détour) : il ne contourne ni la mer ni les zones protégées.

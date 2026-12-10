@@ -26,6 +26,7 @@ from backend.app.api import (
     routes_etat,
     routes_export,
     routes_import,
+    routes_opendata,
     routes_realimentation,
     routes_reseau,
     routes_scenarios,
@@ -53,6 +54,7 @@ MODULES_ROUTES = (
     routes_scenarios,
     routes_realimentation,
     routes_secours,
+    routes_opendata,
     routes_import,
     routes_export,
 )

@@ -31,10 +31,11 @@ FICHIERS_CONFIGURATION: dict[str, str] = {
     "contraintes": "contraintes.yaml",
     "imports": "imports.yaml",
     "couts": "couts.yaml",
+    "opendata": "opendata.yaml",
 }
 
 #: Fichiers facultatifs : absents, leur section prend les valeurs par défaut du modèle.
-FICHIERS_FACULTATIFS = frozenset({"couts"})
+FICHIERS_FACULTATIFS = frozenset({"couts", "opendata"})
 
 #: Variable d'environnement : dossier de configuration à utiliser.
 VARIABLE_DOSSIER_CONFIG = "HTB_CONFIG_DIR"

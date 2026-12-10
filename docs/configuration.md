@@ -13,6 +13,7 @@ cause. Après une modification, relancez l'API (avec `--reload`, c'est automatiq
 | `couches.yaml` | couches du schéma, ordre et visibilité initiale |
 | `contraintes.yaml` | gravités, types, règles topologiques, textes importés, secours, règles de simulation, règles métier |
 | `imports.yaml` | formats des fichiers importés (un adaptateur par format), classeur EDF |
+| `opendata.yaml` (facultatif) | données ouvertes d'EDF Corse : fichiers téléchargés, lecture en direct (temps réel, eCorsicaWatt), couleurs des filières, style du réseau HTA |
 | `couts.yaml` (facultatif) | estimation indicative du coût d'une nouvelle ligne : coûts au km par type et tension, mer, zones protégées, relief |
 
 ## Variables d'environnement
@@ -107,6 +108,12 @@ sous-marin (`mer`), surcoûts des zones protégées (`zones` : chaque catégorie
 dépôt sont des **ordres de grandeur** à remplacer par des valeurs validées par EDF. Les zones
 protégées se mettent à jour avec `python scripts/telecharger_zones_protegees.py` ;
 `relief.actif: false` évite tout appel à l'API altimétrique de l'IGN (travail hors connexion).
+
+**Mettre à jour l'open data d'EDF Corse** : `python scripts/telecharger_opendata_corse.py`
+(consommation par commune, production horaire et annuelle, CO2, registre des installations,
+réseau HTA) écrit dans `data/opendata/` ; relancer ensuite l'import du classeur pour que les
+communes reçoivent leur consommation. `opendata.yaml › temps_reel.actif: false` coupe la lecture
+en direct de la production temps réel et du signal eCorsicaWatt (travail hors connexion).
 
 **Désactiver une analyse** (`contraintes.yaml`) : `actif: false` sous `poste_en_antenne`,
 `poste_hors_tension`, `contraintes_textuelles` ou `secours`.

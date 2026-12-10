@@ -11,7 +11,7 @@
     scenarioCourant,
     validerFormulairePoste,
   } from '../lib/etat.svelte';
-  import { detailsParDefaut } from '../lib/scenario';
+  import { consommationMoyenneMw, detailsParDefaut } from '../lib/scenario';
   import type { Saison } from '../lib/types';
 
   const SAISONS: { id: Saison; libelle: string }[] = [
@@ -95,6 +95,14 @@
       {#if emplacement.population !== null}
         <p class="discret">
           Commune de {emplacement.population.toLocaleString('fr-FR')} habitants.
+        </p>
+      {/if}
+      {#if emplacement.consommation_mwh_an != null}
+        <p class="discret">
+          Consommation de la commune en {emplacement.annee_consommation} :
+          {emplacement.consommation_mwh_an.toLocaleString('fr-FR')} MWh, soit
+          {consommationMoyenneMw(emplacement)?.toLocaleString('fr-FR')} MW en moyenne (open data EDF Corse)
+          — valeur proposée ci-dessous.
         </p>
       {/if}
 

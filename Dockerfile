@@ -20,6 +20,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/ backend/
 COPY config/ config/
+COPY data/opendata/ data/opendata/
 COPY scripts/ scripts/
 COPY --from=front /front/dist frontend/dist
 

@@ -1,0 +1,39 @@
+"""Routes « open data » : système électrique de l'île et couches issues d'EDF Corse."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter
+
+from backend.app.api.dependances import ConfigurationDep, InstantQuery, MaintenantDep, normaliser
+from backend.app.models.api import ReseauHta
+from backend.app.models.domaine import ProductionCommune, SystemeElectrique
+from backend.app.services import opendata
+
+routeur = APIRouter(tags=["open data"])
+
+
+@routeur.get("/systeme", summary="Système électrique de l'île à un instant (open data EDF)")
+def systeme(
+    configuration: ConfigurationDep, maintenant: MaintenantDep, t: InstantQuery = None
+) -> SystemeElectrique:
+    """Production par filière (temps réel, mesure horaire ou profil de référence), signal
+    eCorsicaWatt et bilan annuel (part renouvelable, émissions de CO2)."""
+    instant = normaliser(t, configuration, maintenant)
+    fuseau = configuration.application.temps.fuseau_horaire
+    return opendata.systeme_electrique(instant, configuration.opendata, fuseau)
+
+
+@routeur.get("/opendata/production-installee", summary="Puissance installée par commune")
+def production_installee(configuration: ConfigurationDep) -> list[ProductionCommune]:
+    """Registre des installations de production, agrégé par commune et par filière.
+    Vide si le réseau n'a pas d'emplacements de communes (réseau de démonstration)."""
+    return opendata.production_installee(configuration.reseau, configuration.opendata)
+
+
+@routeur.get("/opendata/reseau-hta", summary="Réseau HTA (lignes aériennes et souterraines)")
+def reseau_hta(configuration: ConfigurationDep) -> ReseauHta:
+    """Tronçons HTA projetés sur le schéma, et leur style. Vide sans projection GPS."""
+    return ReseauHta(
+        styles=configuration.opendata.reseau_hta,
+        traces=opendata.reseau_hta(configuration.reseau, configuration.opendata),
+    )
