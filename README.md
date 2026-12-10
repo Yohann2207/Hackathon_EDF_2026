@@ -5,9 +5,8 @@ L'application montre l'état d'un réseau électrique HTB à une date et une heu
 permet de naviguer entre le passé (historique) et le futur (programme des travaux), de comparer
 deux situations, de simuler des consignations et de repérer les risques **N-1**.
 
-> **Données** : le dépôt ne contient que des données **fictives** : un réseau imaginaire de
-> 12 postes et 16 lignes, avec des travaux, contraintes et transits inventés. Le classeur de
-> référence fourni par EDF s'importe localement dans `prive/`, que git ignore (voir plus bas).
+> **Données** : le classeur de référence EDF, sa configuration et la base importée sont dans
+> `prive/`. Le jeu fictif de démonstration est dans `data/demo/`.
 
 ## Fonctionnalités
 
@@ -74,7 +73,7 @@ lancements. Ouvrez [la carte sur localhost:8011](http://127.0.0.1:8011/).
 | `scripts/import_travaux.py fichier.csv` | importe le programme de travaux (remplace le précédent) |
 | `scripts/import_transits.py fichier.csv` | importe des transits |
 | `scripts/import_consommations.py fichier.csv` | importe les consommations hebdomadaires des postes |
-| `scripts/importer_reference_edf.py classeur.xlsx` | importe le classeur EDF dans `prive/` (jamais versionné) |
+| `scripts/importer_reference_edf.py classeur.xlsx` | importe le classeur EDF dans `prive/` |
 
 Un fichier importé est contrôlé en entier. S'il contient une seule erreur, **rien** n'est
 importé et toutes ses erreurs sont listées, ligne par ligne.
@@ -89,7 +88,7 @@ permet aussi de régénérer une ancienne configuration EDF.
 python scripts/importer_reference_edf.py chemin/vers/reseau_et_contraintes_reference.xlsx
 ```
 
-L’import crée la configuration et la base SQLite dans `prive/reference_edf/`, ignoré par Git.
+L’import crée la configuration et la base SQLite dans `prive/reference_edf/`.
 Pour Docker, suivez le [lancement local avec Docker](#lancement-local-avec-docker).
 Sans Docker, lancez `python -m uvicorn backend.app.main:app --port 8010`
 et ouvrez [localhost:8010](http://127.0.0.1:8010/).

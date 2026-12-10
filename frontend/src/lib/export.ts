@@ -16,7 +16,7 @@ function copieSansZoom(svg: SVGSVGElement): SVGSVGElement {
   return copie;
 }
 
-function telecharger(contenu: Blob, nomFichier: string): void {
+export function telecharger(contenu: Blob, nomFichier: string): void {
   const adresse = URL.createObjectURL(contenu);
   const lien = document.createElement('a');
   lien.href = adresse;

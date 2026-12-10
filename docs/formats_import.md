@@ -61,8 +61,8 @@ Conventions constatées dans le classeur :
   L’analyse N-1 utilise les sources déclarées avec `--sources`. La valeur explicite
   `auto` utilise les postes absents de la matrice des consommations comme hypothèse.
 
-⚠ Ce classeur contient des éléments réels (coordonnées GPS, nom de poste) : tout ce qui en est
-tiré est écrit dans `prive/`, que git ignore.
+Le classeur contient des coordonnées GPS et un nom de poste en clair. Les fichiers issus de
+l’import sont enregistrés dans `prive/reference_edf/`.
 
 ## Ajouter un nouveau type de fichier
 

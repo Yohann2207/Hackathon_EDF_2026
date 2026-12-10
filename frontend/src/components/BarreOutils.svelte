@@ -5,7 +5,7 @@
 <script lang="ts">
   import { api, ErreurApi, messageErreur } from '../lib/api';
   import { app, invaliderEvenements } from '../lib/etat.svelte';
-  import { exporterPng, exporterSvg } from '../lib/export';
+  import { exporterPng, exporterSvg, telecharger } from '../lib/export';
   import type { RapportImport } from '../lib/types';
 
   let { svg }: { svg?: SVGSVGElement } = $props();
@@ -15,6 +15,8 @@
   let erreur = $state('');
   let details = $state<string[]>([]);
   let envoiEnCours = $state(false);
+  let wordEnCours = $state(false);
+  let erreurWord = $state('');
 
   const nomFichier = (extension: string) =>
     `reseau_${app.instant.replace(/[:T]/g, '-')}.${extension}`;
@@ -25,6 +27,21 @@
       await exporterPng(svg, nomFichier('png'));
     } catch (e) {
       erreur = messageErreur(e);
+    }
+  }
+
+  async function telechargerRapportWord() {
+    const jour = app.instant.slice(0, 10);
+    const heure = app.instant.slice(11, 16);
+    wordEnCours = true;
+    erreurWord = '';
+    try {
+      const rapport = await api.rapportWord(jour, heure);
+      telecharger(rapport, `rapport_reseau_${jour}.docx`);
+    } catch (e) {
+      erreurWord = messageErreur(e);
+    } finally {
+      wordEnCours = false;
     }
   }
 
@@ -57,13 +74,14 @@
   <div class="boutons">
     <button disabled={!svg} onclick={() => svg && exporterSvg(svg, nomFichier('svg'))}>SVG</button>
     <button disabled={!svg} onclick={telechargerPng}>PNG</button>
-    <a
-      class="bouton"
-      href={api.urlRapport(app.instant.slice(0, 10), app.instant.slice(11, 16))}
-      download>Rapport Word</a
-    >
+    <button disabled={!app.instant || wordEnCours} onclick={telechargerRapportWord}>
+      {wordEnCours ? 'Rapport en cours…' : 'Rapport Word'}
+    </button>
   </div>
   <p class="discret">SVG et PNG : schéma affiché. Word : journée complète, avec contraintes.</p>
+  {#if erreurWord}
+    <p class="echec" role="alert">{erreurWord}</p>
+  {/if}
 </section>
 
 <section>
@@ -97,16 +115,6 @@
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
-  }
-  .bouton {
-    border: 1px solid var(--bordure);
-    border-radius: 6px;
-    padding: 4px 10px;
-    color: var(--encre);
-    text-decoration: none;
-  }
-  .bouton:hover {
-    background: var(--accent-clair);
   }
   input[type='file'] {
     width: 100%;

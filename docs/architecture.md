@@ -133,4 +133,5 @@ alphabétique est l'ordre chronologique. Le schéma complet est dans
 - En-têtes HTTP : `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, politique de contenu.
 - CORS limité aux origines configurées ; jeton optionnel pour les imports via l'API
   (`HTB_JETON_IMPORT`) ; extension et taille des fichiers contrôlées ; intervalles de dates bornés.
-- Conteneur exécuté sans privilèges. Données réelles exclues du dépôt (`prive/` ignoré par git).
+- Conteneur exécuté sans privilèges. Les données EDF restent hors de l’image Docker et sont
+  montées depuis `prive/` au démarrage.

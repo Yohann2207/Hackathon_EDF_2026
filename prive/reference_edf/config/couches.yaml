@@ -1,0 +1,41 @@
+# =============================================================================
+# Couches du schéma : ordre d'affichage dans le panneau et visibilité initiale
+# =============================================================================
+# Les identifiants sont connus du front (un rendu par couche) ; on peut changer
+# libellés, ordre et visibilité par défaut sans toucher au code.
+
+couches:
+  - id: lignes
+    libelle: Lignes
+    description: Lignes HTB, colorées selon leur état.
+    visible_par_defaut: true
+
+  - id: postes
+    libelle: Postes
+    description: Postes électriques (symbole selon le type).
+    visible_par_defaut: true
+
+  - id: noms
+    libelle: Noms des postes
+    description: Étiquettes des postes.
+    visible_par_defaut: true
+
+  - id: transformateurs
+    libelle: Transformateurs
+    description: Transformateurs de chaque poste (puissance en MVA).
+    visible_par_defaut: false
+
+  - id: transits
+    libelle: Transits
+    description: Puissance transitée sur chaque ligne (MW), issue d'une base séparée.
+    visible_par_defaut: false
+
+  - id: risques
+    libelle: Risques N-1
+    description: Lignes critiques, dont la perte couperait des postes encore alimentés.
+    visible_par_defaut: true
+
+  - id: fond
+    libelle: Fond de carte
+    description: Contour de la Corse avec le classeur EDF, silhouette avec le jeu de démonstration.
+    visible_par_defaut: true

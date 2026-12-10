@@ -18,7 +18,7 @@ data/*.sqlite-shm
 data/base/
 
 # --- Exports générés à la volée ---
-exports/
+/exports/
 
 # --- Front (Node / Vite) ---
 frontend/node_modules/
@@ -42,5 +42,9 @@ Thumbs.db
 /*.zip
 /*.docx
 
-# --- Espace privé : configuration et base générées depuis les données EDF (jamais versionnées) ---
-/prive/
+# --- Fichiers locaux de vérification et journaux SQLite ---
+/prive/**/*.log
+/prive/**/verification-*
+/prive/**/*.sqlite-journal
+/prive/**/*.sqlite-shm
+/prive/**/*.sqlite-wal

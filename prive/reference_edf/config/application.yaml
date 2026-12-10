@@ -1,0 +1,33 @@
+# Fichier généré par scripts/importer_reference_edf.py à partir du classeur EDF.
+# Données issues du classeur de référence EDF.
+
+nom: Réseau HTB Corse
+base_de_donnees:
+  chemin: prive/reference_edf/htb.sqlite
+temps:
+  fuseau_horaire: Europe/Paris
+  maintenant_fige: null
+  couverture_reference:
+    historique:
+    - debut: '2025-01-01T00:00:00'
+      fin: '2026-01-01T00:00:00'
+    previsionnel:
+    - debut: '2027-01-01T00:00:00'
+      fin: '2028-01-01T00:00:00'
+transits:
+  validite_minutes: 90
+api:
+  origines_cors:
+  - http://localhost:5173
+  - http://127.0.0.1:5173
+televersement:
+  taille_max_ko: 2048
+  extensions_autorisees:
+  - .csv
+  variable_jeton: HTB_JETON_IMPORT
+exports:
+  dpi_png: 150
+  largeur_pouces: 9
+  heure_rapport: '12:00'
+front:
+  dossier_dist: frontend/dist

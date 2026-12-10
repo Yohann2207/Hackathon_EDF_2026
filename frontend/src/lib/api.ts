@@ -100,7 +100,17 @@ export const api = {
 
   /** Adresse d'un export produit par le serveur (image du schéma ou rapport Word). */
   urlExport: (format: 'svg' | 'png' | 'pdf', t: string) => url(`/export/${format}`, { t }),
-  urlRapport: (jour: string, heure: string) => url('/export/docx', { jour, heure }),
+  rapportWord: async (jour: string, heure: string): Promise<Blob> => {
+    const reponse = await fetch(url('/export/docx', { jour, heure }));
+    if (!reponse.ok) await lire<never>(reponse);
+    if (
+      reponse.headers.get('Content-Type')?.split(';')[0] !==
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ) {
+      throw new Error('Le serveur n’a pas renvoyé un document Word.');
+    }
+    return reponse.blob();
+  },
 };
 
 /** Message lisible pour n'importe quelle erreur. */

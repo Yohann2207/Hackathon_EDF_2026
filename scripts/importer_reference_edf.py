@@ -1,7 +1,7 @@
-"""Importe le classeur de référence fourni par EDF dans un espace PRIVÉ, non versionné.
+"""Importe le classeur de référence fourni par EDF dans le dossier prive/.
 
 Le classeur contient des éléments réels (coordonnées GPS des postes, un nom de
-poste en clair) : tout ce qui en est tiré est écrit dans prive/ (ignoré par git),
+poste en clair) : tout ce qui en est tiré est écrit dans prive/,
 jamais dans config/ ni dans data/.
 
 Étapes :
@@ -62,7 +62,7 @@ DOSSIER_SORTIE_DEFAUT = RACINE_DEPOT / "prive" / "reference_edf"
 NOM_RESEAU = "Classeur de référence EDF"
 ENTETE_FICHIER_GENERE = (
     "# Fichier généré par scripts/importer_reference_edf.py à partir du classeur EDF.\n"
-    "# Données issues d'EDF : NE PAS VERSIONNER (dossier prive/ ignoré par git).\n\n"
+    "# Données issues du classeur de référence EDF.\n\n"
 )
 MAX_AVERTISSEMENTS_AFFICHES = 25
 

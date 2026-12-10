@@ -1,0 +1,66 @@
+# Fichier généré par scripts/importer_reference_edf.py à partir du classeur EDF.
+# Données issues du classeur de référence EDF.
+
+gravites:
+  info:
+    libelle: Information
+    couleur: '#257de0'
+    rang: 1
+  attention:
+    libelle: Attention
+    couleur: '#fbb315'
+    rang: 2
+  critique:
+    libelle: Critique
+    couleur: '#dc3c3d'
+    rang: 3
+types:
+  limitation:
+    libelle: Limitation de transit
+  report:
+    libelle: Report de charge
+  antenne:
+    libelle: Poste en antenne
+  hors_tension:
+    libelle: Poste hors tension
+  production:
+    libelle: Production indisponible
+  interconnexion:
+    libelle: Interconnexion indisponible
+  surveillance:
+    libelle: Surveillance renforcée
+  manoeuvre:
+    libelle: Manœuvre à prévoir
+  consigne:
+    libelle: Consigne d'exploitation
+  secours:
+    libelle: Secours insuffisant
+regles_topologiques:
+  poste_hors_tension:
+    actif: true
+    type: hors_tension
+    gravite: critique
+    message: '{nom} ({id}) est hors tension : aucune ligne en service ne le relie à une source.'
+  poste_en_antenne:
+    actif: true
+    type: antenne
+    gravite: attention
+    message: '{nom} ({id}) est alimenté en antenne : la perte de {lignes} le mettrait hors tension (N-1
+      non garanti).'
+contraintes_textuelles:
+  actif: true
+  type: consigne
+  gravite: info
+secours:
+  actif: true
+  mois_hiver:
+  - 11
+  - 12
+  - 1
+  - 2
+  - 3
+  type: secours
+  gravite: critique
+  message: 'Secours partiel pour {nom} ({id}) : {consommation} MW à reprendre, {reprise} MW possibles,
+    déficit de {deficit} MW.'
+regles: []
