@@ -22,11 +22,13 @@
     planifierRafraichissement,
     type Selection,
   } from './lib/etat.svelte';
+  import { chargerPreferences, lireElementAuClic } from './lib/accessibilite.svelte';
   import { formaterDateHeure } from './lib/temps';
 
   let svgPrincipal = $state<SVGSVGElement | undefined>();
 
   onMount(() => {
+    chargerPreferences();
     void initialiser();
   });
 
@@ -58,7 +60,15 @@
     }
     app.selection = cible;
   }
+
+  function lireElementClique(evenement: MouseEvent): void {
+    const element = evenement.target;
+    if (!(element instanceof Element)) return;
+    lireElementAuClic(element);
+  }
 </script>
+
+<svelte:document onclick={lireElementClique} />
 
 {#if !app.config || !app.reseau}
   <main class="accueil">

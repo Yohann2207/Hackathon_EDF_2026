@@ -5,6 +5,8 @@
   les travaux et états spéciaux apparaissent comme des repères cliquables.
 -->
 <script lang="ts">
+  import { lireTexteVocalement, preferences } from '../lib/accessibilite.svelte';
+  import { styleEtat } from '../lib/couleurs';
   import { app, deplacer, revenirAMaintenant } from '../lib/etat.svelte';
   import {
     decaler,
@@ -53,7 +55,7 @@
         cle: `${e.ligne_id}-${e.debut}-${e.source}`,
         gauche: (debut / totalHeures) * 100,
         largeur: Math.max(0.25, ((fin - debut) / totalHeures) * 100),
-        couleur: config.etats[e.etat]?.style.couleur ?? '#888888',
+        couleur: styleEtat(config, e.etat, preferences.filtreDaltonisme).couleur,
         titre: `${e.ligne_id} — ${config.etats[e.etat]?.libelle ?? e.etat} ${formaterPeriode(e.debut, e.fin)}${e.annotation ? ` : ${e.annotation}` : ''}`,
         debut: e.debut.slice(0, 16),
       };
@@ -76,6 +78,10 @@
     if (!bornes) return;
     const heures = Number((evenement.currentTarget as HTMLInputElement).value);
     app.instant = decaler(bornes.debut, heures);
+  }
+
+  function annoncerDateChoisie(): void {
+    lireTexteVocalement(`Date choisie : ${formaterDateHeure(app.instant)}`);
   }
 
   /** Saute au début ou à la fin de période la plus proche, dans le sens demandé. */
@@ -101,6 +107,7 @@
         bind:value={app.instant}
         step="3600"
         aria-label="Date et heure observées"
+        onchange={annoncerDateChoisie}
       />
       <button onclick={() => changementVoisin(-1)} title="Changement précédent">⏮</button>
       <button onclick={() => deplacer(-24)} title="Reculer d'un jour">−1 j</button>
@@ -168,6 +175,7 @@
         step="1"
         value={Math.round(positionHeures)}
         oninput={surCurseur}
+        onchange={annoncerDateChoisie}
         aria-label="Position dans le temps"
       />
     </div>
