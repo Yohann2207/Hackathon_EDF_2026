@@ -13,6 +13,7 @@
   import PanneauAlertes from './components/PanneauAlertes.svelte';
   import PanneauComparaison from './components/PanneauComparaison.svelte';
   import PanneauCouches from './components/PanneauCouches.svelte';
+  import PanneauRealimentation from './components/PanneauRealimentation.svelte';
   import PanneauSimulation from './components/PanneauSimulation.svelte';
   import PopupDetails from './components/PopupDetails.svelte';
   import Schema from './components/Schema.svelte';
@@ -22,6 +23,7 @@
     ajouterPosteSurEmplacement,
     app,
     basculerLigneSimulee,
+    basculerPosteHorsTension,
     choisirExtremite,
     initialiser,
     planifierRafraichissement,
@@ -90,6 +92,14 @@
     ),
   );
 
+  // Lignes à mettre en évidence : modifiées (comparaison) ou composant le chemin de réalimentation.
+  const lignesEvidence = $derived.by(() => {
+    const proposition = app.realimentation.resultat?.propositions[app.realimentation.choix];
+    return proposition
+      ? new Set([...lignesModifiees, ...proposition.etapes.map((e) => e.ligne_id)])
+      : lignesModifiees;
+  });
+
   const enSimulation = $derived(app.mode === 'simulation');
   /** Identifiants des postes et lignes ajoutés par la simulation. */
   const ajouts = $derived.by(() => {
@@ -119,6 +129,8 @@
       basculerLigneSimulee(cible.id);
     } else if (outil === 'couper' && ajouts.has(cible.id)) {
       retirerPosteSimule(cible.id);
+    } else if (outil === 'hors_tension' && cible.type === 'poste') {
+      basculerPosteHorsTension(cible.id);
     } else if (outil === 'ligne' && cible.type === 'poste') {
       choisirExtremite(cible.id);
     } else if (outil === 'selection' || cible.type === 'poste') {
@@ -203,7 +215,7 @@
               etat={app.etat}
               couches={app.couches}
               transits={app.transits}
-              lignesEnEvidence={lignesModifiees}
+              lignesEnEvidence={lignesEvidence}
               selection={app.selection}
               onselection={surSelection}
               outil={enSimulation ? app.simulation.outil : 'selection'}
@@ -229,6 +241,7 @@
             {#if app.mode === 'simulation'}
               <PanneauSimulation />
             {/if}
+            <PanneauRealimentation />
             <PanneauAlertes />
           {/if}
         </aside>

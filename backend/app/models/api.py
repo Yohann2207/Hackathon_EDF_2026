@@ -121,6 +121,12 @@ class RequeteSimulation(BaseModel):
     )
 
 
+class RequeteRealimentation(RequeteSimulation):
+    """Corps de ``POST /api/realimentation`` : scénario de simulation et poste à réalimenter."""
+
+    poste_id: str = Field(description="Poste privé d'alimentation à réalimenter.")
+
+
 class ErreurDetaillee(ModeleDomaine):
     """Réponse d'erreur avec détails (ex. : import refusé)."""
 

@@ -13,6 +13,7 @@ import {
   ajouterPoste,
   basculerLigne,
   etendreReseau,
+  mettrePosteHorsTension,
   refusIsolement,
   requeteSimulation,
   retirerPoste,
@@ -26,6 +27,7 @@ import type {
   DiffReseau,
   EtatReseau,
   PeriodeEtat,
+  Realimentation,
   Reseau,
   TransitsReseau,
 } from './types';
@@ -77,6 +79,15 @@ export const app = $state({
     recherche: '',
     /** Dernier refus (règle d'exploitation ou erreur du serveur). */
     message: null as string | null,
+  },
+  /** Recherche d'un chemin de réalimentation (valable pour la situation affichée). */
+  realimentation: {
+    posteId: null as string | null,
+    resultat: null as Realimentation | null,
+    /** Index de la proposition affichée sur le schéma. */
+    choix: 0,
+    chargement: false,
+    erreur: null as string | null,
   },
   chargement: false,
   erreur: null as string | null,
@@ -130,6 +141,7 @@ export async function initialiser(): Promise<void> {
 
 /** Demande un rafraîchissement (regroupe les changements rapprochés). */
 export function planifierRafraichissement(): void {
+  effacerRealimentation(); // la situation change : le chemin trouvé n'est plus valable
   clearTimeout(minuterie);
   minuterie = setTimeout(() => void rafraichir(), DELAI_RAFRAICHISSEMENT_MS);
 }
@@ -301,6 +313,27 @@ export function basculerLigneSimulee(ligneId: string): void {
   agir(basculerLigne(scenarioCourant(), ligneId, etat.en_service));
 }
 
+/**
+ * Outil « hors tension » : coupe toutes les lignes en service du poste, ou le remet sous
+ * tension s'il l'est déjà par le scénario. Une seule action, donc un seul « annuler ».
+ */
+export function basculerPosteHorsTension(posteId: string): void {
+  if (!app.etat || app.etat.instant.slice(0, 16) !== app.instant) {
+    app.simulation.message = 'Situation en cours de calcul : réessayez dans un instant.';
+    return;
+  }
+  const etat = app.etat;
+  const enService = (id: string) => etat.lignes.find((l) => l.ligne_id === id)?.en_service ?? false;
+  const lignes = app.reseau?.lignes ?? [];
+  const actuel = scenarioCourant();
+  const suivant = mettrePosteHorsTension(actuel, posteId, lignes, enService);
+  if (JSON.stringify(suivant) === JSON.stringify(actuel)) {
+    app.simulation.message = 'Ce poste n’a aucune ligne en service à couper.';
+    return;
+  }
+  agir(suivant);
+}
+
 /** Retire un ouvrage ajouté (poste et ses lignes). */
 export function retirerPosteSimule(posteId: string): void {
   agir(retirerPoste(scenarioCourant(), posteId));
@@ -331,4 +364,63 @@ export function changerMode(mode: Mode): void {
   app.selection = null;
   app.simulation.posteEnAttente = null;
   app.reseau = reseauAffiche();
+}
+
+/** Oublie le chemin de réalimentation affiché. */
+export function effacerRealimentation(): void {
+  controleurRealimentation?.abort();
+  Object.assign(app.realimentation, {
+    posteId: null,
+    resultat: null,
+    choix: 0,
+    chargement: false,
+    erreur: null,
+  });
+}
+
+let controleurRealimentation: AbortController | null = null;
+
+/**
+ * Cherche comment réalimenter un poste dans la situation affichée (réelle, ou simulée si
+ * un scénario est en cours). Le résultat remplace le précédent ; rien n'est enregistré.
+ */
+export async function chercherRealimentation(posteId: string): Promise<void> {
+  effacerRealimentation();
+  controleurRealimentation = new AbortController();
+  const { signal } = controleurRealimentation;
+  Object.assign(app.realimentation, { posteId, chargement: true });
+  try {
+    // Hors simulation, la situation de départ est la situation réelle (scénario vide).
+    const scenario = app.mode === 'simulation' ? scenarioCourant() : scenarioVide();
+    const resultat = await api.realimentation(
+      { ...requeteSimulation($state.snapshot(scenario), app.instant), poste_id: posteId },
+      signal,
+    );
+    if (!signal.aborted) app.realimentation.resultat = resultat;
+  } catch (erreur) {
+    if (!signal.aborted) app.realimentation.erreur = messageErreur(erreur);
+  } finally {
+    if (!signal.aborted) app.realimentation.chargement = false;
+  }
+}
+
+/**
+ * Applique les manœuvres d'une proposition au scénario de simulation (action annulable) :
+ * chaque ligne à fermer est remise en service, ou retrouve son état réel si le scénario
+ * l'avait coupée.
+ */
+export function appliquerProposition(proposition: { lignes_a_fermer: string[] }): void {
+  const depart = app.mode === 'simulation' ? scenarioCourant() : scenarioVide();
+  const suivant = {
+    ...depart,
+    horsService: depart.horsService.filter((l) => !proposition.lignes_a_fermer.includes(l)),
+    enService: [
+      ...depart.enService,
+      ...proposition.lignes_a_fermer.filter(
+        (l) => !depart.horsService.includes(l) && !depart.enService.includes(l),
+      ),
+    ],
+  };
+  if (app.mode !== 'simulation') changerMode('simulation');
+  agir(suivant);
 }

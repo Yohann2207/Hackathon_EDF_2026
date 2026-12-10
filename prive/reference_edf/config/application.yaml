@@ -31,3 +31,6 @@ exports:
   heure_rapport: '12:00'
 front:
   dossier_dist: frontend/dist
+realimentation:
+  propositions_max: 3
+  longueur_defaut_km: 10

@@ -28,7 +28,7 @@ export interface Scenario {
 }
 
 /** Outils de la barre posée sur la carte. */
-export type OutilCarte = 'selection' | 'couper' | 'ligne' | 'poste';
+export type OutilCarte = 'selection' | 'couper' | 'hors_tension' | 'ligne' | 'poste';
 
 const PREFIXE_POSTE = 'SIM-P';
 const PREFIXE_LIGNE = 'SIM-L';
@@ -93,6 +93,32 @@ export function basculerLigne(s: Scenario, ligneId: string, enServiceAffiche: bo
   return enServiceAffiche
     ? { ...s, horsService: [...s.horsService, ligneId] }
     : { ...s, enService: [...s.enService, ligneId] };
+}
+
+/**
+ * Met un poste hors tension en coupant toutes ses lignes en service (une ligne ajoutée est
+ * retirée). Si toutes ses lignes sont déjà coupées, rend leur état réel à celles que le
+ * scénario avait coupées : le poste est remis sous tension.
+ *
+ * @param lignes lignes du réseau affiché (réelles et ajoutées).
+ * @param enService la ligne est-elle en service dans la situation affichée ?
+ */
+export function mettrePosteHorsTension(
+  s: Scenario,
+  posteId: string,
+  lignes: { id: string; poste_a: string; poste_b: string }[],
+  enService: (ligneId: string) => boolean,
+): Scenario {
+  const siennes = lignes
+    .filter((l) => l.poste_a === posteId || l.poste_b === posteId)
+    .map((l) => l.id);
+  const aCouper = siennes.filter(enService);
+  if (aCouper.length) return aCouper.reduce((suivant, id) => basculerLigne(suivant, id, true), s);
+  return siennes.reduce(
+    (suivant, id) =>
+      suivant.horsService.includes(id) ? basculerLigne(suivant, id, false) : suivant,
+    s,
+  );
 }
 
 export function ajouterPoste(

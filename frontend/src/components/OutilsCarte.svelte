@@ -1,6 +1,6 @@
 <!--
-  Barre d'outils posée sur la carte en mode simulation : sélection, couper, ajouter une
-  ligne, ajouter un poste, puis annuler / rétablir (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z).
+  Barre d'outils posée sur la carte en mode simulation : sélection, couper, mettre un
+  poste hors tension, ajouter une ligne, ajouter un poste, puis annuler / rétablir (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z).
   Échap abandonne la ligne en cours de tracé. Avec l'outil « ajouter un poste », une barre
   de recherche filtre les communes affichées et propose les meilleures correspondances
   (Entrée = la première). Un refus (règle d'exploitation) s'affiche sous la barre.
@@ -25,6 +25,7 @@
   const outils: { id: OutilCarte; icone: string; libelle: string }[] = [
     { id: 'selection', icone: '➤', libelle: 'Sélectionner (détails)' },
     { id: 'couper', icone: '✂', libelle: 'Couper / rétablir une ligne' },
+    { id: 'hors_tension', icone: '⏻', libelle: 'Mettre un poste hors tension / le remettre' },
     { id: 'ligne', icone: '⟋', libelle: 'Ajouter une ligne (clic sur deux postes)' },
     { id: 'poste', icone: '⊕', libelle: 'Ajouter un poste sur un emplacement' },
   ];
@@ -51,6 +52,8 @@
     switch (app.simulation.outil) {
       case 'couper':
         return 'Cliquez sur une ligne pour la couper (ou la rétablir), sur un poste ajouté pour le retirer.';
+      case 'hors_tension':
+        return 'Cliquez sur un poste pour couper toutes ses lignes (un second clic le remet sous tension).';
       case 'ligne':
         return app.simulation.posteEnAttente
           ? "Cliquez sur le poste d'arrivée (Échap pour annuler)."

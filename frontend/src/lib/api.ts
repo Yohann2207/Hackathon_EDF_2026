@@ -12,6 +12,7 @@ import type {
   PeriodeEtat,
   PosteAjoute,
   RapportImport,
+  Realimentation,
   Reseau,
   SchemaPoste,
   TransitsReseau,
@@ -77,6 +78,10 @@ export interface EtatAuthentification {
   authentifie: boolean;
 }
 
+export interface RequeteRealimentation extends RequeteSimulation {
+  poste_id: string;
+}
+
 export const api = {
   session: () => obtenir<EtatAuthentification>('/auth/session'),
   connecter: (username: string, motDePasse: string) =>
@@ -108,6 +113,14 @@ export const api = {
       body: JSON.stringify(corps),
       signal,
     }).then((r) => lire<EtatReseau>(r)),
+
+  realimentation: (corps: RequeteRealimentation, signal?: AbortSignal) =>
+    fetch(url('/realimentation'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps),
+      signal,
+    }).then((r) => lire<Realimentation>(r)),
 
   importer: (type: TypeImport, fichier: File, jeton?: string) => {
     const donnees = new FormData();

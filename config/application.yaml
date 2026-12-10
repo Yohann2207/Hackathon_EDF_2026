@@ -45,3 +45,10 @@ exports:
 front:
   # Dossier du front compilé (npm run build), servi par le backend s'il existe.
   dossier_dist: frontend/dist
+
+realimentation:
+  # Nombre maximal de chemins proposés pour réalimenter un poste (le premier est recommandé).
+  propositions_max: 3
+  # Longueur supposée (km) d'une ligne dont la longueur est inconnue : départage les chemins
+  # qui demandent autant de manœuvres.
+  longueur_defaut_km: 10

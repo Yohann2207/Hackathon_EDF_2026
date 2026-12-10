@@ -8,6 +8,11 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
   calcul de répartition des flux (*load flow*), ni de surcharge des lignes et des
   transformateurs, ni de tenue de tension. Une ligne « critique » coupe des postes, mais une
   surcharge consécutive à une perte n'est pas détectée.
+- **Réalimentation automatique** : plus court chemin pondéré (manœuvres, puis kilomètres) sur
+  la topologie. Toute ligne hors service est jugée refermable, sans vérifier qu'une consignation
+  pour travaux puisse être levée ; l'ordre des manœuvres n'est pas établi. La charge d'une ligne
+  est estimée (transit mesuré + puissance reprise, sans répartition des flux) et comparée à une
+  capacité qu'il faut renseigner (`capacite_mw`) ; sans elle, la surcharge est « inconnue ».
 - **Contraintes métier statiques.** Les règles « si ces lignes sont ouvertes, alors… » sont
   écrites à la main dans `contraintes.yaml`, et celles du dépôt sont fictives.
 - **Simulation au niveau des lignes uniquement.** On ne consigne ni disjoncteur ni jeu de

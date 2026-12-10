@@ -63,6 +63,18 @@ de `si.lignes` sont dans l'un des états de `si.etats` :
         message: "Transit limité à 90 MW sur la dorsale GREGALE - BORA."
 ```
 
+**Régler la réalimentation automatique** (`application.yaml`) :
+
+```yaml
+realimentation:
+  propositions_max: 3        # chemins proposés (le premier est recommandé)
+  longueur_defaut_km: 10     # longueur supposée d'une ligne sans longueur_km
+```
+
+Pour détecter les surcharges, renseignez une capacité en MW (`reseau.yaml`) : `capacite_mw`
+sur un niveau de tension (valeur par défaut de ses lignes) ou sur une ligne (prioritaire). Sans
+capacité, la surcharge reste « inconnue ».
+
 **Ajouter un poste ou une ligne** (`reseau.yaml`) : ajoutez-le à la liste. La base est
 resynchronisée au démarrage. Les coordonnées `x`, `y` sont celles du schéma (y vers le bas) ;
 `etiquette` place le nom (`droite`, `gauche`, `haut`, `bas`) ; `via` ajoute des coudes au tracé ;

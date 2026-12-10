@@ -143,6 +143,18 @@ class ParametresExports(ModeleConfig):
     heure_rapport: time = time(12, 0)
 
 
+class ParametresRealimentation(ModeleConfig):
+    """Recherche automatique d'un chemin de réalimentation."""
+
+    propositions_max: int = Field(default=3, ge=1, le=10)
+    longueur_defaut_km: float = Field(
+        default=10.0,
+        gt=0,
+        description="Longueur supposée d'une ligne dont la longueur est inconnue (départage "
+        "les chemins qui demandent autant de manœuvres).",
+    )
+
+
 class ParametresFront(ModeleConfig):
     """Front compilé servi par le backend."""
 
@@ -165,6 +177,7 @@ class ConfigApplication(ModeleConfig):
     api: ParametresApi = Field(default_factory=ParametresApi)
     televersement: ParametresTeleversement = Field(default_factory=ParametresTeleversement)
     exports: ParametresExports = Field(default_factory=ParametresExports)
+    realimentation: ParametresRealimentation = Field(default_factory=ParametresRealimentation)
 
 
 # =============================================================================
@@ -189,6 +202,12 @@ class NiveauTension(ModeleConfig):
 
     libelle: str
     epaisseur: float = Field(gt=0)
+    capacite_mw: float | None = Field(
+        default=None,
+        gt=0,
+        description="Capacité de transit par défaut des lignes de ce niveau (recherche de "
+        "réalimentation : détection des surcharges). Absente : surcharge non évaluée.",
+    )
 
 
 class Poste(ModeleConfig):
@@ -229,6 +248,11 @@ class Ligne(ModeleConfig):
     poste_b: str
     tension_kv: int = Field(gt=0)
     longueur_km: float | None = Field(default=None, gt=0)
+    capacite_mw: float | None = Field(
+        default=None,
+        gt=0,
+        description="Capacité de transit de la ligne ; à défaut, celle de son niveau de tension.",
+    )
     via: list[tuple[float, float]] = Field(default_factory=list)
 
     @model_validator(mode="after")
