@@ -148,11 +148,11 @@
   h4 {
     margin: 0;
     font-size: 13px;
-    color: #172941;
+    color: var(--texte-titre-secondaire);
   }
   output {
     margin-left: auto;
-    color: #132d4f;
+    color: var(--texte-valeur);
     font-size: 13px;
   }
   output span {

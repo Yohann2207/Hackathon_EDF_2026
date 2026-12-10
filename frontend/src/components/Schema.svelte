@@ -126,7 +126,7 @@
   const echelleContreZoom = $derived(1 / facteurZoom);
   let controleZoom: ZoomBehavior<SVGSVGElement, unknown> | undefined;
 
-  const fondSchema = $derived(preferences.theme === 'sombre' ? '#1b232c' : '#fbfbfc');
+  const fondSchema = $derived(preferences.theme === 'sombre' ? '#1b232c' : '#eaf5fb');
   const fondGeographique = $derived(preferences.theme === 'sombre' ? '#26363d' : '#f3f5eb');
   const encreSchema = $derived(preferences.theme === 'sombre' ? '#edf2f7' : '#1f2937');
   const contourTexte = $derived(preferences.theme === 'sombre' ? '#1b232c' : '#ffffff');
@@ -299,7 +299,7 @@
             {d}
             fill={fondGeographique}
             fill-rule="evenodd"
-            stroke={preferences.theme === 'sombre' ? '#71858a' : '#90a5a9'}
+            stroke={preferences.theme === 'sombre' ? '#71858a' : '#001b75'}
             stroke-width="1.5"
             vector-effect="non-scaling-stroke"
           />

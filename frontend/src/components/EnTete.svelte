@@ -191,6 +191,9 @@
     gap: 9px;
     cursor: pointer;
   }
+  :global(:root[data-theme='sombre']) .bascule-theme {
+    color: var(--accent-texte);
+  }
   .bascule-theme input {
     position: absolute;
     width: 1px;
@@ -217,12 +220,18 @@
   .bascule-theme input:checked + .piste-bascule {
     background: var(--accent);
   }
+  :global(:root[data-theme='sombre']) .bascule-theme input:checked + .piste-bascule {
+    background: var(--accent-texte);
+  }
   .bascule-theme input:checked + .piste-bascule span {
     transform: translateX(14px);
   }
   .bascule-theme input:focus-visible + .piste-bascule {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+  :global(:root[data-theme='sombre']) .bascule-theme input:focus-visible + .piste-bascule {
+    outline-color: var(--accent-texte);
   }
   dialog {
     width: min(460px, calc(100vw - 32px));

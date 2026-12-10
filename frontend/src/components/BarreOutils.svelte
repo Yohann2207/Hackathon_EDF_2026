@@ -70,62 +70,78 @@
   }
 </script>
 
-<section>
-  <h2>Exporter</h2>
-  <div class="boutons">
-    <button disabled={!svg} onclick={() => svg && exporterSvg(svg, nomFichier('svg'))}>SVG</button>
-    <button disabled={!svg} onclick={telechargerPng}>PNG</button>
-    <button
-      disabled={!app.instant || wordEnCours || accesLocal.horsConnexion}
-      onclick={telechargerRapportWord}
-    >
-      {wordEnCours ? 'Rapport en cours…' : 'Rapport Word'}
-    </button>
-  </div>
-  <p class="discret">
-    {accesLocal.horsConnexion
-      ? 'Les exports SVG et PNG restent disponibles. Le rapport Word exige le serveur.'
-      : 'SVG et PNG : schéma affiché. Word : journée complète, avec contraintes.'}
-  </p>
-  {#if erreurWord}
-    <p class="echec" role="alert">{erreurWord}</p>
-  {/if}
-</section>
-
-<section>
-  <h2>Programme de travaux</h2>
-  <input
-    type="file"
-    accept=".csv"
-    onchange={choisirFichier}
-    aria-label="Fichier du programme"
-    disabled={accesLocal.horsConnexion}
-  />
-  <button disabled={!fichier || envoiEnCours || accesLocal.horsConnexion} onclick={importer}>
-    {envoiEnCours ? 'Import…' : 'Importer'}
-  </button>
-  {#if accesLocal.horsConnexion}<p class="discret">L’import exige le serveur.</p>{/if}
-  {#if rapport}
-    <p class="succes">
-      {rapport.nb_enregistrements} travaux importés{rapport.remplacement
-        ? ' (programme précédent remplacé)'
-        : ''}.
+<details class="panneau">
+  <summary>Exporter</summary>
+  <section>
+    <div class="boutons">
+      <button disabled={!svg} onclick={() => svg && exporterSvg(svg, nomFichier('svg'))}>SVG</button
+      >
+      <button disabled={!svg} onclick={telechargerPng}>PNG</button>
+      <button
+        disabled={!app.instant || wordEnCours || accesLocal.horsConnexion}
+        onclick={telechargerRapportWord}
+      >
+        {wordEnCours ? 'Rapport en cours…' : 'Rapport Word'}
+      </button>
+    </div>
+    <p class="discret">
+      {accesLocal.horsConnexion
+        ? 'Les exports SVG et PNG restent disponibles. Le rapport Word exige le serveur.'
+        : 'SVG et PNG : schéma affiché. Word : journée complète, avec contraintes.'}
     </p>
-    {#each rapport.avertissements as avertissement (avertissement)}
-      <p class="discret">⚠ {avertissement}</p>
-    {/each}
-  {/if}
-  {#if erreur}
-    <p class="echec" role="alert">{erreur}</p>
-    {#if details.length}
-      <ul class="discret">
-        {#each details as detail (detail)}<li>{detail}</li>{/each}
-      </ul>
+    {#if erreurWord}
+      <p class="echec" role="alert">{erreurWord}</p>
     {/if}
-  {/if}
-</section>
+  </section>
+</details>
+
+<details class="panneau">
+  <summary>Programme de travaux</summary>
+  <section>
+    <input
+      type="file"
+      accept=".csv"
+      onchange={choisirFichier}
+      aria-label="Fichier du programme"
+      disabled={accesLocal.horsConnexion}
+    />
+    <button disabled={!fichier || envoiEnCours || accesLocal.horsConnexion} onclick={importer}>
+      {envoiEnCours ? 'Import…' : 'Importer'}
+    </button>
+    {#if accesLocal.horsConnexion}<p class="discret">L’import exige le serveur.</p>{/if}
+    {#if rapport}
+      <p class="succes">
+        {rapport.nb_enregistrements} travaux importés{rapport.remplacement
+          ? ' (programme précédent remplacé)'
+          : ''}.
+      </p>
+      {#each rapport.avertissements as avertissement (avertissement)}
+        <p class="discret">⚠ {avertissement}</p>
+      {/each}
+    {/if}
+    {#if erreur}
+      <p class="echec" role="alert">{erreur}</p>
+      {#if details.length}
+        <ul class="discret">
+          {#each details as detail (detail)}<li>{detail}</li>{/each}
+        </ul>
+      {/if}
+    {/if}
+  </section>
+</details>
 
 <style>
+  details {
+    min-width: 0;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 650;
+    color: var(--titre-panneau);
+  }
+  section {
+    padding-top: 8px;
+  }
   .boutons {
     display: flex;
     gap: 6px;
