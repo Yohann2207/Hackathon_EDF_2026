@@ -72,10 +72,22 @@ export interface ConfigPublique {
     message_source_isolee: string;
     catastrophes: TypeCatastrophe[];
   };
+  /** Bornes de la planification assistée des travaux (application.yaml). */
+  planification: ParametresPlanification;
   /** Pénalités et seuils de la jauge de santé du réseau (application.yaml). */
   sante_reseau: ParametresSanteReseau;
   /** Types de liaison proposés à la création d'une ligne (le premier par défaut). */
   liaisons: { devise: string; types: Record<string, string>; coefficient_detour: number };
+}
+
+/** Bornes de la planification assistée des travaux. */
+export interface ParametresPlanification {
+  horizon_max_jours: number;
+  duree_max_jours: number;
+  /** Heure d'évaluation de chaque journée (« HH:MM:SS »). */
+  heure_echantillon: string;
+  creneaux_max: number;
+  lignes_max: number;
 }
 
 /** Paramètres de la jauge de santé du réseau. */
@@ -576,4 +588,40 @@ export interface Ligne3D {
   transit_mw: number | null;
   /** Ligne ajoutée par la simulation affichée. */
   simule: boolean;
+}
+
+// --- Planification des travaux (POST /api/planification) ------------------------------------
+
+export interface JourPlanification {
+  /** Jour au format AAAA-MM-JJ. */
+  jour: string;
+  evaluable: boolean;
+  interdit: boolean;
+  motif: string | null;
+  /** Points de risque ajoutés par les travaux ce jour-là. */
+  surcout: number;
+  score_avec_travaux: number | null;
+  risques_n1: number;
+  postes_hors_tension: number;
+}
+
+export interface CreneauTravaux {
+  debut: string;
+  /** Dernier jour des travaux (inclus). */
+  fin: string;
+  surcout_total: number;
+  score_pire_jour: number;
+  risques_n1_max: number;
+  postes_hors_tension_max: number;
+}
+
+export interface PlanTravaux {
+  lignes: string[];
+  duree_jours: number;
+  debut: string;
+  fin: string;
+  jours: JourPlanification[];
+  /** Le moins risqué d'abord : le premier est recommandé. */
+  creneaux: CreneauTravaux[];
+  pire_surcout: number;
 }

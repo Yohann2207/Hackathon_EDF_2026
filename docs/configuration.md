@@ -108,6 +108,20 @@ sante_reseau:
   seuil_vigilance: 50               # score >= 50 : orange, en dessous : rouge
 ```
 
+### Planification des travaux
+
+L'onglet Simulation propose le créneau qui ajoute le moins de risques (mêmes pénalités que la
+jauge de santé). Les bornes se règlent dans `application.yaml` :
+
+```yaml
+planification:
+  horizon_max_jours: 90       # largeur maximale de la fenêtre de recherche
+  duree_max_jours: 30         # durée maximale des travaux
+  heure_echantillon: "12:00"  # chaque journée est évaluée à cette heure
+  creneaux_max: 5             # créneaux proposés au plus
+  lignes_max: 5               # lignes consignées ensemble, au plus
+```
+
 Pour détecter les surcharges, renseignez une capacité en MW (`reseau.yaml`) : `capacite_mw`
 sur un niveau de tension (valeur par défaut de ses lignes) ou sur une ligne (prioritaire). Sans
 capacité, la surcharge reste « inconnue ».

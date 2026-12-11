@@ -6,7 +6,7 @@ apparaît dans l'OpenAPI générée par FastAPI (page /docs).
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Literal
 
@@ -703,3 +703,51 @@ class Carte3D(ModeleDomaine):
         "(même jour et même heure de la dernière année mesurée).",
     )
     scenario: str | None = Field(default=None, description="Nom de la simulation affichée.")
+
+
+class JourPlanification(ModeleDomaine):
+    """Évaluation d'une journée de la fenêtre de planification (situation à l'heure d'échantillon).
+
+    ``surcout`` est la pénalité de risque que les travaux ajoutent ce jour-là : situation avec
+    les lignes consignées moins situation sans elles (voir ``application.yaml › sante_reseau``).
+    """
+
+    jour: date
+    evaluable: bool = Field(description="False si aucune donnée d'état ne couvre ce jour.")
+    interdit: bool = Field(
+        default=False, description="True si la consignation est refusée ce jour-là (source isolée)."
+    )
+    motif: str | None = Field(
+        default=None, description="Raison d'un jour non évaluable ou interdit."
+    )
+    surcout: float = 0.0
+    score_avec_travaux: int | None = None
+    risques_n1: int = 0
+    postes_hors_tension: int = 0
+
+
+class CreneauTravaux(ModeleDomaine):
+    """Une période possible pour les travaux, avec le risque cumulé qu'elle ajoute."""
+
+    debut: date
+    fin: date = Field(description="Dernier jour des travaux (inclus).")
+    surcout_total: float = Field(description="Somme des surcoûts de risque sur la durée.")
+    score_pire_jour: int = Field(description="Score de santé du jour le plus dégradé (0-100).")
+    risques_n1_max: int
+    postes_hors_tension_max: int
+
+
+class PlanTravaux(ModeleDomaine):
+    """Résultat de ``POST /api/planification`` : créneaux classés et détail jour par jour."""
+
+    lignes: list[str]
+    duree_jours: int
+    debut: date
+    fin: date
+    jours: list[JourPlanification]
+    creneaux: list[CreneauTravaux] = Field(
+        description="Meilleurs créneaux, le moins risqué d'abord (le premier est recommandé)."
+    )
+    pire_surcout: float = Field(
+        description="Surcoût du créneau le plus risqué parmi ceux possibles (pour l'échelle)."
+    )

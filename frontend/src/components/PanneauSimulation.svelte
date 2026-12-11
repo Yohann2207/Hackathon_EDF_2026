@@ -18,6 +18,7 @@
   import { estVide } from '../lib/scenario';
   import ChoixInstant from './ChoixInstant.svelte';
   import EstimationCouts from './EstimationCouts.svelte';
+  import PlanificationTravaux from './PlanificationTravaux.svelte';
   import SimulationsSauvegardees from './SimulationsSauvegardees.svelte';
 
   const scenario = $derived(scenarioCourant());
@@ -124,6 +125,7 @@
     <button class="danger" onclick={reinitialiserSimulation}>Tout réinitialiser</button>
   {/if}
 </section>
+<PlanificationTravaux />
 <EstimationCouts
   estimations={app.etat?.estimations ?? []}
   nomLigne={nom}

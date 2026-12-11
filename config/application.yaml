@@ -65,3 +65,12 @@ sante_reseau:
   # Couleur de la jauge : score >= seuil_bon → bon ; >= seuil_vigilance → vigilance ; sinon critique.
   seuil_bon: 80
   seuil_vigilance: 50
+
+planification:
+  # Planification assistée des travaux (onglet Simulation) : le créneau proposé est celui qui
+  # ajoute le moins de risques (pénalités de sante_reseau) pendant toute la durée des travaux.
+  horizon_max_jours: 90     # largeur maximale de la fenêtre de recherche
+  duree_max_jours: 30       # durée maximale des travaux
+  heure_echantillon: "12:00"  # chaque journée est évaluée à cette heure
+  creneaux_max: 5           # créneaux proposés au plus
+  lignes_max: 5             # lignes consignées ensemble, au plus

@@ -27,6 +27,7 @@ import type {
   EtatReseau,
   FenetreContrainte,
   PeriodeEtat,
+  PlanTravaux,
   RapportImport,
   Realimentation,
   Reseau,
@@ -194,6 +195,17 @@ export const api = {
 
   carte3d: (t: string, scenario?: number | null) =>
     obtenir<Carte3D>('/carte3d', { t, scenario: scenario ? String(scenario) : undefined }),
+  planification: (
+    corps: { lignes: string[]; duree_jours: number; debut: string; fin: string },
+    signal?: AbortSignal,
+  ) =>
+    demander(url('/planification'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps),
+      signal,
+    }).then((r) => lire<PlanTravaux>(r)),
+
   systeme: (t: string, signal?: AbortSignal) =>
     obtenir<SystemeElectrique>('/systeme', { t }, signal),
   productionInstallee: () => obtenir<ProductionCommune[]>('/opendata/production-installee'),

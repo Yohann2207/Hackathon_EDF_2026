@@ -158,6 +158,23 @@ class ParametresRealimentation(ModeleConfig):
     )
 
 
+class ParametresPlanification(ModeleConfig):
+    """Planification assistée des travaux : recherche du créneau le moins risqué."""
+
+    horizon_max_jours: int = Field(
+        default=90, ge=1, le=366, description="Largeur maximale de la fenêtre de recherche."
+    )
+    duree_max_jours: int = Field(
+        default=30, ge=1, le=120, description="Durée maximale des travaux."
+    )
+    heure_echantillon: time = Field(
+        default=time(12, 0),
+        description="Heure à laquelle la situation de chaque journée est évaluée.",
+    )
+    creneaux_max: int = Field(default=5, ge=1, le=20, description="Créneaux proposés au plus.")
+    lignes_max: int = Field(default=5, ge=1, le=20, description="Lignes consignées au plus.")
+
+
 class ParametresSanteReseau(ModeleConfig):
     """Jauge de santé du réseau (onglet Visualisation) : score de 0 à 100.
 
@@ -203,6 +220,7 @@ class ConfigApplication(ModeleConfig):
     exports: ParametresExports = Field(default_factory=ParametresExports)
     realimentation: ParametresRealimentation = Field(default_factory=ParametresRealimentation)
     sante_reseau: ParametresSanteReseau = Field(default_factory=ParametresSanteReseau)
+    planification: ParametresPlanification = Field(default_factory=ParametresPlanification)
 
 
 # =============================================================================
