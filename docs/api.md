@@ -19,6 +19,7 @@ omis, la situation calculée est celle de **maintenant**.
 | `GET /api/reseau` | topologie, tracés schématiques et fond de carte éventuel |
 | `GET /api/etat?t=` | situation à `t` : état des lignes, contraintes, risques N-1, secours |
 | `GET /api/diff?t1=&t2=` | différences entre deux instants |
+| `POST /api/planification` | meilleur créneau pour des travaux : créneaux classés par risque ajouté, détail jour par jour |
 | `POST /api/realimentation` | chemins pour réalimenter un poste hors tension (lignes à fermer, manœuvres, contraintes, surcharges) |
 | `POST /api/simulation` | situation à `t` après des coupures, remises en service et ajouts virtuels d'ouvrages |
 | `GET /api/transits?t=` | dernière mesure de transit de chaque ligne (validité configurable) |
@@ -190,6 +191,17 @@ semaine dépend de son jeudi et des `mois_hiver` de `contraintes.yaml › secour
 que si ses postes d'origine sont eux-mêmes alimentés ; `null` si l'origine est à confirmer). Pour un calculateur « si la ligne saute » : les postes coupés par la
 perte d'une ligne sont dans `risques_n1` de `/api/etat` ou de `/api/simulation` (avec la ligne
 mise hors service) ; leur secours se lit ensuite ici.
+
+### `POST /api/planification`
+
+Corps : `{ "lignes": ["L02"], "duree_jours": 3, "debut": "2026-12-14", "fin": "2026-12-31" }`.
+Chaque journée de la fenêtre est évaluée (à `planification.heure_echantillon`) avec et sans la
+consignation des lignes ; la différence de pénalité de santé (`sante_reseau`) est le *surcoût de
+risque* du jour. Réponse : `jours` (surcoût, score, risques N-1 par journée), `creneaux` (au plus
+`planification.creneaux_max`, le moins risqué d'abord : le premier est recommandé) et
+`pire_surcout`. Les créneaux contenant un jour sans donnée, ou où la consignation isolerait une
+source, sont écartés. Les bornes (durée, largeur de fenêtre, nombre de lignes) sont dans
+`application.yaml › planification` ; au-delà : `422`. Rien n'est enregistré.
 
 ### `POST /api/realimentation`
 

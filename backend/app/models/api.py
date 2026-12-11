@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -13,6 +13,7 @@ from backend.app.models.config import (
     DefinitionEtat,
     Gravite,
     NiveauTension,
+    ParametresPlanification,
     ParametresSanteReseau,
     ReglesSimulation,
     StyleHta,
@@ -80,6 +81,10 @@ class ConfigPublique(ModeleDomaine):
     regles_simulation: ReglesSimulation = Field(default_factory=ReglesSimulation)
     liaisons: ParametresLiaisons = Field(
         description="Types de liaison proposés à la création d'une ligne (couts.yaml)."
+    )
+    planification: ParametresPlanification = Field(
+        default_factory=ParametresPlanification,
+        description="Bornes de la planification assistée des travaux (application.yaml).",
     )
     sante_reseau: ParametresSanteReseau = Field(
         default_factory=ParametresSanteReseau,
@@ -251,3 +256,16 @@ class ErreurDetaillee(ModeleDomaine):
 
     detail: str
     erreurs: list[str] = Field(default_factory=list)
+
+
+class RequetePlanification(BaseModel):
+    """Corps de ``POST /api/planification`` : travaux à placer dans une fenêtre de dates."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lignes: list[str] = Field(
+        min_length=1, max_length=50, description="Lignes consignées pendant les travaux."
+    )
+    duree_jours: int = Field(ge=1, le=366, description="Durée des travaux, en jours.")
+    debut: date = Field(description="Premier jour de la fenêtre de recherche.")
+    fin: date = Field(description="Dernier jour de la fenêtre : les travaux doivent y tenir.")

@@ -105,3 +105,15 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
 - Couche open data (portail opendata-corse.edf.fr : production par filière, eCorsicaWatt).
 - Serveur MCP pour piloter l'application depuis un assistant IA (sur données anonymisées
   uniquement).
+
+## Planification des travaux
+
+* Chaque journée est évaluée à une heure fixe (`planification.heure_echantillon`) : une
+  indisponibilité plus courte que la journée, hors de cette heure, n'est pas vue.
+* Le risque compte les anomalies (postes hors tension, risques N-1, secours insuffisants, lignes
+  indisponibles) avec les pondérations de `sante_reseau`, qui sont des hypothèses à valider avec
+  EDF. Le calcul est dupliqué entre `services/sante.py` (serveur) et `lib/sante.ts` (jauge).
+* Une ligne déjà consignée par un chantier programmé n'ajoute aucun risque ce jour-là : le créneau
+  recommandé peut donc coïncider avec ce chantier (regrouper les travaux), ce qui est voulu.
+* Les travaux sont supposés continus sur toute la durée et sans contrainte de ressources
+  (équipes, matériel) ni de saison.

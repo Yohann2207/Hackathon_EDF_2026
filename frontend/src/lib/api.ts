@@ -26,6 +26,7 @@ import type {
   EtatReseau,
   FenetreContrainte,
   PeriodeEtat,
+  PlanTravaux,
   RapportImport,
   Realimentation,
   Reseau,
@@ -190,6 +191,17 @@ export const api = {
       body: JSON.stringify(corps),
       signal,
     }).then((r) => lire<Realimentation>(r)),
+
+  planification: (
+    corps: { lignes: string[]; duree_jours: number; debut: string; fin: string },
+    signal?: AbortSignal,
+  ) =>
+    demander(url('/planification'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps),
+      signal,
+    }).then((r) => lire<PlanTravaux>(r)),
 
   systeme: (t: string, signal?: AbortSignal) =>
     obtenir<SystemeElectrique>('/systeme', { t }, signal),

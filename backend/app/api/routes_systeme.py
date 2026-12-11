@@ -53,6 +53,7 @@ def configuration_publique(
         couverture_reference=configuration.application.temps.couverture_reference,
         regles_simulation=configuration.contraintes.simulation,
         sante_reseau=configuration.application.sante_reseau,
+        planification=configuration.application.planification,
         liaisons=ParametresLiaisons(
             devise=configuration.couts.devise,
             types={nom: t.libelle for nom, t in configuration.couts.types_liaison.items()},
