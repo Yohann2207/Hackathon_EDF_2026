@@ -222,15 +222,16 @@ POST /api/import/travaux              → upload du fichier d'export des travaux
 - Commits petits et clairs. Pas de push sans que je le demande.
 - Pour toute question d'arbitrage (fonctionnalité vs temps), rappelle-toi l'ordre : **code propre > cahier des charges complet > démo qui marche > UX > le reste**.
 
-## 0. ÉTAT ACTUEL DU PROJET (mis à jour le 10/12/2026 au soir) — À LIRE EN PREMIER
+## 0. ÉTAT ACTUEL DU PROJET (mis à jour le 11/12/2026, version finale) — À LIRE EN PREMIER
 
 **Les §1 à §14 sont le contexte d'origine. Ce §0 fait foi en cas de contradiction.**
 
 ### Où en est le code
-- Branche **`socle-projet`** poussée sur GitHub (≈ 15 commits) ; `main` n'a que le commit initial. PR à ouvrir/merger : https://github.com/Yohann2207/Hackathon_EDF_2026/pull/new/socle-projet
-- Les §14.1 à §14.4 sont **faits**, ainsi que bien au-delà (voir ci-dessous). Qualité vérifiée : **115 tests pytest** OK, ruff + black propres, `svelte-check` 0 erreur, ESLint propre, `npm run build` OK.
-- Environnements installés (avec accord) : `.venv/` (requirements-dev) et `frontend/node_modules`. **Demander avant toute nouvelle dépendance.**
-- **Non vérifié** : le comportement réel du front dans un navigateur (aucun test d'interface). À faire en priorité avant la démo.
+- Version finale sur **`baptiste_test`**, qui contient le travail de toutes les branches (Yohann, Alex, Manon, `integration`, `socle-projet`) ; elle doit devenir **`main`**.
+- Qualité vérifiée : **221 tests pytest** OK, ruff + black propres, `svelte-check` 0 erreur, ESLint + Prettier propres, `npm run build` OK ; les 26 routes de l'API répondent sur le profil démo et sur le profil EDF.
+- Fonctionnalités : schéma/carte SVG, frise, comparaison, simulation interactive (coupures, lignes et postes ajoutés, catastrophes, règle « ne pas isoler une source », annuler/rétablir), simulations sauvegardées, réalimentation automatique, planification des travaux, secours HTA, coût estimé d'une ligne (open data IGN), open data EDF Corse (production, eCorsicaWatt, réseau HTA, consommations), **vue 3D** (three.js, relief et orthophoto IGN), exports SVG/PNG/PDF/Word, connexion, accessibilité, responsive et hors connexion.
+- Environnements installés (avec accord) : `.venv/` (requirements-dev) et `frontend/node_modules` (dont three.js). **Demander avant toute nouvelle dépendance.**
+- **Points ouverts** : `prive/` (classeur EDF réel et base générée) est encore suivi par git et présent dans l'historique ; les polices Frutiger (commerciales) sont versionnées dans `frontend/public/fonts`.
 
 ### Lancer
 ```bash

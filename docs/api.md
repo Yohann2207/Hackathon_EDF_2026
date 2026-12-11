@@ -34,6 +34,8 @@ omis, la situation calculée est celle de **maintenant**.
 | `GET /api/systeme?t=` | système électrique de l'île (open data EDF Corse) : production par filière, eCorsicaWatt, bilan annuel |
 | `GET /api/opendata/production-installee` | puissance installée par commune et par filière (registre des installations) |
 | `GET /api/opendata/reseau-hta` | lignes HTA aériennes et souterraines projetées sur le schéma, et leur style |
+| `GET /api/carte3d?t=&scenario=` | vue 3D : relief, postes (puissance), lignes (état, transit signé) ; réel ou simulation sauvegardée |
+| `GET /api/opendata/orthophoto` | photographie aérienne IGN (JPEG) drapée sur le relief de la vue 3D |
 | `GET /api/contraintes/fenetres?debut=&fin=` | contraintes d'un intervalle avec leurs horaires (≤ 31 jours) |
 | `GET /api/postes/{id}/schema?t=` | sous-schéma unifilaire d'un poste, disposition prête à dessiner |
 | `GET /api/export/{svg,png,pdf}?t=&transits=` | schéma du réseau (rendu serveur) |
@@ -233,6 +235,22 @@ semaines), `mesure_horaire` (2019 → dernière année publiée) ou `reference` 
 couvert : même jour et même heure de la dernière année disponible). Les couches
 `production-installee` et `reseau-hta` sont vides pour un réseau sans communes ni projection
 GPS (réseau de démonstration).
+
+### Vue 3D (`GET /api/carte3d`)
+
+Tout ce que la vue 3D affiche, en une réponse :
+
+- `relief` : grille d'altitudes IGN (RGE ALTI®) placée dans le repère du schéma (`x_min`,
+  `y_min`, `pas_x`, `pas_y`, `nx` × `ny`, `unites_par_metre`) et `orthophoto` (adresse et emprise
+  de la photographie aérienne). `null` pour un réseau sans projection GPS (démonstration) ;
+- `postes` : position, `source`, `alimente`, `puissance_mw` (source : puissance injectée sur
+  ses lignes ; poste : consommation de référence de la semaine) et `simule` ;
+- `lignes` : `en_service`, `couleur` de l'état, `transit_mw` signé (positif de `poste_a` vers
+  `poste_b` : sens du courant) et `simule` ;
+- `transits_de_reference` : sans mesure à l'instant (prévisionnel), date de la mesure reprise
+  (même jour, même heure de la dernière année mesurée) ;
+- `scenario` : avec `?scenario=<id>`, nom de la simulation sauvegardée affichée, à son propre
+  instant, sur le réseau complété de ses ouvrages ajoutés (`404` si elle n'existe pas).
 
 ### Simulations sauvegardées (`/api/scenarios`)
 

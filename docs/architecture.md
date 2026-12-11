@@ -44,7 +44,7 @@ flowchart LR
 | Dossier | Contenu |
 |---|---|
 | `backend/app/api/` | une route par thème (`routes_etat`, `routes_simulation`…), dépendances, sécurité, erreurs |
-| `backend/app/services/` | `etat` (état à t), `analyse_n1` et `topologie` (graphe), `contraintes`, `secours`, `simulation`, `diff`, `chronologie`, `schema_poste`, `geometrie`, `exports/` |
+| `backend/app/services/` | `etat` (état à t), `analyse_n1` et `topologie` (graphe), `contraintes`, `secours`, `simulation`, `diff`, `chronologie`, `schema_poste`, `geometrie`, `exports/`, `realimentation`, `planification`, `estimation_cout` (+ `geographie`, `relief`), `opendata`, `carte3d` (vue 3D) |
 | `backend/app/imports/` | `lecteurs` (CSV), `xlsx` (classeur Excel), `conversion` (contrôles), `service` (import complet), `reference_edf` |
 | `backend/app/db/` | `schema.sql`, `connexion` (création, synchronisation de la topologie), `depot` (requêtes paramétrées) |
 | `backend/app/models/` | `config` (fichiers YAML), `domaine` (objets métier), `api` (requêtes et réponses) |

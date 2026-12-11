@@ -24,6 +24,7 @@ deux situations, de simuler des consignations et de repérer les risques **N-1**
 | **Visualisation** : consommations par poste, mesures simulées par ligne et chronologie des événements | Onglet **Visualisation**, `GET /api/visualisation` |
 | **Catastrophes naturelles** : inondation torrentielle, feu de forêt, mouvement de terrain, risque littoral (zone posée sur la carte, ouvrages touchés mis hors service) | Onglet **Simulation**, outil 🌪, `lignes_sinistrees` de `POST /api/simulation` |
 | **Réalimentation** : chemin automatique pour remettre un poste hors tension (lignes à fermer, manœuvres, contraintes, surcharges) | Panneau **Réalimentation**, `POST /api/realimentation` |
+| **Vue 3D de la Corse** : relief et photographie aérienne IGN, postes lumineux (alerte rouge, sources orange, postes bleus), lignes parcourues dans le sens du courant ; situation réelle ou simulation sauvegardée | Onglet **Exploration › Vue 3D de la Corse**, `GET /api/carte3d` |
 | **Planification de travaux** : meilleur créneau pour consigner des lignes (celui qui ajoute le moins de risques) | Onglet **Simulation › Planifier des travaux**, `POST /api/planification` |
 | **Secours** : consommation du poste coupé comparée à sa capacité de reprise | `secours` dans `/api/etat` |
 | Sous-schéma unifilaire d'un poste | `GET /api/postes/{id}/schema` |

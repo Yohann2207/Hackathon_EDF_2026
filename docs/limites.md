@@ -28,6 +28,12 @@ Prototype réalisé en deux jours : voici ce qu'il ne fait pas, ou fait de faço
 - **Liaisons de secours sans topologie.** Le classeur donne, par poste, la capacité de reprise
   par saison et la consommation par semaine, mais pas les postes voisins qui réalimentent le
   secours : les « sous-lignes » ne sont donc pas tracées sur la carte (`GET /api/secours`).
+- **Vue 3D.** Le relief est une grille d'environ 700 m (les sommets sont un peu écrêtés) et
+  il est exagéré ×3,2 pour être lisible ; la photographie aérienne est à ≈ 45 m par pixel. Les
+  lignes sont des arcs stylisés, pas leurs tracés réels (EDF ne les publie plus). Sans transit
+  mesuré à l'instant (prévisionnel), le sens du courant reprend la même heure de la dernière
+  année mesurée, et la vue le signale. Elle demande un navigateur avec WebGL ; three.js
+  (≈ 140 Ko compressés) n'est chargé qu'à l'ouverture de la vue.
 - **Open data EDF Corse.** La production horaire publiée s'arrête à la dernière année complète
   (2024) : pour un instant de 2025 ou 2027 (classeur EDF), le panneau montre le **profil de
   référence** (même jour, même heure de 2024) et le dit. Le coût de production n'est publié que

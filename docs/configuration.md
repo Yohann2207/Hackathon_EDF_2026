@@ -158,6 +158,13 @@ dépôt sont des **ordres de grandeur** à remplacer par des valeurs validées p
 protégées se mettent à jour avec `python scripts/telecharger_zones_protegees.py` ;
 `relief.actif: false` évite tout appel à l'API altimétrique de l'IGN (travail hors connexion).
 
+**Mettre à jour le relief et la photographie aérienne de la vue 3D** :
+`python scripts/telecharger_relief_corse.py` interroge l'API altimétrique et le service WMS de
+la Géoplateforme IGN (≈ 1 minute) et écrit `data/opendata/relief_corse.json` (grille d'altitudes)
+et `data/opendata/ortho_corse.jpg` (orthophoto), sur la même emprise ; `--pas` règle la finesse
+de la grille. Leurs chemins sont dans `opendata.yaml › fichiers` (`relief`, `orthophoto`). Le
+relief n'apparaît que pour un réseau importé avec des GPS (projection mémorisée à l'import).
+
 **Mettre à jour l'open data d'EDF Corse** : `python scripts/telecharger_opendata_corse.py`
 (consommation par commune, production horaire et annuelle, CO2, registre des installations,
 réseau HTA) écrit dans `data/opendata/` ; relancer ensuite l'import du classeur pour que les
