@@ -629,3 +629,77 @@ class EntreeJournalImport(ModeleDomaine):
     format: str
     nb_enregistrements: int
     importe_le: datetime
+
+
+# =============================================================================
+# Vue 3D de la carte
+# =============================================================================
+
+
+class Relief3D(ModeleDomaine):
+    """Grille d'altitudes dans le repère du schéma (ligne par ligne, du nord au sud)."""
+
+    x_min: float
+    y_min: float
+    pas_x: float
+    pas_y: float
+    nx: int
+    ny: int
+    altitudes_m: list[int]
+    unites_par_metre: float = Field(description="Conversion d'une altitude en unités du schéma.")
+    attribution: str
+    orthophoto: Orthophoto3D | None = None
+
+
+class Orthophoto3D(ModeleDomaine):
+    """Photographie aérienne à draper sur le relief : adresse et emprise sur le schéma."""
+
+    url: str
+    x_min: float
+    y_min: float
+    x_max: float
+    y_max: float
+    attribution: str = "IGN BD ORTHO® · Licence Ouverte"
+
+
+class Poste3D(ModeleDomaine):
+    """Poste de la vue 3D : position, rôle et puissance (intensité lumineuse)."""
+
+    id: str
+    nom: str
+    x: float
+    y: float
+    source: bool
+    alimente: bool
+    puissance_mw: float | None = Field(
+        description="Source : puissance injectée sur ses lignes ; poste consommateur : "
+        "consommation de référence de la semaine (ou, à défaut, transits reçus)."
+    )
+    simule: bool = Field(default=False, description="Poste ajouté par la simulation affichée.")
+
+
+class Ligne3D(ModeleDomaine):
+    """Ligne de la vue 3D : extrémités, état et transit signé (sens du courant)."""
+
+    id: str
+    poste_a: str
+    poste_b: str
+    en_service: bool
+    couleur: str
+    transit_mw: float | None = Field(description="Positif de poste_a vers poste_b.")
+    simule: bool = Field(default=False, description="Ligne ajoutée par la simulation affichée.")
+
+
+class Carte3D(ModeleDomaine):
+    """Réponse de ``GET /api/carte3d`` : tout ce que la vue 3D affiche à un instant."""
+
+    instant: datetime
+    relief: Relief3D | None
+    postes: list[Poste3D]
+    lignes: list[Ligne3D]
+    transits_de_reference: datetime | None = Field(
+        default=None,
+        description="Si l'instant n'a pas de transit mesuré : instant de référence utilisé "
+        "(même jour et même heure de la dernière année mesurée).",
+    )
+    scenario: str | None = Field(default=None, description="Nom de la simulation affichée.")

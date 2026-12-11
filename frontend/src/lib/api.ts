@@ -13,6 +13,7 @@ import {
   visuelLocal,
 } from './consultationLocale';
 import type {
+  Carte3D,
   ProductionCommune,
   ReseauHta,
   SystemeElectrique,
@@ -191,6 +192,8 @@ export const api = {
       signal,
     }).then((r) => lire<Realimentation>(r)),
 
+  carte3d: (t: string, scenario?: number | null) =>
+    obtenir<Carte3D>('/carte3d', { t, scenario: scenario ? String(scenario) : undefined }),
   systeme: (t: string, signal?: AbortSignal) =>
     obtenir<SystemeElectrique>('/systeme', { t }, signal),
   productionInstallee: () => obtenir<ProductionCommune[]>('/opendata/production-installee'),

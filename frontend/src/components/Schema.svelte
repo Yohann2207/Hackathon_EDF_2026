@@ -157,7 +157,7 @@
    * Police des textes de la carte, écrite dans le SVG : un export (SVG, PNG) n'a pas accès
    * aux polices de la page et retomberait sinon sur une police à empattements.
    */
-  const POLICE_CARTE = "'Work Sans', 'Segoe UI', Arial, sans-serif";
+  const POLICE_CARTE = "Frutiger, 'Segoe UI', Arial, sans-serif";
   const POLICE_DYSLEXIE = "OpenDyslexic, 'Comic Sans MS', 'Trebuchet MS', sans-serif";
 
   /** Couleurs du fond et des textes de la carte, selon le thème. */

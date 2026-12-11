@@ -8,6 +8,10 @@ fichiers:
   production_annuelle: data/opendata/production_annuelle.json
   production_installee: data/opendata/production_installee_communes.json
   reseau_hta: data/opendata/reseau_hta_corse.geojson
+  # Grille d'altitudes de l'île (IGN, scripts/telecharger_relief_corse.py) : vue 3D.
+  relief: data/opendata/relief_corse.json
+  # Photographie aérienne (IGN BD ORTHO®) drapée sur le relief, même emprise que la grille.
+  orthophoto: data/opendata/ortho_corse.jpg
 
 # Données qui changent en continu, lues directement sur le portail (API Data Fair).
 # actif: false pour travailler hors connexion (le panneau l'indique).

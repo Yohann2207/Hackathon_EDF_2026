@@ -25,6 +25,7 @@
   import Schema from './components/Schema.svelte';
   import SchemaPoste from './components/SchemaPoste.svelte';
   import Separateur from './components/Separateur.svelte';
+  import { precharger3d } from './lib/prechargement3d';
   import { chargerDisposition, largeurs } from './lib/disposition.svelte';
   import TableauDeBord from './components/TableauDeBord.svelte';
   import {
@@ -67,6 +68,14 @@
   let erreurSession = $state<string | null>(null);
   let verificationEnCours = $state(false);
   let compact = $state(false);
+  /** Vue 3D plein écran (onglet Exploration), chargée à la demande avec three.js. */
+  let vue3dOuverte = $state(false);
+  /** Simulation sauvegardée à montrer en 3D (null : situation réelle à l'instant de la frise). */
+  let scenario3d = $state<number | null>(null);
+
+  function precharger() {
+    void precharger3d(app.instant, scenario3d).catch(() => undefined);
+  }
   let outilsOuverts = $state(false);
   let situationOuverte = $state(false);
   /** Carte en plein cadre : panneaux latéraux masqués (la frise reste visible). */
@@ -368,6 +377,31 @@
               <PanneauCouches />
             </details>
             <BarreOutils svg={svgPrincipal} />
+            {#if app.mode === 'exploration'}
+              <div class="bloc-3d">
+                {#if app.scenarios.length}
+                  <label>
+                    <span>Situation affichée en 3D</span>
+                    <select bind:value={scenario3d}>
+                      <option value={null}>Situation réelle (instant de la frise)</option>
+                      {#each app.scenarios as s (s.id)}
+                        <option value={s.id}>Simulation « {s.nom} »</option>
+                      {/each}
+                    </select>
+                  </label>
+                {/if}
+                <!-- Préchargement dès l'approche : au clic, la vue est en général déjà prête. -->
+                <button
+                  class="bouton-3d"
+                  onpointerenter={precharger}
+                  onfocus={precharger}
+                  onclick={() => (vue3dOuverte = true)}
+                  title="Afficher la Corse en relief, en plein écran"
+                >
+                  <span aria-hidden="true">⛰</span> Vue 3D de la Corse
+                </button>
+              </div>
+            {/if}
           </div>
           <Separateur cote="gauche" />
 
@@ -501,6 +535,15 @@
         </div>
       </div>
       <PopupDetails />
+      {#if vue3dOuverte}
+        {#await import('./components/Carte3D.svelte') then module}
+          <module.default
+            instant={app.instant}
+            scenario={scenario3d}
+            onfermer={() => (vue3dOuverte = false)}
+          />
+        {/await}
+      {/if}
       <FormulairePoste />
       <FormulaireLigne />
       <SchemaPoste />
@@ -597,6 +640,45 @@
   }
   .outils-principaux {
     overflow: visible;
+  }
+  /* Bouton de la vue 3D (et choix de la situation) : calé en bas de la colonne d'outils. */
+  .bloc-3d {
+    margin-top: auto;
+    display: grid;
+    gap: 6px;
+  }
+  .bloc-3d label {
+    display: grid;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--encre-secondaire);
+  }
+  .bouton-3d {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid transparent;
+    border-radius: var(--rayon-moyen);
+    background: linear-gradient(135deg, #001a70 0%, #1057c8 60%, #3ab0ff 100%);
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    box-shadow: 0 6px 18px -6px rgb(16 87 200 / 0.7);
+    cursor: pointer;
+    transition:
+      transform var(--transition),
+      box-shadow var(--transition);
+  }
+  .bouton-3d:hover,
+  .bouton-3d:focus-visible {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 26px -8px rgb(58 176 255 / 0.9);
+  }
+  .bouton-3d span {
+    font-size: 18px;
   }
   details {
     min-width: 0;

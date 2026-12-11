@@ -52,7 +52,8 @@
   --ombre-flottante: 0 8px 24px -8px rgb(0 26 112 / 0.3), 0 2px 6px rgb(0 26 112 / 0.08);
   --transition: 160ms cubic-bezier(0.2, 0.7, 0.3, 1);
 
-  font-family: 'Work Sans', Frutiger, 'Segoe UI', system-ui, sans-serif;
+  /* Frutiger (police EDF), plus étroite que Work Sans : plus de texte tient dans les panneaux. */
+  font-family: Frutiger, 'Segoe UI', 'Work Sans', system-ui, sans-serif;
   font-size: 14px;
   line-height: 1.4;
   color: var(--encre);

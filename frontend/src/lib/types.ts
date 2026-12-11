@@ -522,3 +522,58 @@ export interface ReseauHta {
   styles: Record<string, { libelle: string; couleur: string; pointilles: string | null }>;
   traces: { nature: 'aerien' | 'souterrain'; points: Point[] }[];
 }
+
+// --- Vue 3D (GET /api/carte3d) ----------------------------------------------------------------
+
+export interface Carte3D {
+  instant: string;
+  relief: {
+    x_min: number;
+    y_min: number;
+    pas_x: number;
+    pas_y: number;
+    nx: number;
+    ny: number;
+    altitudes_m: number[];
+    unites_par_metre: number;
+    attribution: string;
+    orthophoto: {
+      url: string;
+      x_min: number;
+      y_min: number;
+      x_max: number;
+      y_max: number;
+      attribution: string;
+    } | null;
+  } | null;
+  postes: Poste3D[];
+  lignes: Ligne3D[];
+  /** Instant de référence quand l'instant demandé n'a pas de transit mesuré. */
+  transits_de_reference: string | null;
+  /** Nom de la simulation sauvegardée affichée, sinon null (situation réelle). */
+  scenario: string | null;
+}
+
+export interface Poste3D {
+  id: string;
+  nom: string;
+  x: number;
+  y: number;
+  source: boolean;
+  alimente: boolean;
+  puissance_mw: number | null;
+  /** Poste ajouté par la simulation affichée. */
+  simule: boolean;
+}
+
+export interface Ligne3D {
+  id: string;
+  poste_a: string;
+  poste_b: string;
+  en_service: boolean;
+  couleur: string;
+  /** Positif de poste_a vers poste_b. */
+  transit_mw: number | null;
+  /** Ligne ajoutée par la simulation affichée. */
+  simule: boolean;
+}

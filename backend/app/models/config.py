@@ -1039,6 +1039,8 @@ class FichiersOpenData(ModeleConfig):
     production_annuelle: Path | None = None
     production_installee: Path | None = None
     reseau_hta: Path | None = None
+    relief: Path | None = None
+    orthophoto: Path | None = None
 
     @field_validator("*")
     @classmethod
